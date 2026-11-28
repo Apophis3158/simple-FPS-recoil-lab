@@ -5,6 +5,7 @@ class_name HUD
 #player character reference variable
 @onready var play_char: PlayerCharacter = $".."
 @onready var weapon_manager: Node3D = %WeaponManager
+@onready var crosshair: TextureRect = $Crosshair
 
 #play char label references variables
 @onready var current_state_label_text: Label = %CurrentStateLabelText
@@ -114,6 +115,11 @@ func display_weapon_properties() -> void:
 				/ weapon_manager.current_weapon.resources.nb_proj_shots_at_same_time
 			)
 		)
+
+
+func set_ads_alpha(alpha: float) -> void:
+	#the default crosshair fades out while aiming, the optic red dot takes over
+	crosshair.modulate.a = clampf(1.0 - alpha * 1.6, 0.0, 1.0)
 
 
 func display_current_fps() -> void:

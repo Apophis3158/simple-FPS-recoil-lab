@@ -6,7 +6,7 @@ var current_weapon: WeaponSlot
 var point_of_collision: Vector3 = Vector3.ZERO
 var rng: RandomNumberGenerator
 
-@onready var weapon_manager : Node3D = %WeaponManager
+@onready var weapon_manager : WeaponManager = %WeaponManager
 
 func get_current_weapon(current_weapon_ref : WeaponSlot) -> void:
 	#get current weapon resources
@@ -21,7 +21,7 @@ func shoot() -> void:
 	#has all ammos in the magazine, and number of ammo is positive
 	(current_weapon.resources.all_ammo_in_mag and weapon_manager.ammo_manager.ammo_dict[current_weapon.resources.ammo_type] > 0 and \
 	#has >= ammo than the number of projectiles required for a shot
-	weapon_manager.ammo_manager.amm_dict[current_weapon.resources.ammo_type] >= current_weapon.resources.nb_proj_shots_at_same_time)
+	weapon_manager.ammo_manager.ammo_dict[current_weapon.resources.ammo_type] >= current_weapon.resources.nb_proj_shots_at_same_time)
 	) and !current_weapon.resources.is_reloading and !weapon_manager.camera_holder.mouse_free:
 		current_weapon.resources.is_shooting = true
 		
@@ -68,23 +68,15 @@ func shoot() -> void:
 		
 func get_camera_fov() -> Vector3:  
 	var camera : Camera3D = %Camera
-	var window : Window = get_window()
-	var viewport : Vector2i
 	
-	#match viewport to window size, to ensure that the raycast goes in the right direction
-	match window.content_scale_mode:
-		window.CONTENT_SCALE_MODE_VIEWPORT:
-			viewport = window.content_scale_size
-		window.CONTENT_SCALE_MODE_CANVAS_ITEMS:
-			viewport = window.content_scale_size
-		window.CONTENT_SCALE_MODE_DISABLED:
-			viewport = window.get_size()
-			
+	#the screen center of the viewport the camera renders into (the sight and the crosshair are both aligned on it)
+	var viewport_center : Vector2 = camera.get_viewport().get_visible_rect().size * 0.5
+	
 	#Start raycast in camera position, and launch it in camera direction 
-	var raycast_start : Vector3 = camera.project_ray_origin(viewport/2.0)
+	var raycast_start : Vector3 = camera.project_ray_origin(viewport_center)
 	var raycast_end : Vector3 = Vector3.ZERO
-	if current_weapon.resources.type == current_weapon.resources.TYPES.HITSCAN: raycast_end = raycast_start + camera.project_ray_normal(viewport/2) * current_weapon.resources.max_range 
-	if current_weapon.resources.type == current_weapon.resources.TYPES.PROJECTILE: raycast_end = raycast_start + camera.project_ray_normal(viewport/2) * 280
+	if current_weapon.resources.type == current_weapon.resources.TYPES.HITSCAN: raycast_end = raycast_start + camera.project_ray_normal(viewport_center) * current_weapon.resources.max_range 
+	if current_weapon.resources.type == current_weapon.resources.TYPES.PROJECTILE: raycast_end = raycast_start + camera.project_ray_normal(viewport_center) * 280
 	
 	#Create intersection space to contain possible collisions 
 	var new_intersection : PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(raycast_start, raycast_end)
@@ -102,8 +94,9 @@ func get_camera_fov() -> Vector3:
 func hitscan_shot(point_of_collision_hitscan : Vector3) -> void:
 	rng = RandomNumberGenerator.new()
 	
-	#set up weapon shot sprad 
-	var spread : Vector3 = Vector3(rng.randf_range(current_weapon.resources.min_spread, current_weapon.resources.max_spread), rng.randf_range(current_weapon.resources.min_spread, current_weapon.resources.max_spread), rng.randf_range(current_weapon.resources.min_spread, current_weapon.resources.max_spread))
+	#set up weapon shot sprad (reduced while aiming down sights)
+	var spread_scale : float = lerpf(1.0, current_weapon.resources.ads_spread_multiplier, weapon_manager.ads_alpha)
+	var spread : Vector3 = Vector3(rng.randf_range(current_weapon.resources.min_spread, current_weapon.resources.max_spread), rng.randf_range(current_weapon.resources.min_spread, current_weapon.resources.max_spread), rng.randf_range(current_weapon.resources.min_spread, current_weapon.resources.max_spread)) * spread_scale
 	
 	#calculate direction of the hitscan bullet 
 	var hitscan_bullet_direction : Vector3 = (point_of_collision_hitscan - current_weapon.attack_point.get_global_transform().origin).normalized()
@@ -141,8 +134,9 @@ func hitscan_shot(point_of_collision_hitscan : Vector3) -> void:
 func projectile_shot(point_of_collision_projectile : Vector3) -> void:
 	rng = RandomNumberGenerator.new()
 	
-	#set up weapon shot sprad 
-	var spread : Vector3 = Vector3(rng.randf_range(current_weapon.resources.min_spread, current_weapon.resources.max_spread), rng.randf_range(current_weapon.resources.min_spread, current_weapon.resources.max_spread), rng.randf_range(current_weapon.resources.min_spread, current_weapon.resources.max_spread))
+	#set up weapon shot sprad (reduced while aiming down sights)
+	var spread_scale : float = lerpf(1.0, current_weapon.resources.ads_spread_multiplier, weapon_manager.ads_alpha)
+	var spread : Vector3 = Vector3(rng.randf_range(current_weapon.resources.min_spread, current_weapon.resources.max_spread), rng.randf_range(current_weapon.resources.min_spread, current_weapon.resources.max_spread), rng.randf_range(current_weapon.resources.min_spread, current_weapon.resources.max_spread)) * spread_scale
 	
 	#Calculate direction of the projectile
 	var projectile_direction : Vector3 = ((point_of_collision_projectile - current_weapon.attack_point.get_global_transform().origin).normalized() + spread)

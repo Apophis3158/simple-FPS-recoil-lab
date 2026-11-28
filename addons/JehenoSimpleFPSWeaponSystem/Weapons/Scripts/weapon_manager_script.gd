@@ -16,12 +16,24 @@ var can_use_weapon: bool = true
 @export_group("Keybind variables")
 var shoot_action: StringName
 var reload_action: StringName
+var ads_action: StringName = &"play_char_ads_action"
 var weapon_wheel_up_action: StringName
 var weapon_wheel_down_action: StringName
 
+@export_group("ADS variables")
+@export var ads_toggle_mode: bool = false #false = hold the ads key to aim, true = press once to toggle aiming
+var is_aiming: bool = false
+var ads_alpha: float = 0.0 #0 = hip fire, 1 = fully aiming
+var _ads_toggled: bool = false
+
 @onready var camera_holder: CameraHolder = %CameraHolder
 @onready var camera_recoil_holder: CameraRecoilHolder = %CameraRecoilHolder
+@onready var main_camera: Camera3D = %Camera
 @onready var viewport_cam: ViewportCamera = %ViewportCam
+@onready var weapon_base: Node3D = %WeaponBase
+@onready var idle_sway_node: Node3D = %IdleSwayNode
+@onready var gun_bob_node: Node3D = %GunBobNode
+@onready var gun_kick_node: Node3D = %GunKickNode
 @onready var weapon_container: Node3D = %WeaponContainer
 @onready var shoot_manager: Node3D = %ShootManager
 @onready var reload_manager: Node3D = %ReloadManager
@@ -37,6 +49,8 @@ var weapon_wheel_down_action: StringName
 signal weapon_stack_updated
 
 func _ready() -> void:
+	#runs after the camera nodes (default priority), so the weapon rig follows the final camera transform of the frame
+	process_priority = 50
 	await initialize()
 	
 	
@@ -64,6 +78,8 @@ func exit_weapon(next_weapon : int) -> void:
 	#in this part, the current weapon is disabled (unequiped and taked down)
 	can_change_weapons = false
 	can_use_weapon = false
+	_ads_toggled = false
+	is_aiming = false
 	if current_weapon.resources.is_shooting: current_weapon.resources.is_shooting = false
 	if current_weapon.resources.is_reloading: current_weapon.resources.is_reloading = false
 		
@@ -103,13 +119,17 @@ func enter_weapon(next_weapon : int) -> void:
 	weapon_stack_updated.emit() #let in here for now, since there isn't any mechanic that can influence the weapon stack (for example a pick and drop weapon mechanic)
 	
 	
-func _process(_delta : float) -> void:
+func _process(delta : float) -> void:
+	#the weapon rig always lives in camera space (same position / rotation as the camera and the viewport camera)
+	sync_to_camera()
+	
+	#ads is updated every frame (even while switching weapons) so the aiming alpha always goes back to 0 smoothly
+	update_ads(delta)
+	
 	if current_weapon and current_weapon.resources and can_use_weapon:
-		await weapon_inputs()
+		weapon_inputs()
 		
 		reload_manager.auto_reload()
-		
-	rotate_relative_to_viewport_camera()
 		
 		
 func weapon_inputs() -> void:
@@ -120,12 +140,12 @@ func weapon_inputs() -> void:
 	if Input.is_action_just_pressed(weapon_wheel_up_action):
 		if can_change_weapons and !current_weapon.resources.is_shooting and !current_weapon.resources.is_reloading:
 			weapon_index = min(weapon_index + 1, weapon_stack.size() - 1) #from first element of weapon stack to last element 
-			await change_weapon(weapon_stack[weapon_index])
+			change_weapon(weapon_stack[weapon_index])
 			
 	if Input.is_action_just_pressed(weapon_wheel_down_action):
 		if can_change_weapons and !current_weapon.resources.is_shooting and !current_weapon.resources.is_reloading:
 			weapon_index = max(weapon_index - 1, 0) #from last element of weapon stack to first element 
-			await change_weapon(weapon_stack[weapon_index])
+			change_weapon(weapon_stack[weapon_index])
 		
 			
 func change_weapon(next_weapon : int) -> void:
@@ -136,8 +156,67 @@ func change_weapon(next_weapon : int) -> void:
 		return 
 		
 		
-func rotate_relative_to_viewport_camera() -> void:
-	global_rotation = viewport_cam.global_rotation
+func sync_to_camera() -> void:
+	global_transform = main_camera.global_transform
+	
+	
+func update_ads(delta : float) -> void:
+	var res : WeaponResource = null
+	if current_weapon != null:
+		res = current_weapon.resources
+		
+	var can_aim : bool = res != null and res.can_ads and can_use_weapon and !res.is_reloading and !camera_holder.mouse_free
+	
+	if !can_aim:
+		_ads_toggled = false
+		is_aiming = false
+	elif ads_toggle_mode:
+		if Input.is_action_just_pressed(ads_action):
+			_ads_toggled = !_ads_toggled
+		is_aiming = _ads_toggled
+	else:
+		is_aiming = Input.is_action_pressed(ads_action)
+		
+	#smooth (frame rate independent) hip <-> ads interpolation
+	var target_alpha : float = 1.0 if is_aiming else 0.0
+	var ads_spd : float = res.ads_speed if res != null else 12.0
+	ads_alpha = lerpf(ads_alpha, target_alpha, 1.0 - exp(-ads_spd * delta))
+	if absf(ads_alpha - target_alpha) < 0.0005:
+		ads_alpha = target_alpha
+		
+	#move the whole weapon rig so the sight lens center ends up in front of the camera (screen center)
+	var target_pos : Vector3 = Vector3.ZERO
+	if current_weapon != null and res != null:
+		target_pos = get_ads_target_position(current_weapon)
+	weapon_base.position = Vector3.ZERO.lerp(target_pos, ads_alpha)
+	
+	#fov / mouse sensitivity / crosshair follow the same ads alpha
+	var zoom_mult : float = res.ads_zoom_multiplier if res != null else 1.25
+	var sens_mult : float = res.ads_sensitivity_multiplier if res != null else 1.0
+	camera_holder.set_ads_state(ads_alpha, zoom_mult, sens_mult)
+	hud.set_ads_alpha(ads_alpha)
+	
+	
+func get_ads_target_position(weapon : WeaponSlot) -> Vector3:
+	#WeaponBase local position (= camera space) that puts the sight lens center at (0, 0, -ads_eye_distance), so exactly at the screen center
+	var res : WeaponResource = weapon.resources
+	if weapon.sight_aim_point == null or weapon.model == null:
+		return res.ads_fallback_offset
+		
+	#local transform chain from the sight up to (but not including) the animated model child (identity at rest)
+	var chain : Transform3D = Transform3D.IDENTITY
+	var node : Node3D = weapon.sight_aim_point
+	while node != null and node.get_parent() != weapon.model:
+		chain = node.transform * chain
+		node = node.get_parent() as Node3D
+	if node == null:
+		return res.ads_fallback_offset
+		
+	#weapon model rest pose (hip position / rotation set by the animation manager)
+	var rest_basis : Basis = Basis.from_euler(res.pos_val[1]).scaled(weapon.model.scale)
+	var rest_transform : Transform3D = Transform3D(rest_basis, res.pos_val[0])
+	var aim_in_container : Vector3 = rest_transform * chain.origin
+	return Vector3(0.0, 0.0, -res.ads_eye_distance) - aim_in_container
 	
 	
 func display_muzzle_flash() -> void:

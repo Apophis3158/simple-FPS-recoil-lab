@@ -19,6 +19,7 @@ class_name InputManagementComponent
 @export_subgroup("Weapon manager variables")
 @export var shoot_action: StringName = "play_char_shoot_action"
 @export var reload_action: StringName = "play_char_reload_action"
+@export var ads_action: StringName = "play_char_ads_action"
 @export var weapon_wheel_up_action: StringName = "play_char_weapon_wheel_up_action"
 @export var weapon_wheel_down_action: StringName = "play_char_weapon_wheel_down_action"
 
@@ -34,6 +35,7 @@ class_name InputManagementComponent
 	mouse_mode_action,
 	shoot_action,
 	reload_action,
+	ads_action,
 	weapon_wheel_up_action,
 	weapon_wheel_down_action,
 ]
@@ -68,6 +70,7 @@ func attribute_keybinds() -> void:
 
 	weapon_manager_ref.shoot_action = shoot_action
 	weapon_manager_ref.reload_action = reload_action
+	weapon_manager_ref.ads_action = ads_action
 	weapon_manager_ref.weapon_wheel_up_action = weapon_wheel_up_action
 	weapon_manager_ref.weapon_wheel_down_action = weapon_wheel_down_action
 
@@ -98,6 +101,7 @@ func build_default_keybinding() -> void:
 		mouse_mode_action: [{ "type": "key", "code": Key.KEY_ESCAPE }],
 		shoot_action: [{ "type": "mouse", "code": MouseButton.MOUSE_BUTTON_LEFT }],
 		reload_action: [{ "type": "key", "code": Key.KEY_R }],
+		ads_action: [{ "type": "mouse", "code": MouseButton.MOUSE_BUTTON_RIGHT }],
 		weapon_wheel_up_action: [{ "type": "mouse", "code": MouseButton.MOUSE_BUTTON_WHEEL_UP }],
 		weapon_wheel_down_action: [{ "type": "mouse", "code": MouseButton.MOUSE_BUTTON_WHEEL_DOWN }],
 	}

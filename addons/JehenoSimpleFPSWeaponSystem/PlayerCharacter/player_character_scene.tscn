@@ -29,6 +29,7 @@
 [ext_resource type="Script" uid="uid://cwh0y70pui8io" path="res://Godot-simple-FPS-weapon-system/addons/JehenoSimpleFPSWeaponSystem/PlayerCharacter/Misc/input_management_component_script.gd" id="29_ql4cm"]
 [ext_resource type="Script" uid="uid://cptlccjp685rs" path="res://Godot-simple-FPS-weapon-system/addons/JehenoSimpleFPSWeaponSystem/Weapons/Scripts/Camera/viewport_camera_script.gd" id="30_kxghy"]
 [ext_resource type="Script" uid="uid://cnpa03x4ajc8b" path="res://Godot-simple-FPS-weapon-system/addons/JehenoSimpleFPSWeaponSystem/PlayerCharacter/Misc/link_component_script.gd" id="32_dmd0o"]
+[ext_resource type="PackedScene" path="res://Scenes/Optics/red_dot_optic.tscn" id="33_optic"]
 
 [sub_resource type="Curve" id="Curve_1dajo"]
 _limits = [10.0, 30.0, 0.0, 60.0]
@@ -1532,12 +1533,24 @@ far = 1000.0
 unique_name_in_owner = true
 transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 0, 0.715, 0)
 script = ExtResource("14_2pclp")
-start_weapons = [NodePath("WeaponContainer/Pistol"), NodePath("WeaponContainer/AssaultRifle"), NodePath("WeaponContainer/Shotgun"), NodePath("WeaponContainer/SniperRifle"), NodePath("WeaponContainer/RocketLauncher")]
+start_weapons = [NodePath("WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/AssaultRifle"), NodePath("WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/Pistol"), NodePath("WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/Shotgun"), NodePath("WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/SniperRifle"), NodePath("WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher")]
 
-[node name="WeaponContainer" type="Node3D" parent="WeaponManager" unique_id=1471997672]
+[node name="WeaponBase" type="Node3D" parent="WeaponManager" unique_id=1900000101]
 unique_name_in_owner = true
 
-[node name="Pistol" type="Node3D" parent="WeaponManager/WeaponContainer" unique_id=328836073 node_paths=PackedStringArray("model", "attack_point", "muzzle_flash_spawner")]
+[node name="IdleSwayNode" type="Node3D" parent="WeaponManager/WeaponBase" unique_id=1900000102]
+unique_name_in_owner = true
+
+[node name="GunBobNode" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode" unique_id=1900000103]
+unique_name_in_owner = true
+
+[node name="GunKickNode" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode" unique_id=1900000104]
+unique_name_in_owner = true
+
+[node name="WeaponContainer" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode" unique_id=1471997672]
+unique_name_in_owner = true
+
+[node name="Pistol" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer" unique_id=328836073 node_paths=PackedStringArray("model", "attack_point", "muzzle_flash_spawner")]
 transform = Transform3D(-3.059797e-06, -70, -3.059797e-06, 0, -3.059797e-06, 70, -70, 3.059797e-06, 1.3374798e-13, 0.2009259, -0.12446213, -0.26282233)
 script = ExtResource("21_2gusm")
 resources = ExtResource("16_f33hn")
@@ -1545,48 +1558,54 @@ model = NodePath(".")
 attack_point = NodePath("PistolModel/PistolAttackPoint")
 muzzle_flash_spawner = NodePath("PistolModel/PistolMuzzleFlashSpawner")
 
-[node name="PistolModel" type="Node3D" parent="WeaponManager/WeaponContainer/Pistol" unique_id=1148216089]
+[node name="PistolModel" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/Pistol" unique_id=1148216089]
 transform = Transform3D(0.17364822, 0, 0.9848077, 0, 1, 0, -0.9848077, 0, 0.17364822, 0, 0, -0.006)
 
-[node name="Pistol" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/Pistol/PistolModel" unique_id=1024749115]
+[node name="Pistol" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/Pistol/PistolModel" unique_id=1024749115]
 layers = 2
 material_override = SubResource("StandardMaterial3D_ql4cm")
 mesh = SubResource("ArrayMesh_wyaf1")
 
-[node name="PistolAttackPoint" type="Marker3D" parent="WeaponManager/WeaponContainer/Pistol/PistolModel" unique_id=196050783]
+[node name="PistolAttackPoint" type="Marker3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/Pistol/PistolModel" unique_id=196050783]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.002638242, -2.4280739e-10, 0.00027830247)
 
-[node name="PistolMuzzleFlashSpawner" type="Marker3D" parent="WeaponManager/WeaponContainer/Pistol/PistolModel" unique_id=2049906534]
+[node name="PistolMuzzleFlashSpawner" type="Marker3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/Pistol/PistolModel" unique_id=2049906534]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0026382417, -2.3283064e-10, -0.00019495934)
 
-[node name="AssaultRifle" type="Node3D" parent="WeaponManager/WeaponContainer" unique_id=60519439 node_paths=PackedStringArray("model", "attack_point", "muzzle_flash_spawner")]
+[node name="AssaultRifle" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer" unique_id=60519439 node_paths=PackedStringArray("model", "attack_point", "muzzle_flash_spawner", "sight_aim_point")]
 transform = Transform3D(-3.4969112e-06, -80, -3.4969112e-06, 0, -3.4969112e-06, 80, -80, 3.4969112e-06, 1.5285483e-13, 0.2009259, -0.12446213, -0.26282233)
 script = ExtResource("21_2gusm")
 resources = ExtResource("15_8yq60")
 model = NodePath(".")
 attack_point = NodePath("AssaultRifleModel/AssaultRifleAttackPoint")
 muzzle_flash_spawner = NodePath("AssaultRifleModel/AssaultRifleMuzzleFlashSpawner")
+sight_aim_point = NodePath("AssaultRifleModel/OpticMount/OpticSight/SightAimPoint")
 
-[node name="AssaultRifleModel" type="Node3D" parent="WeaponManager/WeaponContainer/AssaultRifle" unique_id=537921035]
+[node name="AssaultRifleModel" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/AssaultRifle" unique_id=537921035]
 transform = Transform3D(0.17364821, 0, 0.9848076, 0, 1, 0, -0.9848076, 0, 0.17364821, 0, 0, -0.006)
 
-[node name="AssaultRifle" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/AssaultRifle/AssaultRifleModel" unique_id=939568955]
+[node name="AssaultRifle" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/AssaultRifle/AssaultRifleModel" unique_id=939568955]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0014336891, -2.3283064e-10, 0)
 layers = 2
 material_override = SubResource("StandardMaterial3D_s4fyg")
 mesh = SubResource("ArrayMesh_ql4cm")
 
-[node name="AssaultRifleAttackPoint" type="Marker3D" parent="WeaponManager/WeaponContainer/AssaultRifle/AssaultRifleModel" unique_id=1022542562]
+[node name="AssaultRifleAttackPoint" type="Marker3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/AssaultRifle/AssaultRifleModel" unique_id=1022542562]
 unique_name_in_owner = true
 transform = Transform3D(1, 1.4210855e-14, -4.2351647e-22, -1.4210855e-14, 1, 3.5527137e-15, 0, -3.5527137e-15, 1, 0.005953776, 2.3283064e-10, 0.00021036947)
 
-[node name="AssaultRifleMuzzleFlashSpawner" type="Marker3D" parent="WeaponManager/WeaponContainer/AssaultRifle/AssaultRifleModel" unique_id=1184679673]
+[node name="AssaultRifleMuzzleFlashSpawner" type="Marker3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/AssaultRifle/AssaultRifleModel" unique_id=1184679673]
 unique_name_in_owner = true
 transform = Transform3D(1, 1.4210855e-14, -4.2351647e-22, -1.4210855e-14, 1, 3.5527137e-15, 0, -3.5527137e-15, 1, 0.005953776, 2.3283064e-10, -0.000275278)
 
-[node name="Shotgun" type="Node3D" parent="WeaponManager/WeaponContainer" unique_id=1584309677 node_paths=PackedStringArray("model", "attack_point", "muzzle_flash_spawner")]
+[node name="OpticMount" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/AssaultRifle/AssaultRifleModel" unique_id=1900000201]
+transform = Transform3D(0, 0, -0.0125, -0.0125, 0, 0, 0, 0.0125, 0, 0.000625, 0, 0.00069375)
+
+[node name="OpticSight" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/AssaultRifle/AssaultRifleModel/OpticMount" unique_id=1900000202 instance=ExtResource("33_optic")]
+
+[node name="Shotgun" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer" unique_id=1584309677 node_paths=PackedStringArray("model", "attack_point", "muzzle_flash_spawner")]
 transform = Transform3D(-3.4969112e-06, -80, -3.4969112e-06, 0, -3.4969112e-06, 80, -80, 3.4969112e-06, 1.5285483e-13, 0.2009259, -0.12446213, -0.3076874)
 script = ExtResource("21_2gusm")
 resources = ExtResource("16_s4fyg")
@@ -1594,23 +1613,23 @@ model = NodePath(".")
 attack_point = NodePath("ShotgunModel/ShotgunAttackPoint")
 muzzle_flash_spawner = NodePath("ShotgunModel/ShotgunMuzzleFlashSpawner")
 
-[node name="ShotgunModel" type="Node3D" parent="WeaponManager/WeaponContainer/Shotgun" unique_id=1226514299]
+[node name="ShotgunModel" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/Shotgun" unique_id=1226514299]
 transform = Transform3D(0.17364821, 0, 0.98480767, 0, 1, 0, -0.98480767, 0, 0.17364821, 0, 0, -0.006)
 
-[node name="Shotgun" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/Shotgun/ShotgunModel" unique_id=1863511557]
+[node name="Shotgun" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/Shotgun/ShotgunModel" unique_id=1863511557]
 layers = 2
 material_override = SubResource("StandardMaterial3D_8yq60")
 mesh = SubResource("ArrayMesh_s4fyg")
 
-[node name="ShotgunAttackPoint" type="Marker3D" parent="WeaponManager/WeaponContainer/Shotgun/ShotgunModel" unique_id=2003855881]
+[node name="ShotgunAttackPoint" type="Marker3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/Shotgun/ShotgunModel" unique_id=2003855881]
 unique_name_in_owner = true
 transform = Transform3D(1, 7.1054274e-15, -1.6940659e-21, -1.4210855e-14, 1, 2.1316282e-14, -5.0821977e-21, -3.1974423e-14, 1, 0.004919603, 4.656613e-10, 0.0004789955)
 
-[node name="ShotgunMuzzleFlashSpawner" type="Marker3D" parent="WeaponManager/WeaponContainer/Shotgun/ShotgunModel" unique_id=963260980]
+[node name="ShotgunMuzzleFlashSpawner" type="Marker3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/Shotgun/ShotgunModel" unique_id=963260980]
 unique_name_in_owner = true
 transform = Transform3D(1, 7.1054274e-15, -2.5410988e-21, -1.4210855e-14, 1, 2.1316282e-14, -6.7762636e-21, -3.907985e-14, 1, 0.004635501, 4.656613e-10, 0.0002517118)
 
-[node name="SniperRifle" type="Node3D" parent="WeaponManager/WeaponContainer" unique_id=603659340 node_paths=PackedStringArray("model", "attack_point", "muzzle_flash_spawner")]
+[node name="SniperRifle" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer" unique_id=603659340 node_paths=PackedStringArray("model", "attack_point", "muzzle_flash_spawner")]
 transform = Transform3D(-3.4969112e-06, -80, -3.4969112e-06, 0, -3.4969112e-06, 80, -80, 3.4969112e-06, 1.5285483e-13, 0.2009259, -0.06782913, -0.3076874)
 script = ExtResource("21_2gusm")
 resources = ExtResource("17_ohfgd")
@@ -1618,23 +1637,23 @@ model = NodePath(".")
 attack_point = NodePath("SniperRifleModel/SniperRifleAttackPoint")
 muzzle_flash_spawner = NodePath("SniperRifleModel/SniperRifleMuzzleFlashSpawner")
 
-[node name="SniperRifleModel" type="Node3D" parent="WeaponManager/WeaponContainer/SniperRifle" unique_id=1784171923]
+[node name="SniperRifleModel" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/SniperRifle" unique_id=1784171923]
 transform = Transform3D(0.17364821, 0, 0.98480767, 0, 1, 0, -0.98480767, 0, 0.17364821, 0, 0, -0.006)
 
-[node name="Sniper" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/SniperRifle/SniperRifleModel" unique_id=2069760274]
+[node name="Sniper" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/SniperRifle/SniperRifleModel" unique_id=2069760274]
 layers = 2
 material_override = SubResource("StandardMaterial3D_kxghy")
 mesh = SubResource("ArrayMesh_i3wqj")
 
-[node name="SniperRifleAttackPoint" type="Marker3D" parent="WeaponManager/WeaponContainer/SniperRifle/SniperRifleModel" unique_id=499371775]
+[node name="SniperRifleAttackPoint" type="Marker3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/SniperRifle/SniperRifleModel" unique_id=499371775]
 unique_name_in_owner = true
 transform = Transform3D(1, 7.1054274e-15, -1.6940659e-21, -1.4210855e-14, 1, 2.1316282e-14, -5.0821977e-21, -3.1974423e-14, 1, 0.008009374, 2.3283064e-10, -0.00023095217)
 
-[node name="SniperRifleMuzzleFlashSpawner" type="Marker3D" parent="WeaponManager/WeaponContainer/SniperRifle/SniperRifleModel" unique_id=850389662]
+[node name="SniperRifleMuzzleFlashSpawner" type="Marker3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/SniperRifle/SniperRifleModel" unique_id=850389662]
 unique_name_in_owner = true
 transform = Transform3D(1, 7.1054274e-15, -2.1175824e-21, -1.4210855e-14, 1, 2.1316282e-14, -5.9292306e-21, -3.5527137e-14, 1, 0.007792936, 2.3283064e-10, -0.000689988)
 
-[node name="RocketLauncher" type="Node3D" parent="WeaponManager/WeaponContainer" unique_id=1823054937 node_paths=PackedStringArray("model", "attack_point", "muzzle_flash_spawner")]
+[node name="RocketLauncher" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer" unique_id=1823054937 node_paths=PackedStringArray("model", "attack_point", "muzzle_flash_spawner")]
 transform = Transform3D(-0.04, 0, -3.496911e-09, 0, 0.04, 0, 3.496911e-09, 0, -0.04, 0.2009259, -0.06782913, -0.21825519)
 script = ExtResource("21_2gusm")
 resources = ExtResource("18_ql4cm")
@@ -1642,118 +1661,118 @@ model = NodePath(".")
 attack_point = NodePath("RockerLauncherModel/RocketLauncherAttackPoint")
 muzzle_flash_spawner = NodePath("RockerLauncherModel/RocketLauncherMuzzleFlashSpawner")
 
-[node name="RockerLauncherModel" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher" unique_id=949159253]
+[node name="RockerLauncherModel" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher" unique_id=949159253]
 transform = Transform3D(1, 0, 0, 0, 0.17364821, -0.98480767, 0, 0.98480767, 0.17364821, 0, -21, 0)
 
-[node name="RocketLauncher" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel" unique_id=1035457823]
+[node name="RocketLauncher" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel" unique_id=1035457823]
 
-[node name="Tube13_copy16_1" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1511186773]
+[node name="Tube13_copy16_1" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1511186773]
 
-[node name="Object_9" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube13_copy16_1" unique_id=2015243884]
+[node name="Object_9" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube13_copy16_1" unique_id=2015243884]
 layers = 2
 mesh = SubResource("ArrayMesh_7qx7s")
 
-[node name="Tube13_copy15_2" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1120111871]
+[node name="Tube13_copy15_2" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1120111871]
 
-[node name="Object_11" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube13_copy15_2" unique_id=1985182126]
+[node name="Object_11" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube13_copy15_2" unique_id=1985182126]
 layers = 2
 mesh = SubResource("ArrayMesh_obyny")
 
-[node name="Tube13_copy14_3" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=137822796]
+[node name="Tube13_copy14_3" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=137822796]
 
-[node name="Object_13" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube13_copy14_3" unique_id=650936291]
+[node name="Object_13" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube13_copy14_3" unique_id=650936291]
 layers = 2
 mesh = SubResource("ArrayMesh_tj2dg")
 
-[node name="Tube13_4" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1874838562]
+[node name="Tube13_4" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1874838562]
 
-[node name="Object_15" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube13_4" unique_id=564092295]
+[node name="Object_15" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube13_4" unique_id=564092295]
 layers = 2
 mesh = SubResource("ArrayMesh_xjsho")
 
-[node name="Cylinder10_copy12_5" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=284836555]
+[node name="Cylinder10_copy12_5" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=284836555]
 
-[node name="Object_17" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder10_copy12_5" unique_id=1084742234]
+[node name="Object_17" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder10_copy12_5" unique_id=1084742234]
 layers = 2
 mesh = SubResource("ArrayMesh_dbrfi")
 
-[node name="Cylinder10_copy11_6" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1506988205]
+[node name="Cylinder10_copy11_6" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1506988205]
 
-[node name="Object_19" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder10_copy11_6" unique_id=344437831]
+[node name="Object_19" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder10_copy11_6" unique_id=344437831]
 layers = 2
 mesh = SubResource("ArrayMesh_1m8gt")
 
-[node name="Cylinder10_7" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1140222250]
+[node name="Cylinder10_7" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1140222250]
 
-[node name="Object_21" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder10_7" unique_id=318281674]
+[node name="Object_21" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder10_7" unique_id=318281674]
 layers = 2
 mesh = SubResource("ArrayMesh_2ae8x")
 
-[node name="Tube6_copy9_8" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1232408922]
+[node name="Tube6_copy9_8" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1232408922]
 
-[node name="Object_23" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube6_copy9_8" unique_id=170398240]
+[node name="Object_23" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube6_copy9_8" unique_id=170398240]
 layers = 2
 mesh = SubResource("ArrayMesh_tjri6")
 
-[node name="Tube6_copy8_9" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1518564823]
+[node name="Tube6_copy8_9" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1518564823]
 
-[node name="Object_25" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube6_copy8_9" unique_id=1643961303]
+[node name="Object_25" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube6_copy8_9" unique_id=1643961303]
 layers = 2
 mesh = SubResource("ArrayMesh_8l3c8")
 
-[node name="Tube6_copy7_10" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1030738542]
+[node name="Tube6_copy7_10" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1030738542]
 
-[node name="Object_27" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube6_copy7_10" unique_id=841496661]
+[node name="Object_27" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube6_copy7_10" unique_id=841496661]
 layers = 2
 mesh = SubResource("ArrayMesh_oht6v")
 
-[node name="Tube6_11" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=374995810]
+[node name="Tube6_11" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=374995810]
 
-[node name="Object_29" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube6_11" unique_id=2095148781]
+[node name="Object_29" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Tube6_11" unique_id=2095148781]
 layers = 2
 mesh = SubResource("ArrayMesh_hgdm0")
 
-[node name="Cube4_12" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=213580550]
+[node name="Cube4_12" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=213580550]
 
-[node name="Object_31" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cube4_12" unique_id=2116453635]
+[node name="Object_31" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cube4_12" unique_id=2116453635]
 layers = 2
 mesh = SubResource("ArrayMesh_fr0fl")
 
-[node name="Cylinder3_13" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1110438480]
+[node name="Cylinder3_13" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1110438480]
 
-[node name="Object_33" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder3_13" unique_id=1567025008]
+[node name="Object_33" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder3_13" unique_id=1567025008]
 layers = 2
 mesh = SubResource("ArrayMesh_04581")
 
-[node name="Cylinder2_14" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1250498645]
+[node name="Cylinder2_14" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=1250498645]
 
-[node name="Object_35" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder2_14" unique_id=167509476]
+[node name="Object_35" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder2_14" unique_id=167509476]
 layers = 2
 mesh = SubResource("ArrayMesh_j5162")
 
-[node name="Object_36" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder2_14" unique_id=118660995]
+[node name="Object_36" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder2_14" unique_id=118660995]
 layers = 2
 mesh = SubResource("ArrayMesh_wd51c")
 
-[node name="Cylinder1_15" type="Node3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=177574089]
+[node name="Cylinder1_15" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher" unique_id=177574089]
 
-[node name="Object_38" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder1_15" unique_id=697042551]
+[node name="Object_38" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder1_15" unique_id=697042551]
 layers = 2
 mesh = SubResource("ArrayMesh_73w6j")
 
-[node name="Object_39" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder1_15" unique_id=2024207812]
+[node name="Object_39" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder1_15" unique_id=2024207812]
 layers = 2
 mesh = SubResource("ArrayMesh_cbhq0")
 
-[node name="Object_40" type="MeshInstance3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder1_15" unique_id=586601342]
+[node name="Object_40" type="MeshInstance3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel/RocketLauncher/Cylinder1_15" unique_id=586601342]
 layers = 2
 mesh = SubResource("ArrayMesh_fb3fa")
 
-[node name="RocketLauncherAttackPoint" type="Marker3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel" unique_id=16508052]
+[node name="RocketLauncherAttackPoint" type="Marker3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel" unique_id=16508052]
 unique_name_in_owner = true
 transform = Transform3D(1, 1.4210855e-14, 2.842171e-14, -1.4210855e-14, 1, 3.5527137e-15, -2.842171e-14, -3.5527135e-15, 1, 0.005953312, 0, 9.066198)
 
-[node name="RocketLauncherMuzzleFlashSpawner" type="Marker3D" parent="WeaponManager/WeaponContainer/RocketLauncher/RockerLauncherModel" unique_id=2079136435]
+[node name="RocketLauncherMuzzleFlashSpawner" type="Marker3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher/RockerLauncherModel" unique_id=2079136435]
 unique_name_in_owner = true
 transform = Transform3D(1, 1.4210855e-14, 2.842171e-14, -1.4210855e-14, 1, 3.5527137e-15, -2.842171e-14, -3.5527135e-15, 1, 0.005953312, 0, 9.065714)
 
@@ -1775,6 +1794,7 @@ script = ExtResource("26_w0p5k")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="WeaponManager" unique_id=29148406]
 unique_name_in_owner = true
+root_node = NodePath("../WeaponBase/IdleSwayNode/GunBobNode/GunKickNode")
 libraries/ = SubResource("AnimationLibrary_i3wqj")
 
 [node name="Hitbox" type="CollisionShape3D" parent="." unique_id=1883938725]
@@ -2233,6 +2253,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+stretch = true
 
 [node name="SubViewport" type="SubViewport" parent="SubViewportContainer" unique_id=58854477]
 transparent_bg = true

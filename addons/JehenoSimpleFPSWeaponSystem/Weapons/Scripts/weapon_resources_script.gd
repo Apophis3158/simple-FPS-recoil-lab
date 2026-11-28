@@ -117,3 +117,16 @@ enum AXISTOTILTTYPES {
 @export_group("Muzzle flash variables")
 @export var muzzle_flash_ref: PackedScene
 @export var show_muzzle_flash: bool
+
+@export_group("ADS variables")
+@export var can_ads: bool = true
+@export_range(1.0, 4.0, 0.01) var ads_zoom_multiplier: float = 1.25 #1.00x (hip) -> this value while aiming
+@export_range(1.0, 30.0, 0.5) var ads_speed: float = 12.0
+@export_range(0.08, 0.50, 0.005) var ads_eye_distance: float = 0.20 #distance between the camera and the sight lens center while aiming
+@export var ads_fallback_offset: Vector3 = Vector3(-0.2009259, 0.055, 0.05) #weapon base offset used by weapons without a sight_aim_point
+@export_range(0.0, 1.0, 0.01) var ads_sway_multiplier: float = 0.25
+@export_range(0.0, 1.0, 0.01) var ads_bob_multiplier: float = 0.20
+@export_range(0.0, 1.0, 0.01) var ads_tilt_multiplier: float = 0.25
+@export_range(0.0, 1.0, 0.01) var ads_anim_multiplier: float = 0.15 #scales the shoot / equip animation offsets of sight equipped weapons while aiming
+@export_range(0.1, 1.0, 0.05) var ads_sensitivity_multiplier: float = 0.6
+@export_range(0.0, 1.0, 0.01) var ads_spread_multiplier: float = 0.05
