@@ -69,6 +69,11 @@ func input_management() -> void:
 	if Input.is_action_just_pressed(play_char.crouch_action):
 		transitioned.emit(self, "CrouchState")
 
+	if play_char.is_aiming_ads():
+		play_char.walk_or_run = "WalkState"
+		transitioned.emit(self, "WalkState")
+		return
+
 	if play_char.continious_run:
 		#has to press run button once to run
 		if Input.is_action_just_pressed(play_char.run_action):

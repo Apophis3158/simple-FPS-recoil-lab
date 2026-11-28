@@ -20,6 +20,8 @@ class_name InputManagementComponent
 @export var shoot_action: StringName = "play_char_shoot_action"
 @export var reload_action: StringName = "play_char_reload_action"
 @export var ads_action: StringName = "play_char_ads_action"
+@export var hold_breath_action: StringName = "play_char_hold_breath_action"
+@export var toggle_aim_mode_action: StringName = "play_char_toggle_aim_mode_action"
 @export var weapon_wheel_up_action: StringName = "play_char_weapon_wheel_up_action"
 @export var weapon_wheel_down_action: StringName = "play_char_weapon_wheel_down_action"
 
@@ -36,6 +38,8 @@ class_name InputManagementComponent
 	shoot_action,
 	reload_action,
 	ads_action,
+	hold_breath_action,
+	toggle_aim_mode_action,
 	weapon_wheel_up_action,
 	weapon_wheel_down_action,
 ]
@@ -71,6 +75,8 @@ func attribute_keybinds() -> void:
 	weapon_manager_ref.shoot_action = shoot_action
 	weapon_manager_ref.reload_action = reload_action
 	weapon_manager_ref.ads_action = ads_action
+	weapon_manager_ref.hold_breath_action = hold_breath_action
+	weapon_manager_ref.toggle_aim_mode_action = toggle_aim_mode_action
 	weapon_manager_ref.weapon_wheel_up_action = weapon_wheel_up_action
 	weapon_manager_ref.weapon_wheel_down_action = weapon_wheel_down_action
 
@@ -102,6 +108,8 @@ func build_default_keybinding() -> void:
 		shoot_action: [{ "type": "mouse", "code": MouseButton.MOUSE_BUTTON_LEFT }],
 		reload_action: [{ "type": "key", "code": Key.KEY_R }],
 		ads_action: [{ "type": "mouse", "code": MouseButton.MOUSE_BUTTON_RIGHT }],
+		hold_breath_action: [{ "type": "key", "code": Key.KEY_SHIFT, "location": KeyLocation.KEY_LOCATION_LEFT }],
+		toggle_aim_mode_action: [{ "type": "key", "code": Key.KEY_B }],
 		weapon_wheel_up_action: [{ "type": "mouse", "code": MouseButton.MOUSE_BUTTON_WHEEL_UP }],
 		weapon_wheel_down_action: [{ "type": "mouse", "code": MouseButton.MOUSE_BUTTON_WHEEL_DOWN }],
 	}
@@ -146,6 +154,8 @@ func input_actions_check() -> void:
 						"key":
 							var key_event: InputEventKey = InputEventKey.new()
 							key_event.physical_keycode = key_data["code"]
+							if key_data.has("location"):
+								key_event.location = key_data["location"]
 							InputMap.action_add_event(input_action, key_event)
 
 						"mouse":

@@ -4,7 +4,8 @@ class_name HUD
 
 #player character reference variable
 @onready var play_char: PlayerCharacter = $".."
-@onready var weapon_manager: Node3D = %WeaponManager
+@onready var weapon_manager: WeaponManager = %WeaponManager
+@onready var shoot_manager: ShootManager = %ShootManager
 @onready var crosshair: TextureRect = $Crosshair
 
 #play char label references variables
@@ -29,9 +30,45 @@ class_name HUD
 @onready var nb_ammo_in_mag_label_text: Label = %NbAmmoInMagLabelText
 @onready var nb_ammo_total_label_text: Label = %NbAmmoTotalLabelText
 
+var aim_ray_mode_label_text: Label = null
+var breath_state_label_text: Label = null
+
 
 func _ready() -> void:
 	weapon_manager.weapon_stack_updated.connect(Callable(self, "update_weapon_stack_display"))
+	_setup_gunplay_status_labels()
+
+
+func _setup_gunplay_status_labels() -> void:
+	var weapon_vbox: VBoxContainer = get_node_or_null("WeaponProperties/PanelContainer/VBoxContainer") as VBoxContainer
+	if weapon_vbox == null or weapon_name_label_text == null:
+		return
+
+	var shared_settings: LabelSettings = weapon_name_label_text.label_settings
+
+	var sep: HSeparator = HSeparator.new()
+	sep.modulate = Color(1.0, 1.0, 1.0, 0.35)
+	weapon_vbox.add_child(sep)
+
+	var aim_row: HBoxContainer = HBoxContainer.new()
+	var aim_key: Label = Label.new()
+	aim_key.text = "Aim Ray [B] : "
+	aim_key.label_settings = shared_settings
+	aim_ray_mode_label_text = Label.new()
+	aim_ray_mode_label_text.label_settings = shared_settings
+	aim_row.add_child(aim_key)
+	aim_row.add_child(aim_ray_mode_label_text)
+	weapon_vbox.add_child(aim_row)
+
+	var breath_row: HBoxContainer = HBoxContainer.new()
+	var breath_key: Label = Label.new()
+	breath_key.text = "Breath [LShift] : "
+	breath_key.label_settings = shared_settings
+	breath_state_label_text = Label.new()
+	breath_state_label_text.label_settings = shared_settings
+	breath_row.add_child(breath_key)
+	breath_row.add_child(breath_state_label_text)
+	weapon_vbox.add_child(breath_row)
 
 
 func _process(_delta: float) -> void:
@@ -65,19 +102,23 @@ func display_play_char_properties() -> void:
 	nb_jumps_in_air_allowed_label_text.set_text(str(play_char.nb_jumps_in_air_allowed))
 	jump_cooldown_label_text.set_text(str("%.3f" % play_char.jump_cooldown))
 
-	#camera properties
+	#camera properties (combining MousePitchPivot, CameraHolder yaw, and ViewKickPivot)
+	var cam_holder: CameraHolder = play_char.cam_holder as CameraHolder
+	var look_pitch: float = cam_holder.get_look_pitch() if cam_holder != null else 0.0
+	var recoil_rot: Vector3 = weapon_manager.camera_recoil_holder.rotation if (weapon_manager != null and weapon_manager.camera_recoil_holder != null) else Vector3.ZERO
+	var total_rot: Vector3 = Vector3(look_pitch + recoil_rot.x, play_char.cam_holder.rotation.y + recoil_rot.y, recoil_rot.z)
 	camera_rotation_label_text.set_text(
 		str(
 			"[ ",
-			"%.3f" % play_char.cam.rotation.x,
+			"%.3f" % total_rot.x,
 			",  ",
-			"%.3f" % play_char.cam.rotation.y,
+			"%.3f" % total_rot.y,
 			",  ",
-			"%.3f" % play_char.cam.rotation.z,
+			"%.3f" % total_rot.z,
 			" ]",
 		)
 	)
-	current_fov_label_text.set_text(str(play_char.cam.fov))
+	current_fov_label_text.set_text(str("%.2f" % play_char.cam.fov))
 	camera_bob_vertical_offset_label_text.set_text(str("%.3f" % play_char.cam.v_offset))
 
 
@@ -115,6 +156,11 @@ func display_weapon_properties() -> void:
 				/ weapon_manager.current_weapon.resources.nb_proj_shots_at_same_time
 			)
 		)
+
+	if aim_ray_mode_label_text != null and shoot_manager != null:
+		aim_ray_mode_label_text.text = shoot_manager.get_aim_ray_mode_label()
+	if breath_state_label_text != null and weapon_manager != null:
+		breath_state_label_text.text = "STEADY" if weapon_manager.is_holding_breath else "Normal"
 
 
 func set_ads_alpha(alpha: float) -> void:

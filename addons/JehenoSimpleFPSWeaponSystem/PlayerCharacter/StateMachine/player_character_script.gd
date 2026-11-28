@@ -88,6 +88,11 @@ var jump_action: StringName
 @onready var input_management_component: InputManagementComponent = %InputManagementComponent
 @onready var ceiling_check: RayCast3D = %CeilingCheck
 @onready var floor_check: RayCast3D = %FloorCheck
+@onready var weapon_manager: WeaponManager = %WeaponManager
+
+
+func is_aiming_ads() -> bool:
+	return weapon_manager != null and weapon_manager.is_aiming
 
 
 func _ready() -> void:

@@ -1,0 +1,92 @@
+class_name GunplayProfile
+extends Resource
+
+## Modular COD-style gunplay preset storing decoupled parameters for View Kick,
+## Gun Kick, Idle Sway, and Gun Bob & Look Sway.
+
+@export_group("View Kick")
+@export var view_kick_enabled: bool = true
+@export_range(0.0, 10.0, 0.05) var view_pitch_deg: float = 1.55
+@export_range(0.0, 5.0, 0.05) var view_pitch_random_deg: float = 0.25
+@export_range(-5.0, 5.0, 0.05) var view_yaw_bias_deg: float = 0.18
+@export_range(0.0, 5.0, 0.05) var view_yaw_random_deg: float = 0.55
+@export_range(0.0, 5.0, 0.05) var view_roll_deg: float = 0.50
+@export_range(0.0, 3.0, 0.05) var view_hip_multiplier: float = 1.0
+@export_range(0.0, 3.0, 0.05) var view_ads_multiplier: float = 0.72
+@export_range(10.0, 800.0, 5.0) var view_stiffness: float = 180.0
+@export_range(1.0, 80.0, 0.5) var view_damping: float = 21.0
+@export_range(0.0, 30.0, 0.25) var view_kick_velocity_boost: float = 5.5
+@export var view_recovery_enabled: bool = true
+@export_range(0.0, 1.0, 0.01) var view_recovery_delay: float = 0.08
+@export_range(0.5, 30.0, 0.5) var view_recovery_speed: float = 7.5
+@export_range(0.0, 1.0, 0.05) var view_recovery_ratio: float = 0.80
+@export_range(1.0, 45.0, 0.5) var view_max_pitch_deg: float = 18.0
+
+@export_group("Gun Kick")
+@export var gun_kick_enabled: bool = true
+@export_range(10.0, 1200.0, 5.0) var gun_pos_stiffness: float = 280.0
+@export_range(1.0, 80.0, 0.5) var gun_pos_damping: float = 21.0
+@export_range(10.0, 1200.0, 5.0) var gun_rot_stiffness: float = 240.0
+@export_range(1.0, 80.0, 0.5) var gun_rot_damping: float = 18.0
+@export_range(0.0, 0.15, 0.002) var gun_kickback_z: float = 0.032
+@export_range(-0.05, 0.05, 0.001) var gun_kick_y: float = 0.004
+@export_range(0.0, 0.05, 0.001) var gun_kick_x_random: float = 0.003
+@export_range(0.0, 15.0, 0.1) var gun_pitch_deg: float = 2.4
+@export_range(0.0, 10.0, 0.1) var gun_yaw_random_deg: float = 0.9
+@export_range(0.0, 15.0, 0.1) var gun_roll_random_deg: float = 2.2
+@export_range(0.0, 3.0, 0.05) var gun_hip_multiplier: float = 1.0
+@export_range(0.0, 3.0, 0.05) var gun_ads_multiplier: float = 0.85
+@export_range(0.01, 0.15, 0.005) var gun_max_kickback_z: float = 0.085
+@export_range(1.0, 25.0, 0.5) var gun_max_pitch_deg: float = 7.5
+
+@export_group("Idle Sway")
+@export var idle_sway_enabled: bool = true
+@export_range(0.1, 5.0, 0.05) var idle_frequency: float = 1.15
+@export var idle_pos_amplitude: Vector2 = Vector2(0.0045, 0.0032)
+@export var idle_rot_amplitude_deg: Vector3 = Vector3(0.45, 0.60, 0.35)
+@export_range(0.0, 2.0, 0.05) var idle_noise_weight: float = 0.35
+@export_range(0.05, 3.0, 0.05) var idle_noise_frequency: float = 0.45
+@export_range(0.0, 1.0, 0.02) var idle_ads_multiplier: float = 0.22
+@export_range(0.0, 0.5, 0.01) var hold_breath_multiplier: float = 0.02
+@export_range(1.0, 30.0, 0.5) var hold_breath_lerp_speed: float = 9.0
+
+@export_group("Gun Bob & Look Sway")
+@export var gun_bob_enabled: bool = true
+@export_range(1.0, 25.0, 0.5) var bob_walk_freq: float = 9.5
+@export_range(1.0, 25.0, 0.5) var bob_sprint_freq: float = 13.5
+@export_range(1.0, 25.0, 0.5) var bob_ads_freq: float = 7.5
+@export var bob_walk_pos_amp: Vector3 = Vector3(0.011, 0.009, 0.004)
+@export var bob_sprint_pos_amp: Vector3 = Vector3(0.022, 0.016, 0.009)
+@export var bob_walk_rot_amp_deg: Vector3 = Vector3(0.65, 0.45, 1.10)
+@export var bob_sprint_rot_amp_deg: Vector3 = Vector3(1.40, 1.10, 2.40)
+@export_range(0.0, 1.0, 0.02) var bob_ads_multiplier: float = 0.20
+@export var strafe_tilt_enabled: bool = true
+@export_range(0.0, 10.0, 0.1) var strafe_tilt_roll_deg: float = 2.6
+@export_range(0.0, 0.05, 0.001) var strafe_tilt_pos_x: float = 0.008
+@export_range(0.0, 1.0, 0.02) var strafe_tilt_ads_multiplier: float = 0.28
+@export_range(1.0, 30.0, 0.5) var strafe_tilt_speed: float = 10.0
+@export var look_sway_enabled: bool = true
+@export var look_sway_pos_amount: Vector2 = Vector2(0.00055, 0.00045)
+@export var look_sway_rot_amount_deg: Vector3 = Vector3(0.075, 0.095, 0.065)
+@export var look_sway_max_pos: Vector2 = Vector2(0.024, 0.018)
+@export var look_sway_max_rot_deg: Vector3 = Vector3(3.2, 4.2, 3.0)
+@export_range(0.0, 1.0, 0.02) var look_sway_ads_multiplier: float = 0.30
+@export_range(10.0, 800.0, 5.0) var look_sway_stiffness: float = 160.0
+@export_range(1.0, 80.0, 0.5) var look_sway_damping: float = 22.0
+
+
+func to_dict() -> Dictionary:
+	var result: Dictionary = {}
+	for prop in get_property_list():
+		var usage: int = int(prop["usage"])
+		if (usage & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and (usage & PROPERTY_USAGE_EDITOR) != 0:
+			var key: String = String(prop["name"])
+			result[key] = get(key)
+	return result
+
+
+func apply_dict(data: Dictionary) -> void:
+	for key in data.keys():
+		var prop_name: StringName = StringName(key)
+		if prop_name in self:
+			set(prop_name, data[key])

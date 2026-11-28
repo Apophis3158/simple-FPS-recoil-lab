@@ -70,7 +70,7 @@ func input_management() -> void:
 	if Input.is_action_just_pressed(play_char.crouch_action):
 		transitioned.emit(self, "CrouchState")
 
-	if Input.is_action_just_pressed(play_char.run_action):
+	if Input.is_action_just_pressed(play_char.run_action) and not play_char.is_aiming_ads():
 		play_char.walk_or_run = "RunState"
 		transitioned.emit(self, "RunState")
 

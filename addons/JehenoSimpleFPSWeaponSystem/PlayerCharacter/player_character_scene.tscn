@@ -30,6 +30,9 @@
 [ext_resource type="Script" uid="uid://cptlccjp685rs" path="res://Godot-simple-FPS-weapon-system/addons/JehenoSimpleFPSWeaponSystem/Weapons/Scripts/Camera/viewport_camera_script.gd" id="30_kxghy"]
 [ext_resource type="Script" uid="uid://cnpa03x4ajc8b" path="res://Godot-simple-FPS-weapon-system/addons/JehenoSimpleFPSWeaponSystem/PlayerCharacter/Misc/link_component_script.gd" id="32_dmd0o"]
 [ext_resource type="PackedScene" path="res://Scenes/Optics/red_dot_optic.tscn" id="33_optic"]
+[ext_resource type="Script" path="res://Scripts/Gunplay/idle_sway_controller.gd" id="34_idle_sway"]
+[ext_resource type="Script" path="res://Scripts/Gunplay/gun_bob_controller.gd" id="35_gun_bob"]
+[ext_resource type="Script" path="res://Scripts/Gunplay/gun_kick_controller.gd" id="36_gun_kick"]
 
 [sub_resource type="Curve" id="Curve_1dajo"]
 _limits = [10.0, 30.0, 0.0, 60.0]
@@ -1517,11 +1520,14 @@ unique_name_in_owner = true
 transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 0, 0.715, 0)
 script = ExtResource("13_2pclp")
 
-[node name="CameraRecoilHolder" type="Node3D" parent="CameraHolder" unique_id=1383561037]
+[node name="MousePitchPivot" type="Node3D" parent="CameraHolder" unique_id=1900000050]
+unique_name_in_owner = true
+
+[node name="CameraRecoilHolder" type="Node3D" parent="CameraHolder/MousePitchPivot" unique_id=1383561037]
 unique_name_in_owner = true
 script = ExtResource("14_f33hn")
 
-[node name="Camera" type="Camera3D" parent="CameraHolder/CameraRecoilHolder" unique_id=1021733589]
+[node name="Camera" type="Camera3D" parent="CameraHolder/MousePitchPivot/CameraRecoilHolder" unique_id=1021733589]
 unique_name_in_owner = true
 cull_mask = 1
 current = true
@@ -1540,12 +1546,15 @@ unique_name_in_owner = true
 
 [node name="IdleSwayNode" type="Node3D" parent="WeaponManager/WeaponBase" unique_id=1900000102]
 unique_name_in_owner = true
+script = ExtResource("34_idle_sway")
 
 [node name="GunBobNode" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode" unique_id=1900000103]
 unique_name_in_owner = true
+script = ExtResource("35_gun_bob")
 
 [node name="GunKickNode" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode" unique_id=1900000104]
 unique_name_in_owner = true
+script = ExtResource("36_gun_kick")
 
 [node name="WeaponContainer" type="Node3D" parent="WeaponManager/WeaponBase/IdleSwayNode/GunBobNode/GunKickNode" unique_id=1471997672]
 unique_name_in_owner = true
@@ -2259,7 +2268,7 @@ stretch = true
 [node name="SubViewport" type="SubViewport" parent="SubViewportContainer" unique_id=58854477]
 transparent_bg = true
 handle_input_locally = false
-size = Vector2i(1152, 648)
+size = Vector2i(1920, 1080)
 render_target_update_mode = 4
 
 [node name="ViewportCam" type="Camera3D" parent="SubViewportContainer/SubViewport" unique_id=1621469486]
