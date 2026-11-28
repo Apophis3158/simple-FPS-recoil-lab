@@ -32,6 +32,7 @@ func _process(delta: float) -> void:
 	if profile == null:
 		return
 
+	var motion_scale: float = profile.gun_bob_scale
 	var ads_alpha: float = weapon_manager.ads_alpha
 
 	# 1. Walk / Sprint / ADS rhythmic bob
@@ -56,7 +57,7 @@ func _process(delta: float) -> void:
 			# Settle phase smoothly when standing still so bob doesn't freeze mid-stride.
 			_bob_phase = fmod(_bob_phase, TAU)
 
-		var bob_ads_scale: float = lerpf(1.0, profile.bob_ads_multiplier, ads_alpha)
+		var bob_ads_scale: float = lerpf(1.0, profile.bob_ads_multiplier, ads_alpha) * motion_scale
 		var pos_amp: Vector3 = profile.bob_walk_pos_amp.lerp(profile.bob_sprint_pos_amp, sprint_alpha) * bob_ads_scale * _bob_weight
 		var rot_amp_deg: Vector3 = profile.bob_walk_rot_amp_deg.lerp(profile.bob_sprint_rot_amp_deg, sprint_alpha) * bob_ads_scale * _bob_weight
 
@@ -87,7 +88,7 @@ func _process(delta: float) -> void:
 	if absf(_strafe_value) < 0.0005 and target_strafe == 0.0:
 		_strafe_value = 0.0
 
-	var strafe_scale: float = lerpf(1.0, profile.strafe_tilt_ads_multiplier, ads_alpha)
+	var strafe_scale: float = lerpf(1.0, profile.strafe_tilt_ads_multiplier, ads_alpha) * motion_scale
 	strafe_pos.x = -_strafe_value * profile.strafe_tilt_pos_x * strafe_scale
 	strafe_rot.z = -_strafe_value * deg_to_rad(profile.strafe_tilt_roll_deg) * strafe_scale
 
@@ -96,7 +97,7 @@ func _process(delta: float) -> void:
 	_look_rot_spring.configure(profile.look_sway_stiffness, profile.look_sway_damping)
 
 	if profile.look_sway_enabled and camera_holder != null:
-		var look_scale: float = lerpf(1.0, profile.look_sway_ads_multiplier, ads_alpha)
+		var look_scale: float = lerpf(1.0, profile.look_sway_ads_multiplier, ads_alpha) * motion_scale
 		var m: Vector2 = camera_holder.mouse_input * look_scale
 
 		var pos_target: Vector3 = Vector3(

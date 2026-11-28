@@ -19,6 +19,7 @@ var reload_action: StringName
 var ads_action: StringName = &"play_char_ads_action"
 var hold_breath_action: StringName = &"play_char_hold_breath_action"
 var toggle_aim_mode_action: StringName = &"play_char_toggle_aim_mode_action"
+var clear_decals_action: StringName = &"play_char_clear_decals_action"
 var weapon_wheel_up_action: StringName
 var weapon_wheel_down_action: StringName
 
@@ -28,6 +29,15 @@ var is_aiming: bool = false
 var ads_alpha: float = 0.0 #0 = hip fire, 1 = fully aiming
 var is_holding_breath: bool = false
 var _ads_toggled: bool = false
+
+@export_group("Range & Demo variables")
+@export var infinite_ammo_enabled: bool = true
+@export var instant_reload_enabled: bool = true
+
+var decal_pool: BulletDecalPool = null
+var active_preset_index: int = 1
+var active_preset_name: String = "2. COD MW2019 均衡步枪"
+var active_decal_color: Color = Color(0.12, 0.44, 0.96, 1.0)
 
 var _default_gunplay_profile: GunplayProfile = GunplayProfile.new()
 
@@ -52,11 +62,21 @@ var _default_gunplay_profile: GunplayProfile = GunplayProfile.new()
 @onready var input_management_component: InputManagementComponent = %InputManagementComponent
 
 signal weapon_stack_updated
+signal preset_changed(preset_index: int, preset_name: String, decal_color: Color)
+signal decals_changed(active_count: int, capacity: int)
 
 func _ready() -> void:
 	#runs after the camera nodes (default priority), so the weapon rig follows the final camera transform of the frame
 	process_priority = 50
+	decal_pool = BulletDecalPool.new()
+	decal_pool.name = "BulletDecalPool"
+	get_tree().root.add_child.call_deferred(decal_pool)
 	await initialize()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(decal_pool):
+		decal_pool.queue_free()
 	
 	
 func initialize() -> void:
@@ -66,6 +86,8 @@ func initialize() -> void:
 		#WeaponBase owns the hip-to-ADS translation so IdleSway/GunBob/GunKick pivot around the weapon itself
 		weapon.model.position = Vector3.ZERO
 		weapon.model.rotation = weapon.resources.pos_val[1]
+		if weapon.resources.gunplay_profile != null:
+			weapon.resources.gunplay_profile = weapon.resources.gunplay_profile.duplicate() as GunplayProfile
 		weapon_list[weapon.resources.weapon_id] = weapon #add weapon slot sript, not weapon model
 		
 	#stok all urrently aessible weapons for the play har
@@ -77,6 +99,7 @@ func initialize() -> void:
 	#enter first weapon
 	if weapon_stack.size() > 0:
 		await enter_weapon(weapon_stack[0])
+		apply_gunplay_preset(1)
 	else:
 		push_error("Play har has no weapons in his inventory")
 		
@@ -160,9 +183,19 @@ func _process(delta : float) -> void:
 		
 		
 func weapon_inputs() -> void:
+	if camera_holder != null and camera_holder.mouse_free:
+		return
+
 	if Input.is_action_pressed(shoot_action): shoot_manager.shoot()
 			
-	if Input.is_action_just_pressed(reload_action): reload_manager.reload()
+	if Input.is_action_just_pressed(reload_action):
+		if instant_reload_enabled:
+			instant_refill_ammo()
+		else:
+			reload_manager.reload()
+	
+	if Input.is_action_just_pressed(clear_decals_action):
+		clear_all_decals()
 	
 	if Input.is_action_just_pressed(toggle_aim_mode_action):
 		shoot_manager.toggle_aim_ray_mode()
@@ -208,8 +241,9 @@ func update_ads(delta : float) -> void:
 		is_aiming = Input.is_action_pressed(ads_action)
 		
 	#smooth (frame rate independent) hip <-> ads interpolation
+	var profile : GunplayProfile = get_active_gunplay_profile()
 	var target_alpha : float = 1.0 if is_aiming else 0.0
-	var ads_spd : float = res.ads_speed if res != null else 12.0
+	var ads_spd : float = profile.ads_speed if profile != null else (res.ads_speed if res != null else 12.0)
 	ads_alpha = lerpf(ads_alpha, target_alpha, 1.0 - exp(-ads_spd * delta))
 	if absf(ads_alpha - target_alpha) < 0.0005:
 		ads_alpha = target_alpha
@@ -265,13 +299,48 @@ func display_muzzle_flash() -> void:
 		return
 		
 		
+func apply_gunplay_preset(index : int) -> void:
+	var profile : GunplayProfile = get_active_gunplay_profile()
+	var res : WeaponResource = current_weapon.resources if current_weapon != null else null
+	var preset : Dictionary = GunplayPresets.apply_preset(index, profile, res)
+	active_preset_index = int(preset["id"])
+	active_preset_name = String(preset["name"])
+	active_decal_color = preset["decal_color"]
+	preset_changed.emit(active_preset_index, active_preset_name, active_decal_color)
+
+
+func mark_custom_preset() -> void:
+	if active_preset_index == -1:
+		return
+	active_preset_index = -1
+	active_preset_name = "自定义 (Custom)"
+	active_decal_color = GunplayPresets.CUSTOM_DECAL_COLOR
+	preset_changed.emit(active_preset_index, active_preset_name, active_decal_color)
+
+
+func instant_refill_ammo() -> void:
+	if current_weapon == null or current_weapon.resources == null:
+		return
+	current_weapon.resources.is_reloading = false
+	if reload_manager != null:
+		reload_manager.start_reload_timer = false
+		reload_manager.force_reload_stop = false
+	current_weapon.resources.total_ammo_in_mag = current_weapon.resources.total_ammo_in_mag_ref
+	var ammo_t : int = current_weapon.resources.ammo_type
+	if ammo_manager != null and ammo_t in ammo_manager.max_nb_per_ammo_dict:
+		ammo_manager.ammo_dict[ammo_t] = ammo_manager.max_nb_per_ammo_dict[ammo_t]
+
+
+func clear_all_decals() -> void:
+	if decal_pool != null:
+		decal_pool.clear_all()
+		decals_changed.emit(decal_pool.get_active_count(), decal_pool.get_capacity())
+
+
 func display_bullet_hole(collider_point : Vector3, collider_normal : Vector3) -> void:
-	#create a muzzle flash instance, and display it at the indicated point
-	var bullet_decal_instance : Node3D = bullet_decal.instantiate()
-	get_tree().get_root().add_child(bullet_decal_instance)
-	bullet_decal_instance.global_position = collider_point
-	bullet_decal_instance.look_at(collider_point - collider_normal, Vector3.UP)
-	bullet_decal_instance.rotate_object_local(Vector3(1.0, 0.0, 0.0), 90)
+	if decal_pool != null:
+		decal_pool.add_bullet_hole(collider_point, collider_normal, active_decal_color)
+		decals_changed.emit(decal_pool.get_active_count(), decal_pool.get_capacity())
 	
 	
 func weapon_sound_management(sound_name : AudioStream, sound_speed : float) -> void:

@@ -42,7 +42,7 @@ func _process(delta: float) -> void:
 
 	var ads_scale: float = lerpf(1.0, profile.idle_ads_multiplier, weapon_manager.ads_alpha)
 	var breath_scale: float = lerpf(1.0, profile.hold_breath_multiplier, _breath_alpha)
-	var total_scale: float = ads_scale * breath_scale
+	var total_scale: float = ads_scale * breath_scale * profile.idle_sway_scale
 
 	var phase: float = _time * profile.idle_frequency
 	var n_t: float = _time * profile.idle_noise_frequency

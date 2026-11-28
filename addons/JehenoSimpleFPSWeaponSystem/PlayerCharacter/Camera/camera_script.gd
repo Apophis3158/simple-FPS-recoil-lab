@@ -66,6 +66,7 @@ var step_timer : float = 0.0
 
 @export_group("Mouse variables")
 var mouse_free : bool = false
+var ui_panel_open : bool = false
 var mouse_input : Vector2 = Vector2.ZERO #mouse movement of the current frame (reset every frame)
 var frame_mouse_input : Vector2 = Vector2.ZERO #mouse movement accumulated since last frame
 
@@ -294,7 +295,17 @@ func change_fov() -> void:
 		fov_change_tween.finished.connect(Callable(fov_change_tween, "kill"))
 		
 		
+func set_ui_panel_open(open : bool) -> void:
+	ui_panel_open = open
+	mouse_free = open
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED)
+
+
 func mouse_mode() -> void:
+	if ui_panel_open:
+		if Input.get_mouse_mode() != Input.MOUSE_MODE_VISIBLE:
+			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		return
 	if Input.is_action_just_pressed(mouse_mode_action): mouse_free = !mouse_free
 	if !mouse_free: Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	else: Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)

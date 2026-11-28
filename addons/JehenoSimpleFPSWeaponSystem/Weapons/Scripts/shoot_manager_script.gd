@@ -45,13 +45,11 @@ func get_aim_ray_mode_label() -> String:
 
 
 func shoot() -> void:
+	var inf_ammo: bool = weapon_manager.infinite_ammo_enabled
 	if !current_weapon.resources.is_shooting and (
-	#magazine isn't empty, and has >= ammo than the number of projectiles required for a shot
-	(current_weapon.resources.total_ammo_in_mag > 0 and current_weapon.resources.total_ammo_in_mag >= current_weapon.resources.nb_proj_shots_at_same_time)
-	or
-	#has all ammos in the magazine, and number of ammo is positive
-	(current_weapon.resources.all_ammo_in_mag and weapon_manager.ammo_manager.ammo_dict[current_weapon.resources.ammo_type] > 0 and \
-	#has >= ammo than the number of projectiles required for a shot
+	inf_ammo
+	or (current_weapon.resources.total_ammo_in_mag > 0 and current_weapon.resources.total_ammo_in_mag >= current_weapon.resources.nb_proj_shots_at_same_time)
+	or (current_weapon.resources.all_ammo_in_mag and weapon_manager.ammo_manager.ammo_dict[current_weapon.resources.ammo_type] > 0 and \
 	weapon_manager.ammo_manager.ammo_dict[current_weapon.resources.ammo_type] >= current_weapon.resources.nb_proj_shots_at_same_time)
 	) and !current_weapon.resources.is_reloading and !weapon_manager.camera_holder.mouse_free:
 		current_weapon.resources.is_shooting = true
@@ -59,7 +57,8 @@ func shoot() -> void:
 		#number of successive shots (for example if 3, the weapon will shot 3 times in a row)
 		for i in range(current_weapon.resources.nb_proj_shots):
 			#same conditions has before, are checked before every shot
-			if ((current_weapon.resources.total_ammo_in_mag > 0 and current_weapon.resources.total_ammo_in_mag >= current_weapon.resources.nb_proj_shots_at_same_time)
+			if (inf_ammo
+			or (current_weapon.resources.total_ammo_in_mag > 0 and current_weapon.resources.total_ammo_in_mag >= current_weapon.resources.nb_proj_shots_at_same_time)
 			or (current_weapon.resources.all_ammo_in_mag and weapon_manager.ammo_manager.ammo_dict[current_weapon.resources.ammo_type] > 0) and \
 			weapon_manager.ammo_manager.ammo_dict[current_weapon.resources.ammo_type] >= current_weapon.resources.nb_proj_shots_at_same_time):
 
@@ -75,7 +74,9 @@ func shoot() -> void:
 				var ray_dir: Vector3 = aim_ray["direction"]
 
 				for j in range(0, current_weapon.resources.nb_proj_shots_at_same_time):
-					if current_weapon.resources.all_ammo_in_mag:
+					if inf_ammo:
+						current_weapon.resources.total_ammo_in_mag = current_weapon.resources.total_ammo_in_mag_ref
+					elif current_weapon.resources.all_ammo_in_mag:
 						weapon_manager.ammo_manager.ammo_dict[current_weapon.resources.ammo_type] -= 1
 					else:
 						current_weapon.resources.total_ammo_in_mag -= 1
@@ -90,7 +91,8 @@ func shoot() -> void:
 
 				weapon_manager.apply_shot_recoil()
 
-				await get_tree().create_timer(current_weapon.resources.time_between_shots).timeout
+				var shot_delay: float = (60.0 / profile.fire_rate_rpm) if (profile != null and profile.fire_rate_rpm > 0.0) else current_weapon.resources.time_between_shots
+				await get_tree().create_timer(shot_delay).timeout
 
 			else:
 				print("Not enought ammunitions to shoot")

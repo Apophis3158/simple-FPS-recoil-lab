@@ -1,8 +1,12 @@
 class_name GunplayProfile
 extends Resource
 
-## Modular COD-style gunplay preset storing decoupled parameters for View Kick,
-## Gun Kick, Idle Sway, and Gun Bob & Look Sway.
+## Modular COD-style gunplay preset storing decoupled parameters for Fire Rate,
+## View Kick, Gun Kick, Idle Sway, and Gun Bob & Look Sway.
+
+@export_group("Fire Rate & ADS")
+@export_range(200.0, 1400.0, 10.0) var fire_rate_rpm: float = 720.0
+@export_range(3.0, 25.0, 0.5) var ads_speed: float = 12.5
 
 @export_group("View Kick")
 @export var view_kick_enabled: bool = true
@@ -41,6 +45,7 @@ extends Resource
 
 @export_group("Idle Sway")
 @export var idle_sway_enabled: bool = true
+@export_range(0.0, 2.5, 0.05) var idle_sway_scale: float = 1.0
 @export_range(0.1, 5.0, 0.05) var idle_frequency: float = 1.15
 @export var idle_pos_amplitude: Vector2 = Vector2(0.0045, 0.0032)
 @export var idle_rot_amplitude_deg: Vector3 = Vector3(0.45, 0.60, 0.35)
@@ -52,6 +57,7 @@ extends Resource
 
 @export_group("Gun Bob & Look Sway")
 @export var gun_bob_enabled: bool = true
+@export_range(0.0, 2.5, 0.05) var gun_bob_scale: float = 1.0
 @export_range(1.0, 25.0, 0.5) var bob_walk_freq: float = 9.5
 @export_range(1.0, 25.0, 0.5) var bob_sprint_freq: float = 13.5
 @export_range(1.0, 25.0, 0.5) var bob_ads_freq: float = 7.5

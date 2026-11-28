@@ -149,7 +149,7 @@ func display_weapon_properties() -> void:
 			)
 		)
 		nb_ammo_total_label_text.set_text(
-			str(
+			"INF" if weapon_manager.infinite_ammo_enabled else str(
 				weapon_manager
 				.ammo_manager
 				.ammo_dict[weapon_manager.current_weapon.resources.ammo_type]

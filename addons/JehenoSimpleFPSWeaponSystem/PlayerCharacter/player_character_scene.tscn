@@ -33,6 +33,7 @@
 [ext_resource type="Script" path="res://Scripts/Gunplay/idle_sway_controller.gd" id="34_idle_sway"]
 [ext_resource type="Script" path="res://Scripts/Gunplay/gun_bob_controller.gd" id="35_gun_bob"]
 [ext_resource type="Script" path="res://Scripts/Gunplay/gun_kick_controller.gd" id="36_gun_kick"]
+[ext_resource type="Script" path="res://Scripts/UI/gunplay_tuning_hud.gd" id="37_tuning_hud"]
 
 [sub_resource type="Curve" id="Curve_1dajo"]
 _limits = [10.0, 30.0, 0.0, 60.0]
@@ -2268,7 +2269,7 @@ stretch = true
 [node name="SubViewport" type="SubViewport" parent="SubViewportContainer" unique_id=58854477]
 transparent_bg = true
 handle_input_locally = false
-size = Vector2i(1920, 1080)
+size = Vector2i(1152, 648)
 render_target_update_mode = 4
 
 [node name="ViewportCam" type="Camera3D" parent="SubViewportContainer/SubViewport" unique_id=1621469486]
@@ -2284,6 +2285,10 @@ script = ExtResource("30_kxghy")
 [node name="LinkComponent" type="Node" parent="." unique_id=2134037460]
 unique_name_in_owner = true
 script = ExtResource("32_dmd0o")
+
+[node name="GunplayTuningHUD" type="CanvasLayer" parent="." unique_id=1900000301]
+unique_name_in_owner = true
+script = ExtResource("37_tuning_hud")
 
 [node name="InputManagementComponent" type="Node" parent="." unique_id=1706940269]
 unique_name_in_owner = true

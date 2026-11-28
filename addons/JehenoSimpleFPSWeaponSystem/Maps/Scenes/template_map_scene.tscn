@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://cbkopxy3q6dc3" path="res://addons/JehenoSimpleFPSWeaponSystem/Targets/Scenes/shooting_range_scene.tscn" id="5_d5isd"]
 [ext_resource type="PackedScene" uid="uid://d27xhk2ygjsbr" path="res://addons/JehenoSimpleFPSWeaponSystem/Targets/Scenes/hitable_box_scene.tscn" id="6_nvyew"]
 [ext_resource type="PackedScene" uid="uid://bwggrf7sbmkcv" path="res://addons/JehenoSimpleFPSWeaponSystem/PlayerCharacter/player_character_scene.tscn" id="8_x5web"]
+[ext_resource type="PackedScene" path="res://Scenes/Range/bullseye_target_board.tscn" id="9_bullseye"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_atpwd"]
 sky_horizon_color = Color(0.662243, 0.671743, 0.686743, 1)
@@ -293,8 +294,45 @@ environment = SubResource("Environment_g5b6t")
 transform = Transform3D(-0.866023, -0.433016, 0.250001, 0, 0.499998, 0.866027, -0.500003, 0.749999, -0.43301, 0, 199.791, -104.256)
 shadow_enabled = true
 
+[node name="RangeFillLight" type="DirectionalLight3D" parent="Environment" unique_id=1900000401]
+transform = Transform3D(1, 0, 0, 0, 0.927184, 0.374607, 0, -0.374607, 0.927184, 0, 20, 0)
+light_energy = 0.45
+shadow_enabled = false
+
 [node name="PlayerCharacter" parent="." unique_id=931181366 instance=ExtResource("8_x5web")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -1.111524, 1.586561, -30.1397)
 
 [node name="ShootingRange" parent="." unique_id=1367509212 instance=ExtResource("5_d5isd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.475, -30)
+
+[node name="ComparisonTargets" type="Node3D" parent="." unique_id=1900000400]
+
+[node name="TargetBoard_A" parent="ComparisonTargets" unique_id=1900000411 instance=ExtResource("9_bullseye")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, 0.5, -45.5)
+header_text = "A · 15m"
+accent_color = Color(0.7, 0.16, 0.16, 1)
+
+[node name="TargetBoard_B" parent="ComparisonTargets" unique_id=1900000412 instance=ExtResource("9_bullseye")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.5, -45.5)
+header_text = "B · 15m"
+accent_color = Color(0.14, 0.38, 0.8, 1)
+
+[node name="TargetBoard_C" parent="ComparisonTargets" unique_id=1900000413 instance=ExtResource("9_bullseye")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.5, -45.5)
+header_text = "C · 15m"
+accent_color = Color(0.12, 0.58, 0.24, 1)
+
+[node name="TargetBoard_D" parent="ComparisonTargets" unique_id=1900000414 instance=ExtResource("9_bullseye")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.7, 0.5, -45.5)
+header_text = "D · 15m"
+accent_color = Color(0.5, 0.18, 0.78, 1)
+
+[node name="TargetBoard_25m" parent="ComparisonTargets" unique_id=1900000415 instance=ExtResource("9_bullseye")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 0.5, -55)
+board_size = Vector2(3.8, 3.8)
+header_text = "25m"
+
+[node name="TargetBoard_40m" parent="ComparisonTargets" unique_id=1900000416 instance=ExtResource("9_bullseye")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.3, 0.5, -70)
+board_size = Vector2(4.2, 4.2)
+header_text = "40m"
