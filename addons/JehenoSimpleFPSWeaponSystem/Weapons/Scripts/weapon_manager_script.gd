@@ -20,6 +20,7 @@ var ads_action: StringName = &"play_char_ads_action"
 var hold_breath_action: StringName = &"play_char_hold_breath_action"
 var toggle_aim_mode_action: StringName = &"play_char_toggle_aim_mode_action"
 var clear_decals_action: StringName = &"play_char_clear_decals_action"
+var toggle_recoil_mode_action: StringName
 var weapon_wheel_up_action: StringName
 var weapon_wheel_down_action: StringName
 
@@ -40,6 +41,9 @@ var active_preset_name: String = "2. COD MW2019 均衡步枪"
 var active_decal_color: Color = Color(0.12, 0.44, 0.96, 1.0)
 
 var _default_gunplay_profile: GunplayProfile = GunplayProfile.new()
+
+## Burst state for FIXED_PATTERN (default) mode. RANDOM mode leaves it idle.
+var recoil_tracker: RecoilPatternTracker = RecoilPatternTracker.new()
 
 @onready var camera_holder: CameraHolder = %CameraHolder
 @onready var camera_recoil_holder: CameraRecoilHolder = %CameraRecoilHolder
@@ -64,6 +68,7 @@ var _default_gunplay_profile: GunplayProfile = GunplayProfile.new()
 signal weapon_stack_updated
 signal preset_changed(preset_index: int, preset_name: String, decal_color: Color)
 signal decals_changed(active_count: int, capacity: int)
+signal recoil_mode_changed(mode: int)
 
 func _ready() -> void:
 	#runs after the camera nodes (default priority), so the weapon rig follows the final camera transform of the frame
@@ -112,12 +117,56 @@ func get_active_gunplay_profile() -> GunplayProfile:
 	
 func apply_shot_recoil() -> void:
 	var profile: GunplayProfile = get_active_gunplay_profile()
+	var fixed: bool = profile != null and profile.is_fixed_pattern()
+	# The ray spread and both visual kicks read the SAME shot index, so every
+	# deterministic jitter channel stays in lockstep for one fired shot.
+	var shot_index: int = recoil_tracker.shot_index if fixed else -1
+	var step: Vector2 = recoil_tracker.advance() if fixed else Vector2.ZERO
 	if camera_recoil_holder != null:
-		camera_recoil_holder.apply_view_kick(profile, ads_alpha)
+		camera_recoil_holder.apply_view_kick(profile, ads_alpha, step, fixed, shot_index)
 	if gun_kick_node != null:
-		gun_kick_node.apply_kick(profile, ads_alpha)
-		
-		
+		gun_kick_node.apply_kick(profile, ads_alpha, step, fixed, shot_index)
+
+
+func is_fixed_pattern() -> bool:
+	var profile: GunplayProfile = get_active_gunplay_profile()
+	return profile != null and profile.is_fixed_pattern()
+
+
+func get_recoil_mode_label() -> String:
+	return "固定弹道 (Pattern)" if is_fixed_pattern() else "随机后坐力 (Random)"
+
+
+func toggle_recoil_mode() -> void:
+	var profile: GunplayProfile = get_active_gunplay_profile()
+	if profile == null:
+		return
+	var next_mode: GunplayProfile.RecoilMode = (
+		GunplayProfile.RecoilMode.RANDOM if profile.is_fixed_pattern()
+		else GunplayProfile.RecoilMode.FIXED_PATTERN
+	)
+	set_recoil_mode(next_mode)
+
+
+func set_recoil_mode(mode: GunplayProfile.RecoilMode) -> void:
+	var profile: GunplayProfile = get_active_gunplay_profile()
+	if profile == null or profile.recoil_mode == mode:
+		return
+	profile.recoil_mode = mode
+	recoil_tracker.reset()
+	recoil_mode_changed.emit(int(mode))
+
+
+func get_pattern_progress() -> String:
+	return recoil_tracker.get_progress()
+
+
+## Index of the shot about to be fired (before apply_shot_recoil advances the tracker).
+## ShootManager uses it for the deterministic spread cone.
+func get_current_shot_index() -> int:
+	return recoil_tracker.shot_index
+
+
 func exit_weapon(next_weapon : int) -> void:
 	#this function manage the first part of the weapon switching mechanic
 	#in this part, the current weapon is disabled (unequiped and taked down)
@@ -130,6 +179,7 @@ func exit_weapon(next_weapon : int) -> void:
 		gun_kick_node.reset()
 	if camera_recoil_holder != null:
 		camera_recoil_holder.reset_recoil()
+	recoil_tracker.reset()
 	if current_weapon.resources.is_shooting: current_weapon.resources.is_shooting = false
 	if current_weapon.resources.is_reloading: current_weapon.resources.is_reloading = false
 		
@@ -175,6 +225,16 @@ func _process(delta : float) -> void:
 	
 	#ads is updated every frame (even while switching weapons) so the aiming alpha always goes back to 0 smoothly
 	update_ads(delta)
+
+	#the pattern tracker follows the live profile and rewinds the burst after a pause
+	var tracker_profile: GunplayProfile = get_active_gunplay_profile()
+	var tracker_pattern: RecoilPattern = null
+	var tracker_delay: float = 0.35
+	if tracker_profile != null:
+		tracker_pattern = tracker_profile.fixed_recoil_pattern
+		tracker_delay = tracker_profile.pattern_reset_delay
+	recoil_tracker.configure(tracker_pattern, tracker_delay)
+	recoil_tracker.update(delta)
 	
 	if current_weapon and current_weapon.resources and can_use_weapon:
 		weapon_inputs()
@@ -199,6 +259,9 @@ func weapon_inputs() -> void:
 	
 	if Input.is_action_just_pressed(toggle_aim_mode_action):
 		shoot_manager.toggle_aim_ray_mode()
+
+	if Input.is_action_just_pressed(toggle_recoil_mode_action):
+		toggle_recoil_mode()
 	
 	if Input.is_action_just_pressed(weapon_wheel_up_action):
 		if can_change_weapons and !current_weapon.resources.is_shooting and !current_weapon.resources.is_reloading:

@@ -23,6 +23,7 @@ class_name InputManagementComponent
 @export var hold_breath_action: StringName = "play_char_hold_breath_action"
 @export var toggle_aim_mode_action: StringName = "play_char_toggle_aim_mode_action"
 @export var clear_decals_action: StringName = "play_char_clear_decals_action"
+@export var toggle_recoil_mode_action: StringName = "play_char_toggle_recoil_mode_action"
 @export var toggle_tuning_hud_action: StringName = "play_char_toggle_tuning_hud_action"
 @export var preset_1_action: StringName = "play_char_preset_1_action"
 @export var preset_2_action: StringName = "play_char_preset_2_action"
@@ -47,6 +48,7 @@ class_name InputManagementComponent
 	hold_breath_action,
 	toggle_aim_mode_action,
 	clear_decals_action,
+	toggle_recoil_mode_action,
 	toggle_tuning_hud_action,
 	preset_1_action,
 	preset_2_action,
@@ -90,6 +92,7 @@ func attribute_keybinds() -> void:
 	weapon_manager_ref.hold_breath_action = hold_breath_action
 	weapon_manager_ref.toggle_aim_mode_action = toggle_aim_mode_action
 	weapon_manager_ref.clear_decals_action = clear_decals_action
+	weapon_manager_ref.toggle_recoil_mode_action = toggle_recoil_mode_action
 	weapon_manager_ref.weapon_wheel_up_action = weapon_wheel_up_action
 	weapon_manager_ref.weapon_wheel_down_action = weapon_wheel_down_action
 
@@ -124,6 +127,7 @@ func build_default_keybinding() -> void:
 		hold_breath_action: [{ "type": "key", "code": Key.KEY_SHIFT, "location": KeyLocation.KEY_LOCATION_LEFT }],
 		toggle_aim_mode_action: [{ "type": "key", "code": Key.KEY_B }],
 		clear_decals_action: [{ "type": "key", "code": Key.KEY_C }],
+		toggle_recoil_mode_action: [{ "type": "key", "code": Key.KEY_V }],
 		toggle_tuning_hud_action: [{ "type": "key", "code": Key.KEY_TAB }],
 		preset_1_action: [{ "type": "key", "code": Key.KEY_1 }],
 		preset_2_action: [{ "type": "key", "code": Key.KEY_2 }],

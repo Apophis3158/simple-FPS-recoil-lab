@@ -50,6 +50,11 @@ func _process(delta: float) -> void:
 	var ny: float = _noise.get_noise_2d(n_t, 37.7)
 	var nz: float = _noise.get_noise_2d(n_t, 73.1)
 	var nw: float = profile.idle_noise_weight
+	# FIXED_PATTERN keeps the full FastNoiseLite breathing layer (same gunplay richness
+	# as RANDOM). ShootManager decouples the ballistics ray from this pose, so the
+	# visual sway no longer perturbs the fixed trajectory.
+	if profile.is_fixed_pattern():
+		nw *= profile.pattern_idle_noise_scale
 
 	var target_pos: Vector3 = Vector3(
 		(sin(phase) + nx * nw) * profile.idle_pos_amplitude.x,

@@ -1,9 +1,19 @@
 [gd_resource type="Resource" script_class="GunplayProfile" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Gunplay/gunplay_profile.gd" id="1_profile"]
+[ext_resource type="Resource" path="res://Resources/Gunplay/ar_fixed_recoil_pattern.tres" id="2_pattern"]
 
 [resource]
 script = ExtResource("1_profile")
+recoil_mode = 0
+fixed_recoil_pattern = ExtResource("2_pattern")
+pattern_pitch_scale = 1.0
+pattern_yaw_scale = 1.0
+pattern_reset_delay = 0.35
+pattern_visual_jitter = 1.0
+pattern_spread_scale = 0.7
+pattern_idle_noise_scale = 1.0
+pattern_ballistics_decoupled = true
 view_kick_enabled = true
 view_pitch_deg = 1.55
 view_pitch_random_deg = 0.25

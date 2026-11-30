@@ -6,6 +6,21 @@
 
 ## 1. 核心参数词典
 
+### 1.0 弹道模式（Recoil Mode，`GunplayProfile`）
+| 参数 / 操作 | 默认值 | 说明 |
+| --- | --- | --- |
+| `recoil_mode` | **`FIXED_PATTERN`（固定弹道）** | 全局模式开关；`RANDOM` 为可选，恢复改造前的逐发随机后坐力。按 `V` 或调参台「弹道模式 [V]」按钮切换；**切换 1-4 预设不会改变该模式** |
+| `fixed_recoil_pattern` | `ar_fixed_recoil_pattern.tres` | 30 发 `Vector2` 弹道表；为空时回退到 `RecoilPattern` 脚本内置表 |
+| `pattern_pitch_scale` | `1.0` | 固定弹道垂直抬升倍率（`0.0` = 纯水平弹道） |
+| `pattern_yaw_scale` | `1.0` | 固定弹道水平 S 形摆动倍率（`0.0` = 纯垂直弹道） |
+| `pattern_reset_delay` | `0.35 s` | 停火多久后弹道序号归零，下一轮连发重新从第 1 发开始；调大可让短点射沿用同一条弹道 |
+| `pattern_visual_jitter` | `1.0` | 逐发视觉抖动倍率：`1.0` = 与随机模式同幅度的 pitch 微调 / roll 扭动 / 偏航闪动 / X 位移（由 `DeterministicJitter` 按连发序号生成，不是真随机）；`0.0` = 纯平滑 pattern |
+| `pattern_spread_scale` | `0.70` | 确定性散布倍率：`1.0` = 与随机模式同锥角，`0.0` = 无散布；按 shot index 取样，弹孔依旧可复现 |
+| `pattern_idle_noise_scale` | `1.0` | 固定模式 `FastNoiseLite` 待机呼吸噪声倍率，`1.0` = 与随机模式一致的完整晃动 |
+| `pattern_ballistics_decoupled` | `true` | `TRUE_OPTIC_MUZZLE` 下把 `IdleSwayNode` / `GunBobNode`（含 LookSway）位姿从弹道射线链中剔除：画面照常晃动，弹道不受污染；关掉则回到「枪身晃动真实影响弹着点」 |
+
+**复现弹孔的标准操作**：保持默认固定模式（此时视觉 gun play 已与随机模式同等丰富）+ 静止瞄准 → 同一位置连打两轮，中间按 `C` 清孔，两轮弹孔轨迹逐发重合。默认解耦已排除待机/移动晃动，**不再需要**屏息或切换 `B`；若手动关闭 `pattern_ballistics_decoupled`，则需 ADS 按住 `LShift` 屏息或按 `B` 切到 `SCREEN_CENTER`。
+
 ### 1.1 射速、开镜与基础属性
 | 参数名 | 所在文件 / 类 | 推荐范围 | 手感与视觉影响 |
 | --- | --- | --- | --- |
@@ -14,7 +29,7 @@
 | `ads_zoom_multiplier` | `WeaponResource` (`Weapons/Resources/*.tres`) | `1.10 ~ 1.50` | ADS 光学放大倍率（默认 `1.25`，对应 90° → 77.32°） |
 | `ads_eye_distance` | `WeaponResource` | `0.14 ~ 0.28` | 开镜后镜片中心到相机的距离（米）；越小镜框在视野中越大 |
 | `ads_sensitivity_multiplier` | `WeaponResource` | `0.40 ~ 0.85` | ADS 状态下鼠标灵敏度倍率，数值越小精瞄越稳 |
-| `ads_spread_multiplier` | `WeaponResource` | `0.00 ~ 0.25` | ADS 下随机散布缩放系数（默认 `0.05`） |
+| `ads_spread_multiplier` | `WeaponResource` | `0.00 ~ 0.25` | ADS 下散布锥缩放系数（默认 `0.05`）；随机模式缩放 RNG 散布，固定模式缩放确定性散布 |
 | `ads_toggle_mode` | `WeaponManager` | `false / true` | `false` 为按住右键开镜，`true` 为单击切换开镜 |
 
 ### 1.2 View Kick（镜头后坐力，位于 `GunplayProfile`）
@@ -28,6 +43,8 @@
 | `view_recovery_delay` / `view_recovery_speed` | `0.04 ~ 0.15` / `5.0 ~ 15.0` | 停火后开始自动回正的延迟（秒）与回正追随速度 |
 | `view_recovery_ratio` | `0.0 ~ 1.0` | `1.0` 全额回到开火前准星，`0.0` 全额永久上爬（需手动压枪） |
 
+> **固定弹道模式下的语义变化**：`view_pitch_random_deg` / `view_yaw_random_deg` / `view_roll_deg` 三个幅度**全部保留**，只是抖动值改由 `DeterministicJitter.symmetric(shot_index, channel)` 生成，而非 RNG；抬升主体仍是 `view_pitch_deg × pattern.step.x × pattern_pitch_scale`，水平主体是 `view_yaw_random_deg × step.y`。数值无需改动即可复用全部预设，观感与 `RANDOM` 一致但可复现。
+
 ### 1.3 Gun Kick（枪身视觉后坐力，位于 `GunplayProfile`）
 | 参数名 | 推荐范围 | 手感与视觉影响 |
 | --- | --- | --- |
@@ -37,6 +54,8 @@
 | `gun_pos_stiffness` / `gun_pos_damping` | `160 ~ 420` / `12 ~ 35` | Z 轴后撞回弹的刚度与阻尼 |
 | `gun_rot_stiffness` / `gun_rot_damping` | `150 ~ 400` / `10 ~ 32` | 枪口上跳与滚转回弹的刚度与阻尼；低阻尼会产生干脆余震 |
 | `gun_max_kickback_z` / `gun_max_pitch_deg` | `0.06 ~ 0.09` / `5.0 ~ 10.0` | 连发叠加安全上限，防止瞄具撞穿近裁剪面或甩飞 |
+
+> **固定弹道模式下的语义变化**：`gun_kick_x_random` / `gun_yaw_random_deg` / `gun_roll_random_deg` 幅度不变，抖动值改为按 shot index 生成的确定性序列并叠加 `pattern.step.y` 摆动；`gun_pitch_deg` 使用 `0.65 + 0.35 × step.x` 的视觉爬升（后期依旧明显上跳），而镜头弹道抬升仍用 `step.x` 衰减以免打满 `view_max_pitch_deg`。`RANDOM` 模式完全保持旧版行为。
 
 ### 1.4 Idle Sway & Gun Bob（位于 `GunplayProfile`）
 | 参数名 | 推荐范围 | 手感与视觉影响 |
@@ -69,6 +88,10 @@
 | **枪口震得很厉害，但子弹全落在屏幕正中** | 当前处于 `SCREEN_CENTER` 射线判定模式 | 按 `B` 键或在调参台「靶场与判定」切换为 **`真实枪口/红点射线` (`TRUE_OPTIC_MUZZLE`)** |
 | **红点中心在静止 ADS 时略微偏离屏幕中心** | `IdleSway` 正在呼吸晃动，或 `ads_eye_distance` / `SightAimPoint` 朝向异常 | ADS 时按住 `Left Shift` 屏息（或将 `idle_sway_scale` 设为 `0`）验证静态中心；确认 `OpticMount` 的局部 `-Z` 精确指向枪口前方 |
 | **靶面弹孔颜色不明显或旧弹孔被覆盖** | 自定义颜色偏浅或超过 800 发上限 | 在 `GunplayPresets` 保持深色核心+高饱和色环；连射多轮对比前按 **`C`** 清空弹孔 |
+| **固定弹道下两轮弹孔仍不重合** | 关闭了 `pattern_ballistics_decoupled`，或两轮之间移动 / 甩鼠标导致枪身位姿进入射线 | 勾选调参台「固定模式弹道与待机/移动晃动解耦」（默认已开），确认角标 `弹道: 固定 n/30`；两轮保持同一站位 |
+| **固定模式枪身看着太「干净」、不扭不动** | `pattern_visual_jitter` 或 `pattern_idle_noise_scale` 被调到 0 | 把「固定模式视觉抖动倍率」调回 `1.0`、「待机噪声倍率」调回 `1.0`；这两项只改变观感，不改变弹道 |
+| **按 `V` 后弹道没有变随机** | 模式切换只在可操作武器时生效，或看的是预设名而非弹道角标 | 确认顶部角标变为 `弹道: 随机`、HUD `Recoil [V]` 显示 `RANDOM`；预设切换不会重置模式 |
+| **固定弹道后半段几乎不再上跳** | pattern 的 `step.x` 从 1.00 逐发衰减到 0.09（刻意设计，后期转为横向 S 摆） | 调大 `pattern_pitch_scale`，或编辑 `.tres` 中后段 `Vector2` 的第一分量 |
 
 ---
 
@@ -87,3 +110,9 @@
    - `attack_point` 与 `muzzle_flash_spawner` 移到新枪模枪口。
 4. **调整腰射与开镜眼距**：在对应的 `WeaponResource`（`.tres`）中设置腰射位置 `pos_val[0]`（典型值如 `Vector3(0.18, -0.14, -0.28)`）和 `pos_val[1]`（`Vector3.ZERO`），并调整 `ads_eye_distance`（如 `0.20`）。`WeaponManager.get_ads_target_position()` 会自动沿着子节点链反算 `WeaponBase` 目标位置，无需手算居中坐标即可保证红点 0 误差落在屏幕正中。
 5. **验证**：进入游戏按住右键开镜 + 连射，检查红点是否居中、视差方向是否正确，以及 `GunKick` 最大后撞时镜片是否与相机保持 `> 0.10m` 安全距离。
+
+### 3.3 如何修改固定弹道表 / 切换弹道模式
+1. 打开 `Resources/Gunplay/ar_fixed_recoil_pattern.tres` 编辑 `steps`：每一项就是连发中的一发（索引从 `0` 开始），`Vector2(垂直系数, 水平系数)`。`x ∈ [0.0, 1.2]` 控制上跳（`1.0` = 满 `view_pitch_deg`），`y ∈ [-1.0, 1.0]` 控制左右（乘以 `view_yaw_random_deg` 和 `pattern_yaw_scale`）。
+2. 弹匣更长时直接追加条目，并调整 `loop_start_index`（尾部循环起点），避免打完一轮后垂直抬升突然跳回 `1.0`。若 profile 未引用 `.tres`，`RecoilPatternTracker` 会回退到 `Scripts/Gunplay/recoil_pattern.gd` 的内置 30 发表。
+3. 运行时按 `V` 或点调参台「弹道模式」按钮在 `FIXED_PATTERN` ↔ `RANDOM` 间切换；顶部角标显示 `弹道: 固定 n/30` 或 `弹道: 随机`，HUD 左侧 `Recoil [V]` 行同步。切模式会重置连发序号，但不会重置当前手感预设。
+4. **验证**：先跑 `--headless --path . --script res://Tests/recoil_mode_selftest.gd`（16 项断言）与 `--headless --path . --script res://Tests/recoil_ballistics_integration.gd`（真实场景弹道解耦验证，退出码 0 为通过），再进游戏按 `C` 清孔、在同一瞄准点连打两轮对比弹孔轨迹。

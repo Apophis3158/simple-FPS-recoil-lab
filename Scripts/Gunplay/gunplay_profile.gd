@@ -4,6 +4,32 @@ extends Resource
 ## Modular COD-style gunplay preset storing decoupled parameters for Fire Rate,
 ## View Kick, Gun Kick, Idle Sway, and Gun Bob & Look Sway.
 
+## FIXED_PATTERN (default): a deterministic spray pattern drives the ballistic
+## trajectory, while every visual gunplay channel (roll twist, yaw flick, X kick,
+## spread, idle noise) keeps its full RANDOM-mode amplitude using DeterministicJitter
+## keyed by shot index. The burst therefore looks identical in richness but is
+## perfectly reproducible. RANDOM: the legacy per-shot RNG jitter and spread cone.
+enum RecoilMode {
+	FIXED_PATTERN,
+	RANDOM,
+}
+
+@export_group("Recoil Mode (固定弹道 / 随机后坐力)")
+@export var recoil_mode: RecoilMode = RecoilMode.FIXED_PATTERN
+@export var fixed_recoil_pattern: RecoilPattern = null
+@export_range(0.0, 3.0, 0.05) var pattern_pitch_scale: float = 1.0
+@export_range(0.0, 3.0, 0.05) var pattern_yaw_scale: float = 1.0
+@export_range(0.05, 2.0, 0.05) var pattern_reset_delay: float = 0.35
+## 1.0 == same per-shot jitter amplitude as RANDOM; 0.0 == perfectly smooth pattern.
+@export_range(0.0, 2.0, 0.05) var pattern_visual_jitter: float = 1.0
+## 1.0 == same spread cone radius as RANDOM (deterministic); 0.0 == no spread.
+@export_range(0.0, 2.0, 0.05) var pattern_spread_scale: float = 0.70
+## 1.0 == full FastNoiseLite idle breathing, same as RANDOM.
+@export_range(0.0, 1.0, 0.05) var pattern_idle_noise_scale: float = 1.0
+## TRUE_OPTIC_MUZZLE rays ignore IdleSway / GunBob / LookSway pose so the ballistics
+## stay fixed; turn off to let visual sway physically steer the bullet again.
+@export var pattern_ballistics_decoupled: bool = true
+
 @export_group("Fire Rate & ADS")
 @export_range(200.0, 1400.0, 10.0) var fire_rate_rpm: float = 720.0
 @export_range(3.0, 25.0, 0.5) var ads_speed: float = 12.5
@@ -79,6 +105,10 @@ extends Resource
 @export_range(0.0, 1.0, 0.02) var look_sway_ads_multiplier: float = 0.30
 @export_range(10.0, 800.0, 5.0) var look_sway_stiffness: float = 160.0
 @export_range(1.0, 80.0, 0.5) var look_sway_damping: float = 22.0
+
+
+func is_fixed_pattern() -> bool:
+	return recoil_mode == RecoilMode.FIXED_PATTERN
 
 
 func to_dict() -> Dictionary:

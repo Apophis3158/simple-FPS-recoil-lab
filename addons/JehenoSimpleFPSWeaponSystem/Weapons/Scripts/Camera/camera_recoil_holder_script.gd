@@ -47,16 +47,43 @@ func _process(delta: float) -> void:
 	rotation = recoil_spring.step(delta)
 
 
-func apply_view_kick(profile: GunplayProfile, ads_alpha: float) -> void:
+func apply_view_kick(
+	profile: GunplayProfile,
+	ads_alpha: float,
+	pattern_step: Vector2 = Vector2.ZERO,
+	fixed_pattern: bool = false,
+	shot_index: int = -1,
+) -> void:
 	if profile == null or !profile.view_kick_enabled:
 		return
 
 	recoil_spring.configure(profile.view_stiffness, profile.view_damping)
 
 	var mult: float = lerpf(profile.view_hip_multiplier, profile.view_ads_multiplier, ads_alpha)
-	var pitch_deg: float = profile.view_pitch_deg + _rng.randf_range(-profile.view_pitch_random_deg, profile.view_pitch_random_deg)
-	var yaw_deg: float = profile.view_yaw_bias_deg + _rng.randf_range(-profile.view_yaw_random_deg, profile.view_yaw_random_deg)
-	var roll_deg: float = _rng.randf_range(-profile.view_roll_deg, profile.view_roll_deg)
+	var pitch_deg: float = 0.0
+	var yaw_deg: float = 0.0
+	var roll_deg: float = 0.0
+	if fixed_pattern:
+		# FIXED_PATTERN: full RANDOM-mode gunplay richness, but every jitter is keyed
+		# by shot index instead of an RNG. step.x still tapers the ballistic climb and
+		# step.y draws the S-curve; pitch / yaw / roll flicks restore per-shot variety.
+		var j: float = profile.pattern_visual_jitter
+		var pitch_jitter: float = DeterministicJitter.symmetric(shot_index, 0) * j
+		var yaw_jitter: float = DeterministicJitter.symmetric(shot_index, 1) * j
+		var roll_jitter: float = DeterministicJitter.symmetric(shot_index, 2) * j
+		# Ballistic climb keeps the pattern taper (a full 30-round burst stays inside
+		# view_max_pitch_deg); the per-shot pitch jitter restores the RANDOM feel.
+		var climb: float = maxf(pattern_step.x, 0.0) * profile.pattern_pitch_scale
+		pitch_deg = profile.view_pitch_deg * climb + profile.view_pitch_random_deg * pitch_jitter
+		yaw_deg = profile.view_yaw_bias_deg + profile.view_yaw_random_deg * (
+			pattern_step.y * profile.pattern_yaw_scale + 0.35 * yaw_jitter
+		)
+		roll_deg = profile.view_roll_deg * (0.45 * pattern_step.y + 0.75 * roll_jitter)
+	else:
+		# RANDOM: legacy per-shot jitter, unchanged.
+		pitch_deg = profile.view_pitch_deg + _rng.randf_range(-profile.view_pitch_random_deg, profile.view_pitch_random_deg)
+		yaw_deg = profile.view_yaw_bias_deg + _rng.randf_range(-profile.view_yaw_random_deg, profile.view_yaw_random_deg)
+		roll_deg = _rng.randf_range(-profile.view_roll_deg, profile.view_roll_deg)
 
 	var pitch_rad: float = deg_to_rad(pitch_deg) * mult
 	var yaw_rad: float = -deg_to_rad(yaw_deg) * mult
@@ -117,11 +144,13 @@ func set_recoil_values(_base_rot_speed: float, _target_rot_speed: float) -> void
 
 func add_recoil(recoil_value: Vector3) -> void:
 	# Legacy compatibility fallback when no GunplayProfile is attached.
-	recoil_target += Vector3(
-		recoil_value.x,
-		_rng.randf_range(-recoil_value.y, recoil_value.y),
-		_rng.randf_range(-recoil_value.z, recoil_value.z),
-	)
+	var jitter_y: float = 0.0
+	var jitter_z: float = 0.0
+	var profile: GunplayProfile = _get_active_profile()
+	if profile == null or !profile.is_fixed_pattern():
+		jitter_y = _rng.randf_range(-recoil_value.y, recoil_value.y)
+		jitter_z = _rng.randf_range(-recoil_value.z, recoil_value.z)
+	recoil_target += Vector3(recoil_value.x, jitter_y, jitter_z)
 	_time_since_shot = 0.0
 
 

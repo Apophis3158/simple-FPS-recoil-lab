@@ -24,6 +24,8 @@ var _drawer: PanelContainer = null
 var _preset_buttons: Array[Button] = []
 var _slider_bindings: Array[Dictionary] = []
 var _aim_mode_btn: Button = null
+var _recoil_mode_btn: Button = null
+var _pattern_decouple_chk: CheckButton = null
 var _inf_ammo_chk: CheckButton = null
 var _inst_reload_chk: CheckButton = null
 var _ads_toggle_chk: CheckButton = null
@@ -90,11 +92,17 @@ func _connect_signals() -> void:
 	if _weapon_manager != null:
 		_weapon_manager.preset_changed.connect(_on_preset_changed)
 		_weapon_manager.decals_changed.connect(_on_decals_changed)
+		_weapon_manager.recoil_mode_changed.connect(_on_recoil_mode_changed)
 	if _shoot_manager != null:
 		_shoot_manager.aim_ray_mode_changed.connect(_on_aim_mode_changed)
 
 
 func _on_preset_changed(_idx: int, _name: String, _col: Color) -> void:
+	_sync_ui_from_state()
+	_refresh_badge()
+
+
+func _on_recoil_mode_changed(_mode: int) -> void:
 	_sync_ui_from_state()
 	_refresh_badge()
 
@@ -118,8 +126,8 @@ func _build_corner_badge() -> void:
 	panel.name = "PresetCornerBadge"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	panel.offset_left = -225.0
-	panel.offset_right = 225.0
+	panel.offset_left = -295.0
+	panel.offset_right = 295.0
 	panel.offset_top = 8.0
 	panel.offset_bottom = 78.0
 
@@ -162,7 +170,7 @@ func _build_corner_badge() -> void:
 	_badge_metrics = _make_label("", 11, Color(0.76, 0.82, 0.90))
 	vbox.add_child(_badge_metrics)
 
-	var hint: Label = _make_label("[Tab] 调参面板   [1-4] 预设   [B] 判定   [R] 满弹   [C] 清弹孔   [LShift] 屏息", 10, Color(0.62, 0.68, 0.76))
+	var hint: Label = _make_label("[Tab] 调参  [1-4] 预设  [B] 判定  [V] 弹道  [R] 满弹  [C] 清孔  [LShift] 屏息", 10, Color(0.62, 0.68, 0.76))
 	vbox.add_child(hint)
 
 	add_child(panel)
@@ -239,6 +247,38 @@ func _build_tuning_drawer() -> void:
 
 	# Tab 1: 后坐力
 	var recoil_box: VBoxContainer = _add_tab_scroll(tabs, "后坐力")
+
+	_recoil_mode_btn = _make_button("弹道模式 [V]: 固定弹道 (Pattern)", Color(0.14, 0.38, 0.42))
+	_recoil_mode_btn.pressed.connect(func() -> void:
+		if _weapon_manager != null:
+			_weapon_manager.toggle_recoil_mode()
+	)
+	recoil_box.add_child(_recoil_mode_btn)
+
+	var pattern_hint: Label = _make_label(
+		"固定弹道(默认)：弹道可复现，但每发抖动 / 散布 / 呼吸晃动保持与随机模式同等强度（按连发序号确定性生成）；[V] 切换随机后坐力",
+		10, Color(0.66, 0.78, 0.88),
+	)
+	pattern_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	recoil_box.add_child(pattern_hint)
+
+	_add_slider(recoil_box, "固定弹道垂直倍率", "pattern_pitch_scale", 0.0, 3.0, 0.05, "%.2f")
+	_add_slider(recoil_box, "固定弹道水平倍率", "pattern_yaw_scale", 0.0, 3.0, 0.05, "%.2f")
+	_add_slider(recoil_box, "停火重置延时 (s)", "pattern_reset_delay", 0.05, 2.0, 0.05, "%.2f")
+	_add_slider(recoil_box, "固定模式视觉抖动倍率", "pattern_visual_jitter", 0.0, 2.0, 0.05, "%.2f")
+	_add_slider(recoil_box, "固定模式散布倍率", "pattern_spread_scale", 0.0, 2.0, 0.05, "%.2f")
+	_add_slider(recoil_box, "固定模式待机噪声倍率", "pattern_idle_noise_scale", 0.0, 1.0, 0.05, "%.2f")
+
+	_pattern_decouple_chk = _make_check("固定模式弹道与待机/移动晃动解耦")
+	_pattern_decouple_chk.toggled.connect(func(on: bool) -> void:
+		if _is_syncing_ui or _weapon_manager == null:
+			return
+		var pattern_profile: GunplayProfile = _weapon_manager.get_active_gunplay_profile()
+		if pattern_profile != null:
+			pattern_profile.pattern_ballistics_decoupled = on
+	)
+	recoil_box.add_child(_pattern_decouple_chk)
+
 	_add_slider(recoil_box, "射速 (RPM)", "fire_rate_rpm", 300.0, 1200.0, 10.0, "%.0f")
 	_add_slider(recoil_box, "View Kick 垂直抬升 (°)", "view_pitch_deg", 0.0, 5.0, 0.05, "%.2f")
 	_add_slider(recoil_box, "View Kick 水平随机 (°)", "view_yaw_random_deg", 0.0, 2.5, 0.05, "%.2f")
@@ -411,6 +451,11 @@ func _sync_ui_from_state() -> void:
 		var mode_str: String = "真实枪口/红点射线" if _shoot_manager.aim_ray_mode == ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE else "屏幕中心射线"
 		_aim_mode_btn.text = "射击判定模式 [B]: %s" % mode_str
 
+	if _recoil_mode_btn != null and _weapon_manager != null:
+		_recoil_mode_btn.text = "弹道模式 [V]: %s" % _weapon_manager.get_recoil_mode_label()
+	if _pattern_decouple_chk != null and profile != null:
+		_pattern_decouple_chk.button_pressed = profile.pattern_ballistics_decoupled
+
 	if _inf_ammo_chk != null:
 		_inf_ammo_chk.button_pressed = _weapon_manager.infinite_ammo_enabled
 	if _inst_reload_chk != null:
@@ -435,13 +480,17 @@ func _refresh_badge() -> void:
 	var decal_count: int = _weapon_manager.decal_pool.get_active_count() if _weapon_manager.decal_pool != null else 0
 	var decal_cap: int = _weapon_manager.decal_pool.get_capacity() if _weapon_manager.decal_pool != null else 800
 	var mode_short: String = "真实枪口" if (_shoot_manager != null and _shoot_manager.aim_ray_mode == ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE) else "屏幕中心"
+	var ballistics_tag: String = "随机"
+	if _weapon_manager.is_fixed_pattern():
+		ballistics_tag = "固定 %s" % _weapon_manager.get_pattern_progress()
 
 	if _badge_metrics != null and profile != null:
-		_badge_metrics.text = "RPM %.0f | 镜头上跳 %.2f° | 枪身Z %.1fcm/%.1f° | 判定: %s | 弹孔: %d/%d" % [
+		_badge_metrics.text = "RPM %.0f | 镜头上跳 %.2f° | 枪身Z %.1fcm/%.1f° | 弹道: %s | 判定: %s | 弹孔: %d/%d" % [
 			profile.fire_rate_rpm,
 			profile.view_pitch_deg,
 			profile.gun_kickback_z * 100.0,
 			profile.gun_pitch_deg,
+			ballistics_tag,
 			mode_short,
 			decal_count,
 			decal_cap,

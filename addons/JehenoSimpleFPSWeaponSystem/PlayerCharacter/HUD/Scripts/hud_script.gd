@@ -32,6 +32,7 @@ class_name HUD
 
 var aim_ray_mode_label_text: Label = null
 var breath_state_label_text: Label = null
+var recoil_mode_label_text: Label = null
 
 
 func _ready() -> void:
@@ -69,6 +70,16 @@ func _setup_gunplay_status_labels() -> void:
 	breath_row.add_child(breath_key)
 	breath_row.add_child(breath_state_label_text)
 	weapon_vbox.add_child(breath_row)
+
+	var recoil_row: HBoxContainer = HBoxContainer.new()
+	var recoil_key: Label = Label.new()
+	recoil_key.text = "Recoil [V] : "
+	recoil_key.label_settings = shared_settings
+	recoil_mode_label_text = Label.new()
+	recoil_mode_label_text.label_settings = shared_settings
+	recoil_row.add_child(recoil_key)
+	recoil_row.add_child(recoil_mode_label_text)
+	weapon_vbox.add_child(recoil_row)
 
 
 func _process(_delta: float) -> void:
@@ -161,6 +172,11 @@ func display_weapon_properties() -> void:
 		aim_ray_mode_label_text.text = shoot_manager.get_aim_ray_mode_label()
 	if breath_state_label_text != null and weapon_manager != null:
 		breath_state_label_text.text = "STEADY" if weapon_manager.is_holding_breath else "Normal"
+	if recoil_mode_label_text != null and weapon_manager != null:
+		if weapon_manager.is_fixed_pattern():
+			recoil_mode_label_text.text = "FIXED %s" % weapon_manager.get_pattern_progress()
+		else:
+			recoil_mode_label_text.text = "RANDOM"
 
 
 func set_ads_alpha(alpha: float) -> void:
