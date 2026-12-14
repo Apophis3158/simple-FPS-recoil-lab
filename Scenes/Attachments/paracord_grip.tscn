@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Weapons/viewmodel_layer_setup.gd" id="1_vmlayer"]
+[ext_resource type="PackedScene" path="res://Assets/MW3/Attachments/paracord_grip/paracord_grip.glb" id="2_model"]
+
+[node name="ParacordGrip" type="Node3D"]
+script = ExtResource("1_vmlayer")
+
+[node name="GripModel" parent="." instance=ExtResource("2_model")]

@@ -35,9 +35,14 @@ var _ads_toggled: bool = false
 @export var infinite_ammo_enabled: bool = true
 @export var instant_reload_enabled: bool = true
 
+# Optional automation overrides used by LiveRecoilTester during live target tests.
+var auto_fire_override: bool = false
+var auto_ads_override: int = -1 # -1 = manual input, 0 = force hip, 1 = force ADS
+var auto_test_lock_manual_input: bool = false
+
 var decal_pool: BulletDecalPool = null
-var active_preset_index: int = 1
-var active_preset_name: String = "2. COD MW2019 均衡步枪"
+var active_preset_index: int = 0
+var active_preset_name: String = "1. COD MW2019 均衡步枪"
 var active_decal_color: Color = Color(0.12, 0.44, 0.96, 1.0)
 
 var _default_gunplay_profile: GunplayProfile = GunplayProfile.new()
@@ -104,7 +109,7 @@ func initialize() -> void:
 	#enter first weapon
 	if weapon_stack.size() > 0:
 		await enter_weapon(weapon_stack[0])
-		apply_gunplay_preset(1)
+		apply_gunplay_preset(0)
 	else:
 		push_error("Play har has no weapons in his inventory")
 		
@@ -243,10 +248,15 @@ func _process(delta : float) -> void:
 		
 		
 func weapon_inputs() -> void:
+	if auto_test_lock_manual_input:
+		if auto_fire_override:
+			shoot_manager.shoot()
+		return
+
 	if camera_holder != null and camera_holder.mouse_free:
 		return
 
-	if Input.is_action_pressed(shoot_action): shoot_manager.shoot()
+	if Input.is_action_pressed(shoot_action) or auto_fire_override: shoot_manager.shoot()
 			
 	if Input.is_action_just_pressed(reload_action):
 		if instant_reload_enabled:
@@ -265,15 +275,35 @@ func weapon_inputs() -> void:
 	
 	if Input.is_action_just_pressed(weapon_wheel_up_action):
 		if can_change_weapons and !current_weapon.resources.is_shooting and !current_weapon.resources.is_reloading:
-			weapon_index = min(weapon_index + 1, weapon_stack.size() - 1) #from first element of weapon stack to last element 
-			change_weapon(weapon_stack[weapon_index])
+			var next_index: int = min(weapon_index + 1, weapon_stack.size() - 1) #from first element of weapon stack to last element
+			if next_index != weapon_index:
+				weapon_index = next_index
+				change_weapon(weapon_stack[weapon_index])
 			
 	if Input.is_action_just_pressed(weapon_wheel_down_action):
 		if can_change_weapons and !current_weapon.resources.is_shooting and !current_weapon.resources.is_reloading:
-			weapon_index = max(weapon_index - 1, 0) #from last element of weapon stack to first element 
-			change_weapon(weapon_stack[weapon_index])
+			var prev_index: int = max(weapon_index - 1, 0) #from last element of weapon stack to first element
+			if prev_index != weapon_index:
+				weapon_index = prev_index
+				change_weapon(weapon_stack[weapon_index])
 		
 			
+func select_weapon_by_id(target_weapon_id: int) -> bool:
+	if !weapon_list.has(target_weapon_id):
+		return false
+	if current_weapon != null and current_weapon.resources != null and current_weapon.resources.weapon_id == target_weapon_id:
+		return true
+	if !can_change_weapons:
+		return false
+	if current_weapon != null and current_weapon.resources != null and (current_weapon.resources.is_shooting or current_weapon.resources.is_reloading):
+		return false
+	var stack_idx: int = weapon_stack.find(target_weapon_id)
+	if stack_idx >= 0:
+		weapon_index = stack_idx
+	change_weapon(target_weapon_id)
+	return true
+
+
 func change_weapon(next_weapon : int) -> void:
 	if can_change_weapons and !current_weapon.resources.is_shooting and !current_weapon.resources.is_reloading:
 		await exit_weapon(next_weapon)
@@ -291,11 +321,13 @@ func update_ads(delta : float) -> void:
 	if current_weapon != null:
 		res = current_weapon.resources
 		
-	var can_aim : bool = res != null and res.can_ads and can_use_weapon and !res.is_reloading and !camera_holder.mouse_free
+	var can_aim : bool = res != null and res.can_ads and can_use_weapon and !res.is_reloading and (!camera_holder.mouse_free or auto_ads_override >= 0)
 	
 	if !can_aim:
 		_ads_toggled = false
 		is_aiming = false
+	elif auto_ads_override >= 0:
+		is_aiming = (auto_ads_override == 1)
 	elif ads_toggle_mode:
 		if Input.is_action_just_pressed(ads_action):
 			_ads_toggled = !_ads_toggled
