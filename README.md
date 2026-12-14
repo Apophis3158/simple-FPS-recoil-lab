@@ -1,15 +1,16 @@
 # FPS Recoil Lab (`fps-demo-v-0.1`)
 
-基于 **Godot 4.7.2**（`Forward Plus` + `Jolt Physics`）的 **COD 风格 FPS 后坐力与枪械手感实验室**。
+基于 **Godot 4.7.2**（`Forward Plus` + `Jolt Physics`）的 **COD（sym.gg 标准）风格 FPS 后坐力与枪械手感实验室**。
 
-本项目专注于**枪械后坐力物理、镜头/枪身/红点视差解耦、固定与随机弹道可复现对比**，而非完整 FPS 游戏玩法。进场景即为干净的标靶实验场，配合实时调参台、800 发分色弹孔池与实弹重叠打靶对比工具，方便快速验证手感变量。
+本项目专注于**6 大核心后坐力维度正交拆解、ADS 真实瞄点即弹着点（True POA）物理验证、Solo/Mute 单维隔离与实时 2D/3D 实弹叠图对比**，而非完整 FPS 游戏玩法。进场景即为干净的标靶实验场，配合模块化双停靠实验台、800 发分色弹孔池与 3 梭随机离散包络工具，直观体验每个参数对真实弹道与视觉枪感的影响。
 
 ## 核心实验能力
 
-- **镜头后坐（View Kick）与枪身视觉震动（Gun Kick）解耦**：亚步长（`1/240s`）二阶弹簧阻尼求解，支持延迟自动回正、手动压枪抵消与枪身 6-DoF 视觉扭动。
-- **固定弹道（默认）与随机后坐力双模式**：默认 `FIXED_PATTERN` 通过 30 发 S 形弹道表 + `DeterministicJitter` 8 通道确定性哈希 + 静态武器链弹道解耦，在保留完整视觉枪感的同时实现逐发落点复现；按 `V` 可随时切换 `RANDOM`。
-- **3D 光学准直红点视差**：`Shaders/red_dot_parallax.gdshader` 在独立 ViewModel 视口层（`layers=2`）模拟 100m 准直视差准星，默认搭载 MW3 `JAK Headhunter Carbine`（含无框青色红点、伞绳握把、消音器）。
-- **实弹靶场与 2D 米制对比画布**：默认简洁标靶靶场（15m / 25m / 40m，假人与杂项默认隐藏且无碰撞），内置 3 套差异鲜明的对比预设、`BulletDecalPool` 分色弹孔，以及「后坐力对比打靶」面板（默认真实连射采样 `LiveRecoilTester` + 2D 米制叠图 `RecoilCompareCanvas`，备选快速数学模拟 `RecoilTargetSimulator`）。
+- **sym.gg 6 大核心后坐力维度（配 `Solo` / `Mute` 隔离）**：首屏主控台（`RecoilCorePanel`）直接暴露 `Vertical Recoil`、`Horizontal Recoil`、`Recoil Gun Kick`、`Firing Aim Stability`、`Aiming Idle Sway` 与 `Visual Recoil`；支持任意维度一键 `Solo`（静音其余 5 维并在取消时精确恢复）或 `Mute`（单维归零）。
+- **ADS 真实弹道耦合 vs 纯视觉零渗漏**：ADS 下不仅镜头 `Viewkick`，**`Recoil Gun Kick`（Pitch/Yaw 累积偏离）、`Firing Aim Stability`、`Aiming Idle Sway`（8 字呼吸 + 高频 Idle Jitter）与 `Gunbob` 均真实影响弹道**；腰射忽略 `Gun Kick`（对齐 sym.gg）；`Visual Recoil`（Z 轴后撞与 Roll 滚转）作为独立对照组保持严格 `0.000m` 弹道影响。
+- **双随机源模式（`DETERMINISTIC_SEED` ↔ `LIVE_RNG`）**：默认 `DETERMINISTIC_SEED`（`lab_seed = 1337`）在全物理耦合下通过 `WeaponManager.reset_burst_state()` 重置连发与呼吸相位，实现 30 发逐发 100% 可复现；按 `V` 切至 `LIVE_RNG` 体验真随机并使用「⚡ 连测3梭包络」查看离散带宽。
+- **4 套 COD 教学对照预设 + 实时 2D 预览与 3D 实弹叠图**：内置 4 套典型 COD 预设（`1. MWIII 均衡基准`、`2. MWII 强视觉+强枪跳`、`3. 激光稳枪流`、`4. 高水平横跳型`）；拖动任意滑块时左侧 `RecoilCompareCanvas` 以 30Hz 联动刷新理论虚线轨迹，并支持一键触发 `LiveRecoilTester` 真实 3D 打靶生成 A/B 叠图与 `H / W / R90 / Δ` 量化指标。
+- **3D 光学准直红点视差 & 模块化 MW3 武器**：默认搭载 `JAK Headhunter Carbine`（无框青色视差红点、伞绳握把、消音器），在独立 ViewModel 视口层（`layers = 2`、`cast_shadow = 0`）呈现 100m 准直视差准星。
 
 ## 快速启动
 
@@ -27,37 +28,37 @@ git submodule update --init --recursive
 
 | 按键 | 功能 |
 | --- | --- |
-| `左键` / `右键` | 开火 / 开镜（ADS，可在调参台切为单击切换） |
-| `Tab` | 打开 / 关闭实验调参台与「后坐力对比打靶」面板 |
-| `1` / `2` / `3` | 切换 3 套对比预设（MW2019 均衡 / MWII 强视觉 / 重型高后坐） |
-| `V` | 切换弹道模式（固定弹道 `FIXED_PATTERN` ↔ 随机后坐 `RANDOM`） |
-| `B` | 切换判定射线（真实枪口/红点射线 `TRUE_OPTIC_MUZZLE` ↔ 屏幕中心 `SCREEN_CENTER`） |
+| `左键` / `右键` | 开火 / 开镜（ADS，可在「高级物理 & 场地」切为单击切换） |
+| `Tab` / `Esc` | 打开 / 关闭模块化双停靠实验台（左 2D 对比画布 + 右核心/高级控制台） |
+| `1` / `2` / `3` / `4` | 切换 4 套 COD 教学预设（均衡基准 / 强视觉+强枪跳 / 激光稳枪 / 高水平横跳） |
+| `V` | 切换随机源模式（`DETERMINISTIC_SEED` 确定性种子 ↔ `LIVE_RNG` 真随机） |
+| `B` | 切换判定射线（真实瞄具/枪口 `TRUE_OPTIC_MUZZLE` ↔ 屏幕中心对照 `SCREEN_CENTER`） |
 | `C` / `R` | 清空场景弹孔 / 瞬间满弹 |
 | `Left Shift` | 移动时奔跑；ADS 开镜时屏息稳枪（禁止奔跑） |
 | `Ctrl` / `滚轮` | 蹲伏 / 切换武器槽位 |
 
 ## 无头回归测试（CLI）
 
-在项目根目录使用 Godot 4.7.2 控制台可执行文件运行全部 4 套验证脚本（退出码 `0` 表示全部通过）：
+在项目根目录使用 Godot 4.7.2 控制台可执行文件运行全部 4 套验证脚本（共 67 项断言，退出码均为 `0`）：
 
 ```powershell
-# 1. 双模式后坐力与确定性自测（16 项断言）
+# 1. 后坐力物理核、IRM/SRM、FAS、Idle Jitter 与确定性自测（17 项断言）
 H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/recoil_mode_selftest.gd
 
-# 2. 真实场景弹道与待机晃动解耦验证（2 项检查）
+# 2. 真实场景 6 维弹道耦合与 AC #1–#5 验收测试（6 项断言）
 H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/recoil_ballistics_integration.gd
 
-# 3. MW3 JAK Headhunter 与 3 配件集成验证（16 项断言）
+# 3. MW3 JAK Headhunter 与 3 配件基线不变量验证（16 项断言，AC #7）
 H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/mw3_weapon_integration.gd
 
-# 4. 简洁标靶靶场、瞳距与调试 UI 集成验证（24 项断言）
+# 4. 靶场、4 预设、5 模块 UI（<=350 行）、Solo/Mute 与 3 梭实弹包络集成验证（28 项断言，AC #6）
 H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/range_and_ui_integration.gd
 ```
 
 ## 文档导航
 
-- `docs/RECOIL_LAB_REDESIGN_PLAN.md`：已批准的 sym.gg 6 维后坐力重构蓝图（物理公式、UI 5 模块拆分与验收矩阵）
+- `docs/RECOIL_LAB_REDESIGN_PLAN.md`：sym.gg 6 维后坐力重构蓝图与验收矩阵（Phase 1–4 已落地）
 - `docs/PRODUCT_SPEC.md`：后坐力实验室定位、核心实验闭环、设计标尺与非目标红线
-- `docs/ARCHITECTURE.md`：单帧管线时序、弹簧阻尼数学、解耦算法、MW3 武器装配与打靶对比架构
-- `docs/TUNING_GUIDE.md`：参数词典、手感排障表，以及新增预设 / 武器 / 弹道表的标准流程
+- `docs/ARCHITECTURE.md`：单帧管线时序、6 维解耦物理、1:1 模拟器、5 模块 UI 与 MW3 武器装配架构
+- `docs/TUNING_GUIDE.md`：sym.gg 6 维与进阶参数词典、手感排障表、新增预设 / 武器 / 弹道表步骤
 - `AGENTS.md` / `GEMINI.md` / `.agent/rules/`：面向 Codex 与 Antigravity 的 AI 协作规范与防跑偏约束

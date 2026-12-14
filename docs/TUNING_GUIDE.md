@@ -1,122 +1,78 @@
 # 调参手册与扩展指南（TUNING_GUIDE）
 
-本文档提供 **FPS Recoil Lab** 全部手感参数的速查词典、典型手感问题排障表、实弹对比实验方法，以及新增预设 / 新增模块化武器 / 修改固定弹道表的标准操作步骤。
+本文档提供 **FPS Recoil Lab** 的 sym.gg 6 大核心维度词典、进阶物理参数表、手感排障对照表、标准实验方法，以及新增预设 / 模块化武器 / 修改固定弹道表的操作流程。
 
-## 1. 核心参数词典
+## 1. 一级核心 6 维（`Tab → 核心后坐力`）
 
-### 1.0 弹道模式（Recoil Mode，`GunplayProfile`）
+打开 `Tab` 后右侧主控制台直接展示 6 大核心维度卡片，每张卡片右上角提供 **`Solo`（仅看此维，临时静音其余 5 维并在取消时精确恢复）** 与 **`Mute`（仅归零此维）**，拖动任意滑块时左侧 2D 画布会以 30Hz 实时刷新理论虚线轨迹：
 
-| 参数 / 操作 | 默认值 | 说明 |
-| --- | --- | --- |
-| `recoil_mode` | **`FIXED_PATTERN`（固定弹道）** | 全局模式开关；`RANDOM` 为可选，恢复逐发随机后坐力。按 `V` 或在 `Tab → Debug` 中切换；**切换 1–3 预设不会改变该模式** |
-| `fixed_recoil_pattern` | `ar_fixed_recoil_pattern.tres` | 30 发 `Vector2` 弹道表；为空时回退到 `RecoilPattern` 脚本内置表 |
-| `pattern_pitch_scale` | `1.0` | 固定弹道垂直抬升倍率（`0.0` = 纯水平弹道） |
-| `pattern_yaw_scale` | `1.0` | 固定弹道水平 S 形摆动倍率（`0.0` = 纯垂直弹道） |
-| `pattern_reset_delay` | `0.35 s` | 停火多久后弹道序号归零，下一轮连发重新从第 1 发开始（位于 `Tab → Debug`） |
-| `pattern_visual_jitter` | `1.0` | 逐发视觉抖动倍率：`1.0` = 与随机模式同幅度的 pitch 微调 / roll 扭动 / 偏航闪动 / X 位移（确定性哈希生成）；`0.0` = 纯平滑 pattern |
-| `pattern_spread_scale` | `0.70` | 确定性散布倍率：`1.0` = 与随机模式同锥角，`0.0` = 无散布；按 `shot_index` 取样，弹孔依旧可复现 |
-| `pattern_idle_noise_scale` | `1.0` | 固定模式 `FastNoiseLite` 待机呼吸噪声倍率，`1.0` = 与随机模式一致的完整晃动 |
-| `pattern_ballistics_decoupled` | `true` | `TRUE_OPTIC_MUZZLE` 下把 `IdleSwayNode` / `GunBobNode` 位姿从弹道射线链中剔除：画面照常晃动，弹道不受污染；关闭后回到「枪身晃动真实影响弹着点」 |
+| 维度（英文 / 中文） | 对应 `GunplayProfile` 字段 | UI 量程与极性 | ADS 弹道 | 腰射弹道 | 推荐验证方式 |
+| --- | --- | --- | --- | --- | --- |
+| **Vertical Recoil / 垂直后坐力** | `view_pitch_deg`（配 `view_pitch_random_deg`） | `0.00 ~ 4.00 °/发`（越大越高） | 真实抬升 | 真实抬升 | 点 `Solo` 观察纯垂直爬升高度与压枪需求 |
+| **Horizontal Recoil / 水平后坐力** | `view_yaw_random_deg`（配 `view_yaw_bias_deg`） | `0.00 ~ 2.50 °/发`（越大越宽） | 真实横跳 | 真实横跳 | 切预设 `[4] 高横跳` 或拉高本项，配合 `LIVE_RNG` 3 梭包络看横向离散带 |
+| **Recoil Gun Kick / 枪身跳动** | `gun_kick_pitch_deg`（联动 `gun_kick_yaw_deg`） | `0.00 ~ 4.50 °/发`（越大越猛） | **真实偏离** | **忽略（0 影响）** | 点 `Solo` 并分别点左侧 `ADS` / `腰射`：ADS 落点明显上移，腰射落点严格留在靶心 |
+| **Firing Aim Stability / 开火稳定性** | `firing_aim_stability`（旁显 `±X.XX°`） | `0% ~ 100%`（**越高越稳**，`100%` = 0 随机偏离） | **真实微抖偏离** | 轻微散布影响 | 对比 `100%` vs `30%`，在 2D 画布上直观看到相对基准路径的发散 |
+| **Aiming Idle Sway / 待机晃动** | `idle_sway_scale`（含 8 字呼吸 + 高频 Idle Jitter） | `0.00x ~ 2.50x`（越大越晃） | **真实影响**（`LShift` 屏息压制） | 微弱 | 点 `Solo` 拉至 `2.0x` 观察开镜靶心漂移，按住 `LShift` 验证屏息收束 |
+| **Visual Recoil / 纯视觉后坐力** | `visual_recoil_scale`（缩放 Z 后撞与 Roll 滚转） | `0% ~ 250%`（越大震感越强） | **严格 0 影响** | **严格 0 影响** | 在 `0%` 与 `200%` 之间来回拖动：左侧 2D 虚线轨迹纹丝不动（`Δ = 0.000m`），但 3D 枪身撞击与镜头滚转差异巨大 |
 
-**标准对比实验操作**：
-- **手动靶板对比**：保持默认 `FIXED_PATTERN` + `pattern_ballistics_decoupled = true` → 选定预设（`1`–`3`）对 15m 标靶连射一梭子 → 改参数或切换另一套预设（不同弹孔配色）对同一瞄准点再打一梭子直接看 3D 靶面重叠差异；清空弹孔按 `C`。
-- **量化重叠对比**：按 `Tab` 展开实验台，在左侧停靠的「**后坐力对比打靶**」面板设定发数、距离（米）与姿态（ADS / 腰射），点击触发**真实实弹连射**（`LiveRecoilTester`，或切换为备选快速数学模拟 `RecoilTargetSimulator`），调参后再测一次即可在 `RecoilCompareCanvas` 上查看近两次的米制网格重叠图与高度/宽度/逐发均偏差异。
+### 1.1 4 套内置 COD 教学对照预设（按键 `1–4`）
 
-### 1.1 射速、开镜与基础属性
+切换预设**不会覆盖**当前随机源模式（`DETERMINISTIC_SEED` ↔ `LIVE_RNG`），且 4 套预设统一保持 `view_recovery_ratio = 1.0`：
 
-| 参数名 | 所在文件 / UI 位置 | 推荐范围 | 手感与视觉影响 |
+| 快捷键 | 预设名 | 弹孔配色 | 核心手感定位 |
 | --- | --- | --- | --- |
-| `fire_rate_rpm` | `GunplayProfile` / `Tab → 弹道后坐` | `450 ~ 950` | 每分钟射速（发/分）；影响连发后坐力累积速度与弹道节奏 |
-| `ads_speed` | `GunplayProfile` & `WeaponResource` / `Tab → 瞄具晃动` | `6.0 ~ 18.0` | 右键开镜与 FOV 缩放插值速度；值越大抬枪越迅捷 |
-| `ads_zoom_multiplier` | `WeaponResource` / `Tab → 瞄具晃动` | `1.10 ~ 1.50` | ADS 光学放大倍率（默认 `1.25`，对应 90° → 77.32°） |
-| `ads_eye_distance` | `WeaponResource` / `Tab → 瞄具晃动 → 开镜瞳距 (cm)` | `0.055 ~ 0.25` | 开镜后镜片中心到相机的距离（米，默认 `0.105` 即 `10.5cm`） |
-| `ads_sensitivity_multiplier` | `WeaponResource` / `Tab → 瞄具晃动` | `0.40 ~ 0.85` | ADS 状态下鼠标灵敏度倍率，数值越小精瞄越稳 |
-| `ads_spread_multiplier` | `WeaponResource` | `0.00 ~ 0.25` | ADS 下散布锥缩放系数（默认 `0.05`） |
-| `ads_toggle_mode` | `WeaponManager` / `Tab → 瞄具晃动` | `false / true` | `false` 为按住右键开镜，`true` 为单击切换开镜 |
+| `1` | **MWIII 均衡基准** | 橙色 | 现代 COD 标准基准：中等垂直/水平、适度 Gun Kick、78% 开火稳定性与中等视觉反馈 |
+| `2` | **MWII 强视觉+强枪跳** | 青色 | 典型 MWII 体感：高 `Gun Kick` + 低 `FAS`（45%）+ `180%` 强视觉 Z/Roll，体验真实枪跳与视觉冲击叠加 |
+| `3` | **激光稳枪流** | 绿色 | 满配稳枪配件流：极低 Gun Kick、95% `FAS`、低晃动与轻量视觉，适合做对照基准 |
+| `4` | **高水平横跳型** | 紫色 | 强左右横摆 + 较低 `FAS`（52%），最适合切至 `LIVE_RNG` 跑「⚡ 连测3梭包络」观察随机离散带 |
 
-### 1.2 View Kick（镜头后坐力，位于 `GunplayProfile`）
+### 1.2 随机源模式与标准对比实验流程
 
-| 参数名 | UI 位置 | 推荐范围 | 手感与视觉影响 |
+- **`DETERMINISTIC_SEED`（默认，`lab_seed = 1337`）**：全 6 维真实物理耦合下通过统一确定性种子 + `WeaponManager.reset_burst_state()` 相位重置实现 30 发逐发 100% 复现。适合做严格控制变量的 A/B 叠图。
+- **`LIVE_RNG`（按 `V` 或控制台顶部按钮切换）**：全通道切为真实 RNG。推荐点击左侧对比面板的 **「⚡ 连测3梭包络」**，在 3D 靶面和 2D 画布上同时查看 3 梭真实弹群的离散范围与逐发均值扩散。
+- **实时预览 + 实弹验证闭环**：按 `Tab` 展开实验台 → 在右侧拖滑块或点 `Solo`/`Mute` 看左侧 30Hz 虚线预览 → 点击 **「▶ 实弹对比打靶」** 走真实 `ShootManager` 管线打靶并自动返回 2D A/B 叠图与 `H / W / R90 / Δ` 量化指标 → 按 `C` 可清空 3D 靶面弹孔。
+
+## 2. 二级进阶参数（`Tab → 高级物理 & 场地`）
+
+| 分类 | 参数名 | 推荐范围 | 效果说明 |
 | --- | --- | --- | --- |
-| `view_pitch_deg` / `view_pitch_random_deg` | `Tab → 弹道后坐` / `.tres` | `0.10 ~ 3.0` / `0.0 ~ 0.5` | 单发镜头上抬基准角度与浮动（度） |
-| `view_yaw_bias_deg` / `view_yaw_random_deg` | `Tab → 弹道后坐` | `-0.8 ~ 0.8` / `0.0 ~ 1.2` | 水平偏移趋势与左右横跳幅度（度） |
-| `view_roll_deg` | `.tres` | `0.0 ~ 1.2` | 开火瞬间的镜头倾斜冲击（度） |
-| `view_hip_multiplier` / `view_ads_multiplier` | `.tres` | `1.0` / `0.55 ~ 0.85` | 腰射与 ADS 下的镜头后坐力缩放比例 |
-| `view_stiffness` / `view_damping` | `.tres` | `120 ~ 300` / `16 ~ 30` | 镜头弹簧刚度与阻尼，决定单发上跳冲击感与平滑度 |
-| `view_recovery_delay` / `view_recovery_speed` | `.tres` / `Tab → Debug` | `0.04 ~ 0.15` / `5.0 ~ 15.0` | 停火后开始自动回正的延迟（秒）与回正追随速度 |
-| `view_recovery_ratio` | `Tab → Debug` | `0.0 ~ 1.0` | `1.0` 全额回到开火前准星（3 套预设默认统一 `1.0`），`0.0` 全额永久上爬 |
+| **IRM / SRM 阶段倍率** | `irm_shots` / `irm_view_mult` / `irm_gun_mult` | `2 ~ 6` / `0.5 ~ 2.0` | 前 N 发首发阶段倍率（`shot_index < irm_shots` 生效） |
+| **IRM / SRM 阶段倍率** | `srm_start_shot` / `srm_view_mult` / `srm_gun_mult` | `6 ~ 14` / `0.5 ~ 2.0` | 持续连射阶段倍率（`shot_index >= srm_start_shot` 生效；中间段为 `1.0`） |
+| **View Kick 回正** | `view_recovery_delay` / `view_recovery_speed` / `view_recovery_ratio` | `0.04 ~ 0.15s` / `5 ~ 15` / `0.0 ~ 1.0` | 停火延迟回正时间、回正速度与可恢复比例（`1.0` 回到开火前准星，`0.0` 全额永久上爬） |
+| **Gun Kick 回正与弹簧** | `gun_center_delay` / `gun_center_speed` / `gun_pos_stiffness` / `gun_rot_stiffness` | `0.03 ~ 0.12s` / `6 ~ 20` / `160 ~ 420` | 枪口弹道偏离回正速度与弹簧刚度/阻尼（临界阻尼约 $2\sqrt{k}$） |
+| **射速与散布** | `fire_rate_rpm` / `pattern_spread_scale` | `450 ~ 950` / `0.0 ~ 1.0` | 每分钟射速与基础散布锥倍率 |
+| **光学与开镜** | `ads_speed` / `ads_eye_distance` / `ads_zoom_multiplier` / `ads_toggle_mode` | `6 ~ 18` / `0.055 ~ 0.25m`（默认 `0.105m`） | 切镜速度、镜片到眼距、放大倍率与按住/单击切换模式 |
+| **靶场与对照开关** | `RangeMode` / `AimRayMode [B]` / 弹药 / Debug HUD | `BULLSEYE_CLEAN` / `DUMMY_RANGE` / `COMBINED` | 切换假人靶场（自动隔离碰撞）、切 `SCREEN_CENTER` 对照射线、切换无限弹药与左上角色底层运动 HUD |
 
-> **固定弹道模式下的语义**：`view_pitch_random_deg` / `view_yaw_random_deg` / `view_roll_deg` 三个幅度**全部保留**，抖动值由 `DeterministicJitter.symmetric(shot_index, channel)` 确定性生成，而非 RNG。
-
-### 1.3 Gun Kick（枪身视觉后坐力，位于 `GunplayProfile` / `Tab → 弹道后坐`）
-
-| 参数名 | 推荐范围 | 手感与视觉影响 |
-| --- | --- | --- |
-| `gun_kickback_z` | `0.008 ~ 0.060` | 单发枪身沿本地 `+Z` 向后撞击距离（米；UI 以 `cm` 显示） |
-| `gun_pitch_deg` | `0.3 ~ 4.5` | 单发枪口视觉上跳角度（度）；显著影响镜内红点跳动 |
-| `gun_yaw_random_deg` / `gun_roll_random_deg` | `0.1 ~ 2.2` / `0.2 ~ 5.0` | 视觉左右抖动与绕枪轴滚转扭动（COD MWII 风格核心） |
-| `gun_pos_stiffness` / `gun_pos_damping` | `160 ~ 420` / `12 ~ 35` | Z 轴后撞回弹的刚度与阻尼（UI 滑块同步联动旋转弹簧） |
-| `gun_rot_stiffness` / `gun_rot_damping` | `150 ~ 400` / `10 ~ 32` | 枪口上跳与滚转回弹的刚度与阻尼；低阻尼会产生干脆余震 |
-| `gun_max_kickback_z` / `gun_max_pitch_deg` | `0.06 ~ 0.09` / `5.0 ~ 10.0` | 连发叠加安全上限，防止瞄具撞穿近裁剪面或甩飞 |
-
-> **固定弹道模式下的语义**：`gun_pitch_deg` 采用 `0.65 + 0.35 × step.x` 的视觉爬升，确保连发后期枪口依然有清晰上跳，而镜头弹道抬升仍按 `step.x` 衰减。
-
-### 1.4 Idle Sway & Gun Bob（位于 `GunplayProfile` / `Tab → 瞄具晃动`）
-
-| 参数名 | 推荐范围 | 手感与视觉影响 |
-| --- | --- | --- |
-| `idle_sway_scale` / `idle_frequency` | `0.0 ~ 2.0` / `0.6 ~ 2.0` | 待机 8 字呼吸晃动总倍率与呼吸频率（rad/s） |
-| `idle_ads_multiplier` / `hold_breath_multiplier` | `0.15 ~ 0.35` / `0.0 ~ 0.05` | ADS 晃动衰减比与按住 `Left Shift` 屏息稳枪残留比 |
-| `gun_bob_scale` | `0.0 ~ 2.0` | 移动步态 Bob、左右平移侧倾与鼠标甩动 Look Sway 总倍率 |
-| `bob_walk_freq` / `bob_sprint_freq` | `7.5 ~ 12.0` / `11.0 ~ 16.0` | 行走与奔跑时的步频 |
-| `look_sway_stiffness` / `look_sway_damping` | `120 ~ 240` / `18 ~ 30` | 鼠标甩动时枪身惯性滞后的跟随速度与稳态阻尼 |
-
-### 1.5 红点光学 Shader & 弹孔池
-
-| 参数名 | 所在文件 | 推荐范围 | 效果说明 |
-| --- | --- | --- | --- |
-| `parallax_distance` | `Shaders/red_dot_parallax.gdshader` | `50.0 ~ 200.0` | 红点准直投影距离（米，默认 `100.0`） |
-| `dot_radius` / `ring_radius` | `Shaders/red_dot_parallax.gdshader` | `0.002 ~ 0.005` / `0.016 ~ 0.03` | 中心点与外圈角半径（弧度）；`show_outer_ring` 控制是否显示外环 |
-| `emission_energy` | `Shaders/red_dot_parallax.gdshader` | `3.0 ~ 12.0` | 准星自发光强度 |
-| `max_decals` / `default_decal_radius` | `BulletDecalPool` (`Scripts/Weapons/bullet_decal_pool.gd`) | `600 ~ 1200` / `0.04 ~ 0.08` | 弹孔池容量上限（默认 `800`）与单发弹孔半径（米） |
-
-## 2. 手感问题速查表（Troubleshooting）
+## 3. 手感问题速查表（Troubleshooting）
 
 | 常见现象 | 原因定位 | 推荐微调方向 |
 | --- | --- | --- |
-| **开枪太飘、连发压不住** | `view_pitch_deg` / `view_yaw_random_deg` 过高或回正比例过低 | 在 `Tab → 弹道后坐` 降低 `view_pitch_deg`（`1.0~1.4`）和 `view_yaw_random_deg`（`<= 0.5`），并在 `Tab → Debug` 确认 `view_recovery_ratio` 为 `0.85~1.0` |
-| **枪身回弹太肉 / 一直抖个不停** | 弹簧刚度过低或阻尼远低于临界阻尼 $2\sqrt{k}$ | 调高 `弹簧刚度`（`280~380`）加快回位；震荡过久时提高 `弹簧阻尼`（`20~30`） |
-| **ADS 切镜拖沓或太突兀** | `ads_speed` 与预期枪型不匹配 | 在 `Tab → 瞄具晃动` 中将快节奏步枪调至 `12~16`，重型枪械调至 `8~10` |
-| **开火时红点甩出镜框外或镜框贴脸** | `gun_pitch_deg` / `gun_kickback_z` 过大或 `ads_eye_distance` 过小 | 降低 `gun_pitch_deg`（`<= 3.5`）或在 `Tab → 瞄具晃动` 调大 `开镜瞳距 (cm)`（默认 `10.5cm`）；`GunKickController` 会按瞳距自动限制最大后撞深度 |
-| **停火后准星自动回正过头（砸向地面）** | 修改 `consume_manual_input()` 导致未扣除 `recoil_target` | 保持 `CameraRecoilHolder.consume_manual_input()` 原逻辑；若希望不自动回正，在 `Tab → Debug` 将 `回正比例` 设为 `0.0` |
-| **枪口震得很厉害，但子弹全落在屏幕正中** | 当前处于 `SCREEN_CENTER` 射线判定模式 | 按 `B` 或在 `Tab → Debug` 切回 **`TRUE_OPTIC_MUZZLE`** |
-| **静止 ADS 时红点略偏屏幕中心** | `IdleSway` 呼吸晃动，或 `SightAimPoint` 朝向异常 | 按住 `Left Shift` 屏息（或 `idle_sway_scale = 0`）验证静态中心；确认 `SightAimPoint` 局部 `-Z` 指向正前方 |
-| **固定弹道下两轮弹孔仍不重合** | 关闭了 `pattern_ballistics_decoupled`，或两轮之间移动了角色/视角 | 在 `Tab → 弹道后坐` 勾选「弹道与呼吸/移动晃动解耦」，或直接使用左侧「后坐力对比打靶」自动对齐测试 |
-| **固定模式枪身看着太「干净」、不扭不动** | `pattern_visual_jitter` 或 `pattern_idle_noise_scale` 被调到 0 | 在 `Tab → 弹道后坐` 将「视觉抖动倍率」与「待机噪声倍率」调回 `1.0` |
-| **需要假人或角色运动底层参数** | 实验室默认保持简洁首屏，非核心调试项默认关闭 | 在 `Tab → Debug` 勾选「假人靶场」/「场景附加物」或「显示角色移动底层参数 (左上 HUD)」 |
+| **枪身抖得很凶但 2D/3D 弹道没变化** | 调整的是 `Visual Recoil`（纯视觉对照组）或当前处于 `SCREEN_CENTER [B]` / 腰射 | 确认射线为 `TRUE_OPTIC_MUZZLE`（按 `B` 切回），并在 ADS 下调节 **`Recoil Gun Kick`** 或 **`Firing Aim Stability`** |
+| **开枪太飘、连发压不住** | `Vertical/Horizontal Recoil` 或 `Gun Kick` 过高，或回正比例过低 | 在「核心后坐力」降低垂直/水平与枪跳，或在「高级物理 & 场地」确认 `view_recovery_ratio = 1.0` |
+| **枪身回弹太肉或一直余震** | 弹簧刚度过低或阻尼远低于临界阻尼 $2\sqrt{k}$ | 在「高级物理 & 场地」调高弹簧刚度（`280~380`）与阻尼（`20~30`） |
+| **开火时镜框贴脸或红点甩出镜外** | `gun_kick_pitch_deg` / `visual_recoil_scale` 过大或瞳距过小 | 适度降低 `Gun Kick` / `Visual Recoil`，或在「高级物理 & 场地」增大 `开镜瞳距`（默认 `10.5cm`） |
+| **停火后准星自动回正过头（砸向地面）** | 修改了 `CameraRecoilHolder.consume_manual_input()` 导致压枪未扣除 `recoil_target` | 保持 `consume_manual_input()` 原逻辑；若不希望自动回正，将 `view_recovery_ratio` 设为 `0.0` |
+| **静止开镜时红点略微游走** | `Aiming Idle Sway`（8 字呼吸 + 高频 Idle Jitter）正常生效 | 按住 `Left Shift` 屏息稳枪，或在「核心后坐力」点 `Aiming Idle Sway` 的 `Mute` 归零验证静态靶心 |
+| **需要假人或角色运动底层参数** | 实验室默认保持简洁标靶首屏，非核心元素隐藏且无碰撞 | 在 `Tab → 高级物理 & 场地` 切换为「假人靶场」或开启「角色底层运动 HUD」 |
 
-## 3. 常见扩展入口
+## 4. 常见扩展入口
 
-### 3.1 如何新增一套对比预设
-1. 打开 `Scripts/Gunplay/gunplay_presets.gd`，在 `get_presets()` 返回数组末尾追加字典：指定递增 `id`、中文 `name` / `short_name`、`color_name`、不重复的 `decal_color` 与 `values` 参数字典（注意保留 `view_recovery_ratio` 与不覆盖 `recoil_mode` 约定）。
-2. 在 `Scripts/UI/gunplay_tuning_hud.gd` 的 `_get_color_label()` 中同步补充色名；如需第 4 个快捷键，绑定 `InputManagementComponent` 中预留的 `preset_4_action`。
-3. 运行全部 4 套无头测试并进场验证预设条、角标颜色、滑块同步与弹孔染色。
+### 4.1 如何新增或修改 COD 教学预设
+1. 打开 `Scripts/Gunplay/gunplay_presets.gd`，在 `get_presets()` 中编辑或追加字典：指定 `id`、`name`、`short_name`、`color_name`、`decal_color` 与覆盖 6 大核心维度的 `values`（切勿在预设字典中写入 `lab_rng_mode` 或 `lab_seed`）。
+2. 如需修改核心控制台预设短标签，同步检查 `Scripts/UI/recoil_core_panel.gd` 中的 `short_labels`（保持脚本 `<= 350` 行）。
+3. 运行全部 4 套无头测试（退出码均为 `0`）。
 
-### 3.2 如何新增一把模块化武器并接入光学瞄具（推荐标准流程）
+### 4.2 如何新增一把模块化武器并接入光学瞄具
 参考默认主武器 `Scenes/Weapons/jak_headhunter_carbine.tscn`：
-1. **组装模块化武器场景**：在 `Scenes/Weapons/` 下新建 `.tscn`，根节点挂 `Scripts/Weapons/viewmodel_layer_setup.gd`（自动递归保证所有 `.glb` 子网格 `layers = 2`、`cast_shadow = 0`）。统一使用标准米制 `scale = (1, 1, 1)`，朝向为 **枪口 `-Z`、上方 `+Y`、右方 `+X`**。
-2. **添加配件挂载点**：在武器场景中建立 `TopRailMount` / `UnderbarrelMount` / `MuzzleMount` 与枪口 `Marker3D`（`AttackPoint`、`MuzzleFlashSpawner`），实例化 `Scenes/Attachments/` 下的配件场景；光学瞄具需包含 `LensMesh`（使用 `Shaders/red_dot_parallax.gdshader`）与 `%SightAimPoint`（局部 `-Z` 指向正前方）。
-3. **创建武器资源**：在 `Resources/Weapons/` 新建 `WeaponResource`（`.tres`），分配唯一 `weapon_id`，关联 `GunplayProfile`（如 `ar_cod_default_profile.tres`），配置 `pos_val[0]`（腰射偏移，如 `Vector3(0.16, -0.15, -0.28)`）、`pos_val[1] = Vector3.ZERO` 与 `ads_eye_distance = 0.105`。`WeaponManager.get_ads_target_position()` 会沿节点链自动反算精准居中位置。
-4. **挂载到玩家容器**：在 `player_character_scene.tscn` 的 `%WeaponContainer` 下添加挂有 `weapon_slot_script.gd` 的节点，连接 `resources`、`model`、`attack_point`、`muzzle_flash_spawner` 与 `sight_aim_point`，并加入 `WeaponManager.start_weapons`。
-5. **验证**：补齐或运行 `Tests/mw3_weapon_integration.gd` 与其余 3 套无头测试，进场测试 ADS 居中、视差方向与连射近裁剪安全限位。
+1. **组装模块化武器场景**：在 `Scenes/Weapons/` 下新建 `.tscn`，根节点挂 `Scripts/Weapons/viewmodel_layer_setup.gd`（递归强制全部 `.glb` 子网格 `layers = 2`、`cast_shadow = 0`）。统一使用标准米制 `scale = (1, 1, 1)`，朝向为 **枪口 `-Z`、上方 `+Y`、右方 `+X`**。
+2. **添加配件挂载点**：建立 `TopRailMount` / `UnderbarrelMount` / `MuzzleMount` 与枪口标记（`AttackPoint`、`MuzzleFlashSpawner`），实例化 `Scenes/Attachments/` 下的配件；光学瞄具需包含 `LensMesh`（`Shaders/red_dot_parallax.gdshader`）与 `%SightAimPoint`（局部 `-Z` 指向正前方）。
+3. **创建武器资源**：在 `Resources/Weapons/` 新建 `WeaponResource`（`.tres`），分配唯一 `weapon_id`，关联 `GunplayProfile`（如 `ar_cod_default_profile.tres`），设置 `pos_val[0]`、`pos_val[1] = Vector3.ZERO` 与 `ads_eye_distance = 0.105`。
+4. **挂载并验证**：在 `player_character_scene.tscn` 的 `%WeaponContainer` 下添加 `WeaponSlot` 并加入 `WeaponManager.start_weapons`，运行全部 4 套无头测试确认无回归。
 
-> 注：旧模板 `AssaultRifle` 仍保留作为对比槽位，其 `80` 倍历史缩放由 `OpticMount` 的 `0.0125` 抵消，新增武器切勿沿用该历史缩放。
-
-### 3.3 如何修改固定弹道表 / 切换弹道模式
-1. 编辑 `Resources/Gunplay/ar_fixed_recoil_pattern.tres` 的 `steps`：每项 `Vector2(垂直系数, 水平系数)` 对应连发序号（从 `0` 开始）。`x ∈ [0.0, 1.2]` 控制上跳，`y ∈ [-1.0, 1.0]` 控制左右摆动。
-2. 若加长弹匣，直接追加条目并调整 `loop_start_index`（尾部循环起点）。若 profile 未引用 `.tres`，回退至 `Scripts/Gunplay/recoil_pattern.gd` 内置 30 发表。
-3. 运行时按 `V` 或在 `Tab → Debug` 切换 `FIXED_PATTERN` ↔ `RANDOM`。
-4. **全量验证**：运行以下全部 4 套无头测试（退出码均为 `0`）：
+### 4.3 如何修改固定弹道表
+1. 编辑 `Resources/Gunplay/ar_fixed_recoil_pattern.tres` 的 `steps: Array[Vector2]`：`Vector2(垂直系数, 水平系数)` 对应连发序号（从 `0` 开始），超出表长后从 `loop_start_index` 循环。
+2. 运行全部 4 套无头测试（共 67 项断言，均返回退出码 `0`）：
    - `--headless --path . --script res://Tests/recoil_mode_selftest.gd`
    - `--headless --path . --script res://Tests/recoil_ballistics_integration.gd`
    - `--headless --path . --script res://Tests/mw3_weapon_integration.gd`
