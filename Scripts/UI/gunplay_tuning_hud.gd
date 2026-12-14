@@ -165,6 +165,8 @@ func _process(_delta: float) -> void:
 		_select_preset(1)
 	elif Input.is_action_just_pressed(&"play_char_preset_3_action"):
 		_select_preset(2)
+	elif Input.is_action_just_pressed(&"play_char_preset_4_action"):
+		_select_preset(3)
 
 	_refresh_badge()
 
@@ -433,7 +435,7 @@ func _build_tuning_drawer() -> void:
 
 	_preset_buttons.clear()
 	_preset_colors.clear()
-	var short_labels: Array[String] = ["[1] 均衡", "[2] 强视觉", "[3] 重枪"]
+	var short_labels: Array[String] = ["[1] 均衡", "[2] 强枪跳", "[3] 激光稳", "[4] 高横跳"]
 	for preset: Dictionary in GunplayPresets.get_presets():
 		var idx: int = int(preset["id"])
 		var col: Color = preset["decal_color"]

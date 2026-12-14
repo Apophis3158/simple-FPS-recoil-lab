@@ -158,7 +158,7 @@ func prepare_live_test_target(aim_origin: Vector3, aim_forward: Vector3, distanc
 		_set_subtree_active(_dummy_range, false)
 
 	var dist: float = clampf(distance_m, 4.0, 54.0)
-	var board_side: float = clampf(maxf(3.6, dist * 0.34), 3.6, 12.0)
+	var board_side: float = clampf(maxf(5.0, dist * 0.48), 5.0, 16.0)
 	var thickness: float = 0.14
 	var stand_h: float = 0.10
 	var header: String = "LIVE TEST · %.0fm" % dist

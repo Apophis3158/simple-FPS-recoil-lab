@@ -42,7 +42,7 @@ var auto_test_lock_manual_input: bool = false
 
 var decal_pool: BulletDecalPool = null
 var active_preset_index: int = 0
-var active_preset_name: String = "1. COD MW2019 均衡步枪"
+var active_preset_name: String = "1. MWIII 均衡基准"
 var active_decal_color: Color = Color(0.12, 0.44, 0.96, 1.0)
 
 var _default_gunplay_profile: GunplayProfile = GunplayProfile.new()

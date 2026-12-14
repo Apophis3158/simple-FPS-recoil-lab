@@ -3,7 +3,9 @@ extends SceneTree
 ## Headless integration check for:
 ## 1. Default clean bullseye range & optional dummy range toggling (physics/collision isolation)
 ## 2. Shorter ADS eye relief (ads_eye_distance == 0.105m) & camera-space sight alignment
-## 3. Unified debug HUD / GunplayTuningHUD initialization & toggles
+## 3. 4 COD / sym.gg presets (preserving lab_rng_mode)
+## 4. RecoilTargetSimulator 1:1 Phase 1 physics mirror & 3-burst envelope
+## 5. LiveRecoilTester deterministic repeatability, A/B overlay, and 3-burst LIVE_RNG envelope
 ##
 ## Run with:
 ##   Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/range_and_ui_integration.gd
@@ -73,15 +75,31 @@ func _run() -> void:
 	_check("AssaultRifle ads_eye_distance == 0.105m", eye_ok)
 	_check("ADS target position aligns sight lens to (0, 0, -0.105)", ads_z_ok)
 
+	# 4 COD teaching presets verification + lab_rng_mode preservation
 	var presets: Array[Dictionary] = GunplayPresets.get_presets()
-	var all_rec_full: bool = presets.size() == 3
+	var all_rec_full: bool = presets.size() == 4
 	for preset: Dictionary in presets:
 		var vals: Dictionary = preset["values"]
 		if !is_equal_approx(float(vals.get("view_recovery_ratio", 0.0)), 1.0):
 			all_rec_full = false
-	_check("GunplayPresets has 3 presets (no laser) and all view_recovery_ratio == 1.0", all_rec_full)
+		if !vals.has("gun_kick_pitch_deg") or !vals.has("firing_aim_stability") or !vals.has("visual_recoil_scale"):
+			all_rec_full = false
+	_check("GunplayPresets has 4 COD presets with 6 core dimensions & view_recovery_ratio == 1.0", all_rec_full)
+
 	var active_rec_ok: bool = weapon_mgr != null and weapon_mgr.active_preset_index == 0 and is_equal_approx(weapon_mgr.get_active_gunplay_profile().view_recovery_ratio, 1.0)
 	_check("Default active preset is index 0 with view_recovery_ratio == 1.0", active_rec_ok)
+
+	var preset_preserves_rng: bool = false
+	if weapon_mgr != null:
+		weapon_mgr.set_lab_rng_mode(GunplayProfile.LabRngMode.LIVE_RNG)
+		weapon_mgr.apply_gunplay_preset(3)
+		var stayed_live: bool = weapon_mgr.get_active_gunplay_profile().lab_rng_mode == GunplayProfile.LabRngMode.LIVE_RNG
+		weapon_mgr.set_lab_rng_mode(GunplayProfile.LabRngMode.DETERMINISTIC_SEED)
+		weapon_mgr.apply_gunplay_preset(1)
+		var stayed_det: bool = weapon_mgr.get_active_gunplay_profile().lab_rng_mode == GunplayProfile.LabRngMode.DETERMINISTIC_SEED
+		weapon_mgr.apply_gunplay_preset(0)
+		preset_preserves_rng = stayed_live and stayed_det
+	_check("Switching presets (1-4) never overwrites lab_rng_mode", preset_preserves_rng)
 
 	var tabs: TabContainer = _find_tab_container(tuning_hud) if tuning_hud != null else null
 	_check("GunplayTuningHUD has 3 organized tabs with Debug tab", tabs != null and tabs.get_tab_count() == 3 and tabs.get_tab_title(2) == "Debug")
@@ -102,7 +120,7 @@ func _run() -> void:
 	else:
 		_check("HUD locomotion debug box defaults hidden and toggles", false)
 
-	# Recoil comparison simulator & HUD integration checks
+	# RecoilTargetSimulator Phase 2 physics mirror & envelope checks
 	if weapon_mgr != null and tuning_hud != null:
 		var prof: GunplayProfile = weapon_mgr.get_active_gunplay_profile()
 		var wres: WeaponResource = weapon_mgr.current_weapon.resources
@@ -113,13 +131,55 @@ func _run() -> void:
 		var pts_15: Array[Vector2] = sim_15_a["impacts"]
 		var pts_30: Array[Vector2] = sim_30["impacts"]
 		var dist_scale_ok: bool = pts_15.size() == 20 and pts_30.size() == 20 and pts_30[19].is_equal_approx(pts_15[19] * 2.0)
-		_check("RecoilTargetSimulator FIXED_PATTERN is deterministic (mean_delta == 0)", is_zero_approx(float(diff_same["mean_point_delta_m"])))
-		_check("RecoilTargetSimulator honors shot_count and scales linearly with distance", dist_scale_ok)
+		_check("RecoilTargetSimulator DETERMINISTIC_SEED is deterministic (mean_delta == 0)", is_zero_approx(float(diff_same["mean_point_delta_m"])))
+		_check("RecoilTargetSimulator honors shot_count, computes r90_m, and scales linearly with distance", dist_scale_ok and sim_15_a["stats"].has("r90_m"))
+
+		# Visual Recoil 0.0 vs 2.0 -> 0.000000m simulator diff
+		var vis_prof: GunplayProfile = prof.duplicate() as GunplayProfile
+		vis_prof.visual_recoil_scale = 0.0
+		var sim_v0: Dictionary = RecoilTargetSimulator.simulate(vis_prof, wres, 20, 15.0, 1.0)
+		vis_prof.visual_recoil_scale = 2.0
+		var sim_v2: Dictionary = RecoilTargetSimulator.simulate(vis_prof, wres, 20, 15.0, 1.0)
+		var diff_vis: Dictionary = RecoilTargetSimulator.compute_comparison(sim_v0, sim_v2)
+		_check("RecoilTargetSimulator mirrors Visual Recoil 0 ballistic leakage (0.0 vs 2.0 == 0m)", float(diff_vis["max_point_delta_m"]) < 0.0001)
+
+		# Gun Kick only: ADS shifts significantly, Hipfire ignores Gun Kick
+		var gk_prof: GunplayProfile = prof.duplicate() as GunplayProfile
+		gk_prof.view_kick_enabled = false
+		gk_prof.idle_sway_enabled = false
+		gk_prof.firing_aim_stability = 1.0
+		gk_prof.pattern_spread_scale = 0.0
+		gk_prof.gun_kick_pitch_deg = 2.4
+		gk_prof.gun_kick_yaw_deg = 1.2
+		var sim_gk_ads: Dictionary = RecoilTargetSimulator.simulate(gk_prof, wres, 15, 15.0, 1.0)
+		var sim_gk_hip: Dictionary = RecoilTargetSimulator.simulate(gk_prof, wres, 15, 15.0, 0.0)
+		var ads_max_off: float = 0.0
+		for pt: Vector2 in (sim_gk_ads["impacts"] as Array[Vector2]):
+			ads_max_off = maxf(ads_max_off, pt.length())
+		var hip_max_off: float = 0.0
+		for pt: Vector2 in (sim_gk_hip["impacts"] as Array[Vector2]):
+			hip_max_off = maxf(hip_max_off, pt.length())
+		_check("RecoilTargetSimulator mirrors ADS Gun Kick (>0.25m) & Hipfire ignoring Gun Kick (0m)", ads_max_off > 0.25 and hip_max_off < 0.0001)
+
+		# 3-burst envelope in DETERMINISTIC_SEED vs LIVE_RNG
+		var env_prof: GunplayProfile = prof.duplicate() as GunplayProfile
+		GunplayPresets.apply_preset(3, env_prof)
+		env_prof.lab_rng_mode = GunplayProfile.LabRngMode.DETERMINISTIC_SEED
+		var env_det: Dictionary = RecoilTargetSimulator.simulate_envelope(env_prof, wres, 15, 15.0, 1.0, ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE, 3, "DetEnv")
+		env_prof.lab_rng_mode = GunplayProfile.LabRngMode.LIVE_RNG
+		var env_live: Dictionary = RecoilTargetSimulator.simulate_envelope(env_prof, wres, 15, 15.0, 1.0, ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE, 3, "LiveEnv")
+		_check(
+			"RecoilTargetSimulator 3-burst envelope: 0 spread in Seed mode, >0.05m spread in LIVE_RNG",
+			bool(env_det.get("is_envelope", false))
+			and (env_det["bursts"] as Array).size() == 3
+			and float(env_det["envelope_stats"]["max_shot_spread_m"]) < 0.0001
+			and float(env_live["envelope_stats"]["max_shot_spread_m"]) > 0.05
+		)
 
 		tuning_hud.set_compare_params(15, 25.0, 1.0)
 		weapon_mgr.apply_gunplay_preset(0)
 		var r_first: Dictionary = tuning_hud.trigger_compare_shot()
-		weapon_mgr.apply_gunplay_preset(2)
+		weapon_mgr.apply_gunplay_preset(3)
 		var r_second: Dictionary = tuning_hud.trigger_compare_shot()
 		var runs: Array[Dictionary] = tuning_hud.get_compare_runs()
 		var diff_presets: Dictionary = RecoilTargetSimulator.compute_comparison(runs[0], runs[1])
@@ -136,9 +196,10 @@ func _run() -> void:
 		# Real live-fire target test (actual ShootManager hitscan + recoil + 3D decals)
 		var tester: LiveRecoilTester = tuning_hud.get_live_tester()
 		if tester != null:
-			tester.recovery_observe_seconds = 0.08
+			tester.recovery_observe_seconds = 0.06
 			weapon_mgr.clear_all_decals()
 			tuning_hud.set_compare_params(6, 20.0, 1.0)
+			weapon_mgr.set_lab_rng_mode(GunplayProfile.LabRngMode.DETERMINISTIC_SEED)
 			weapon_mgr.apply_gunplay_preset(0)
 			var live_started_1: bool = tuning_hud.start_live_compare_shot()
 			if live_started_1:
@@ -155,8 +216,8 @@ func _run() -> void:
 				and controls_released
 			)
 
-			# Second real burst with Heavy preset to verify real two-run overlay delta
-			weapon_mgr.apply_gunplay_preset(2)
+			# Second real burst with Preset 4 (High Horizontal + Low FAS) to verify real two-run overlay delta
+			weapon_mgr.apply_gunplay_preset(3)
 			var live_started_2: bool = tuning_hud.start_live_compare_shot()
 			if live_started_2:
 				await tester.test_completed
@@ -169,6 +230,28 @@ func _run() -> void:
 				and String(live_runs[1].get("source_label", "")) == "真实"
 				and float(live_diff.get("mean_point_delta_m", 0.0)) > 0.05
 			)
+
+			# 3-burst live-fire envelope test in LIVE_RNG mode
+			weapon_mgr.clear_all_decals()
+			weapon_mgr.set_lab_rng_mode(GunplayProfile.LabRngMode.LIVE_RNG)
+			weapon_mgr.apply_gunplay_preset(3)
+			tuning_hud.set_panel_open(false)
+			var env_started: bool = tester.start_multi_burst_test(3, 5, 15.0, 1.0, "Live3Burst", true, range_mgr)
+			var env_result: Dictionary = {}
+			if env_started:
+				env_result = await tester.envelope_completed
+			var decals_after_env: int = weapon_mgr.decal_pool.get_active_count() if weapon_mgr.decal_pool != null else 0
+			var env_controls_released: bool = !weapon_mgr.auto_fire_override and weapon_mgr.auto_ads_override == -1 and !weapon_mgr.camera_holder.look_input_locked
+			_check(
+				"LiveRecoilTester 3-burst LIVE_RNG envelope runs 3 real bursts, spawns >=15 decals, and computes spread",
+				env_started and bool(env_result.get("is_envelope", false))
+				and (env_result.get("bursts", []) as Array).size() == 3
+				and decals_after_env >= 15
+				and float(env_result["envelope_stats"]["max_shot_spread_m"]) > 0.01
+				and env_controls_released
+			)
+
+			weapon_mgr.set_lab_rng_mode(GunplayProfile.LabRngMode.DETERMINISTIC_SEED)
 			if range_mgr != null:
 				range_mgr.exit_live_test_target(true)
 				_check("RangeManager exits live test board and restores normal range", !range_mgr.is_live_test_target_active() and bullseye_grp != null and bullseye_grp.visible)
