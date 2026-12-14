@@ -2,13 +2,14 @@
 
 本仓库采用 **单一事实来源（Single Source of Truth）** 文档结构，开始任何分析、设计或编码前，请按顺序阅读：
 
-1. `AGENTS.md`（总控规范、环境与测试清单、文件速查、节点树与技术不变量）
-2. `docs/PRODUCT_SPEC.md`（产品核心定位：**FPS 后坐力实验室**，含设计原则与非目标红线）
-3. 按任务类型按需查阅 `docs/ARCHITECTURE.md` 或 `docs/TUNING_GUIDE.md`
+1. `AGENTS.md`（总控规范、环境与测试清单、现状文件速查、节点树与技术不变量）
+2. `docs/PRODUCT_SPEC.md`（产品核心定位：**COD / sym.gg 标准 FPS 后坐力实验室**，含设计原则与非目标红线）
+3. `docs/RECOIL_LAB_REDESIGN_PLAN.md`（**已批准的重构施工蓝图**：6 大核心维度、真实弹道物理公式、UI 5 模块拆分、分阶段任务与验收断言）
+4. 按需查阅 `docs/ARCHITECTURE.md` 或 `docs/TUNING_GUIDE.md`
 
 ## 快速防跑偏备忘
 
-- **定位**：本项目是「COD 风格 FPS 后坐力与枪械手感实验室」，核心闭环是「调参 → 实弹体感 → 解耦观测 → 量化落点对比」，**不是**完整 FPS 游戏原型。
-- **先对齐再大改**：遇到模糊需求、新功能扩展、UI 大改或 3+ 文件重构，先简述方案和范围确认，再动手写代码。
-- **模块纪律**：新代码放根目录 `Scripts/`、`Scenes/`、`Resources/`、`Tests/`；`Scripts/UI/gunplay_tuning_hud.gd` 已达 1,406 行，严禁继续往单文件堆新 UI。
-- **必跑验证**：任何脚本/场景/资源改动后，必须用 `H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script <test>` 跑完 `Tests/` 下的**全部 4 套测试**（`recoil_mode_selftest.gd`、`recoil_ballistics_integration.gd`、`mw3_weapon_integration.gd`、`range_and_ui_integration.gd`），并同步更新过时文档。
+- **定位**：本项目是「COD / sym.gg 风格 FPS 后坐力实验室」，核心是让用户调整 6 大核心维度（`Vertical Recoil`、`Horizontal Recoil`、`Recoil Gun Kick`、`Firing Aim Stability`、`Aiming Idle Sway`、`Visual Recoil`）并体验其对真实弹道与观感的正交影响，**不是**完整 FPS 游戏原型。
+- **物理真相红线**：ADS 下 `Gun Kick`（Pitch/Yaw）、`Firing Aim Stability`、`Aiming Idle Sway` 必须真实影响弹道，腰射忽略 `Gun Kick`，`Visual Recoil`（Z/Roll）严格 0 弹道影响；确定性复现走统一 `lab_seed` + 相位重置，严禁再用射线链硬剔除晃动。
+- **UI 模块化红线**：严禁继续向 1,406 行的 `Scripts/UI/gunplay_tuning_hud.gd` 堆砌功能，按 `docs/RECOIL_LAB_REDESIGN_PLAN.md` 拆分为 5 个 `<= 350` 行的聚焦模块。
+- **必跑验证**：任何脚本/场景/资源改动后，必须用 `H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script <test>` 跑完 `Tests/` 下的**全部 4 套测试**，并同步更新文档。

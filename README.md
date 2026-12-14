@@ -56,6 +56,7 @@ H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 
 ## 文档导航
 
+- `docs/RECOIL_LAB_REDESIGN_PLAN.md`：已批准的 sym.gg 6 维后坐力重构蓝图（物理公式、UI 5 模块拆分与验收矩阵）
 - `docs/PRODUCT_SPEC.md`：后坐力实验室定位、核心实验闭环、设计标尺与非目标红线
 - `docs/ARCHITECTURE.md`：单帧管线时序、弹簧阻尼数学、解耦算法、MW3 武器装配与打靶对比架构
 - `docs/TUNING_GUIDE.md`：参数词典、手感排障表，以及新增预设 / 武器 / 弹道表的标准流程
