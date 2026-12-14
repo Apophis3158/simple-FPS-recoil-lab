@@ -5,7 +5,7 @@ extends SceneTree
 ## - Paracord Grip
 ## - Quartermaster Suppressor
 ## Run with:
-##   H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/mw3_weapon_integration.gd
+##   Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/mw3_weapon_integration.gd
 ## Exit code 0 == all checks passed.
 
 var _failures: int = 0
@@ -37,7 +37,7 @@ func _run() -> void:
 
 	var weapon_mgr: WeaponManager = inst.find_child("WeaponManager", true, false) as WeaponManager
 	var shoot_mgr: ShootManager = inst.find_child("ShootManager", true, false) as ShootManager
-	var tuning_hud: GunplayTuningHUD = inst.find_child("GunplayTuningHUD", true, false) as GunplayTuningHUD
+	var lab_hud: RecoilLabHUD = inst.find_child("GunplayTuningHUD", true, false) as RecoilLabHUD
 
 	_check("WeaponManager & ShootManager ready", weapon_mgr != null and shoot_mgr != null and weapon_mgr.current_weapon != null)
 	if weapon_mgr == null or shoot_mgr == null or weapon_mgr.current_weapon == null:
@@ -180,12 +180,13 @@ func _run() -> void:
 	)
 	_check("Runtime switch AssaultRifle (2) -> JAK Headhunter (6)", back_on_jak_ok)
 
-	# 8. HUD weapon switcher row exists & preserves 3 tabs
-	var switcher_row: Node = tuning_hud.find_child("WeaponSwitcherRow", true, false) if tuning_hud != null else null
-	var tabs: TabContainer = _find_tab_container(tuning_hud) if tuning_hud != null else null
+	# 8. RecoilLabHUD weapon switcher row exists & uses clean 2-tab layout
+	var switcher_row: Node = lab_hud.find_child("WeaponSwitcherRow", true, false) if lab_hud != null else null
+	var tabs: TabContainer = _find_tab_container(lab_hud) if lab_hud != null else null
 	_check(
-		"GunplayTuningHUD has WeaponSwitcherRow & keeps 3 tabs (tab 2 == Debug)",
-		switcher_row != null and tabs != null and tabs.get_tab_count() == 3 and tabs.get_tab_title(2) == "Debug",
+		"RecoilLabHUD has WeaponSwitcherRow & 2 tabs (核心后坐力 / 高级物理 & 场地)",
+		switcher_row != null and tabs != null and tabs.get_tab_count() == 2
+		and tabs.get_tab_title(0) == "核心后坐力" and tabs.get_tab_title(1) == "高级物理 & 场地",
 	)
 
 	print("MW3 WEAPON INTEGRATION: %s (failures=%d)" % ["PASS" if _failures == 0 else "FAIL", _failures])

@@ -318,11 +318,12 @@ func _complete_current_burst() -> void:
 		else burst_result
 	)
 
+	var was_envelope: bool = _target_burst_count > 1
 	_release_controls()
 	_state = TestState.IDLE
-	if _target_burst_count > 1:
-		envelope_completed.emit(final_result)
 	test_completed.emit(final_result)
+	if was_envelope:
+		envelope_completed.emit(final_result)
 
 
 func _release_controls() -> void:

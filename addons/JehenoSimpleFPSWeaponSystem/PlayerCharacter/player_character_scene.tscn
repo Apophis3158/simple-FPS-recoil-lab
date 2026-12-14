@@ -33,7 +33,7 @@
 [ext_resource type="Script" path="res://Scripts/Gunplay/idle_sway_controller.gd" id="34_idle_sway"]
 [ext_resource type="Script" path="res://Scripts/Gunplay/gun_bob_controller.gd" id="35_gun_bob"]
 [ext_resource type="Script" path="res://Scripts/Gunplay/gun_kick_controller.gd" id="36_gun_kick"]
-[ext_resource type="Script" path="res://Scripts/UI/gunplay_tuning_hud.gd" id="37_tuning_hud"]
+[ext_resource type="Script" path="res://Scripts/UI/recoil_lab_hud.gd" id="37_tuning_hud"]
 [ext_resource type="PackedScene" path="res://Scenes/Weapons/jak_headhunter_carbine.tscn" id="38_jak_scene"]
 [ext_resource type="Resource" path="res://Resources/Weapons/jak_headhunter_weapon_resource.tres" id="39_jak_res"]
 

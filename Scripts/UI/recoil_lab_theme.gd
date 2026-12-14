@@ -1,0 +1,177 @@
+class_name RecoilLabTheme
+extends RefCounted
+
+## Static UI theme and compact widget factory for the FPS Recoil Laboratory.
+## Enforces high-contrast dark slate readability, Chinese font fallback, and
+## consistent styling across all 5 modular HUD scripts.
+
+const COLOR_PANEL_BG: Color = Color(0.055, 0.065, 0.082, 0.94)
+const COLOR_CARD_BG: Color = Color(0.085, 0.100, 0.125, 0.92)
+const COLOR_BORDER: Color = Color(1.0, 1.0, 1.0, 0.14)
+const COLOR_TEXT: Color = Color(0.92, 0.95, 0.98, 1.0)
+const COLOR_MUTED: Color = Color(0.58, 0.65, 0.74, 0.95)
+const COLOR_ACCENT: Color = Color(0.24, 0.78, 0.96, 1.0)
+const COLOR_SOLO: Color = Color(0.96, 0.74, 0.18, 1.0)
+const COLOR_MUTE: Color = Color(0.92, 0.30, 0.36, 1.0)
+const COLOR_LIVE_RNG: Color = Color(0.86, 0.42, 0.98, 1.0)
+const COLOR_PREVIEW: Color = Color(0.68, 0.92, 0.38, 0.90)
+
+
+static func create_font() -> SystemFont:
+	var font: SystemFont = SystemFont.new()
+	font.font_names = PackedStringArray([
+		"Consolas",
+		"Cascadia Mono",
+		"Microsoft YaHei UI",
+		"Microsoft YaHei",
+		"Noto Sans CJK SC",
+		"Segoe UI",
+		"Sans-Serif",
+	])
+	return font
+
+
+static func make_box(
+	bg: Color,
+	border: Color = COLOR_BORDER,
+	border_w: int = 1,
+	pad_h: float = 8.0,
+	pad_v: float = 5.0,
+	radius: int = 3,
+) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.border_width_left = border_w
+	sb.border_width_right = border_w
+	sb.border_width_top = border_w
+	sb.border_width_bottom = border_w
+	sb.corner_radius_top_left = radius
+	sb.corner_radius_top_right = radius
+	sb.corner_radius_bottom_left = radius
+	sb.corner_radius_bottom_right = radius
+	sb.content_margin_left = pad_h
+	sb.content_margin_right = pad_h
+	sb.content_margin_top = pad_v
+	sb.content_margin_bottom = pad_v
+	return sb
+
+
+static func build_theme(font: Font) -> Theme:
+	var t: Theme = Theme.new()
+	t.default_font = font
+	t.default_font_size = 11
+
+	t.set_color("font_color", "Label", COLOR_TEXT)
+	t.set_color("font_color", "Button", COLOR_TEXT)
+	t.set_color("font_hover_color", "Button", Color.WHITE)
+	t.set_color("font_pressed_color", "Button", Color.WHITE)
+	t.set_color("font_color", "CheckBox", COLOR_TEXT)
+
+	t.set_stylebox("panel", "PanelContainer", make_box(COLOR_PANEL_BG, COLOR_BORDER, 1, 10.0, 8.0, 4))
+	t.set_stylebox("normal", "Button", make_box(Color(0.11, 0.13, 0.16, 0.95), COLOR_BORDER, 1, 7.0, 4.0, 3))
+	t.set_stylebox("hover", "Button", make_box(Color(0.16, 0.20, 0.25, 0.98), Color(1.0, 1.0, 1.0, 0.28), 1, 7.0, 4.0, 3))
+	t.set_stylebox("pressed", "Button", make_box(Color(0.08, 0.10, 0.13, 1.0), COLOR_ACCENT, 1, 7.0, 4.0, 3))
+	t.set_stylebox("disabled", "Button", make_box(Color(0.08, 0.09, 0.11, 0.6), Color(1.0, 1.0, 1.0, 0.06), 1, 7.0, 4.0, 3))
+
+	var slider_bg: StyleBoxFlat = make_box(Color(0.14, 0.17, 0.21, 1.0), Color(1.0, 1.0, 1.0, 0.10), 1, 0.0, 2.0, 2)
+	var slider_fill: StyleBoxFlat = make_box(Color(0.22, 0.68, 0.88, 0.95), Color(0.32, 0.84, 1.0, 0.95), 0, 0.0, 2.0, 2)
+	t.set_stylebox("slider", "HSlider", slider_bg)
+	t.set_stylebox("grabber_area", "HSlider", slider_fill)
+	t.set_stylebox("grabber_area_highlight", "HSlider", slider_fill)
+
+	t.set_stylebox("panel", "TabContainer", make_box(Color(0.05, 0.06, 0.075, 0.72), COLOR_BORDER, 1, 6.0, 6.0, 3))
+	t.set_stylebox("tab_selected", "TabContainer", make_box(Color(0.14, 0.22, 0.30, 0.98), COLOR_ACCENT, 1, 10.0, 5.0, 3))
+	t.set_stylebox("tab_unselected", "TabContainer", make_box(Color(0.08, 0.095, 0.12, 0.85), COLOR_BORDER, 1, 10.0, 5.0, 3))
+	t.set_stylebox("tab_hovered", "TabContainer", make_box(Color(0.12, 0.16, 0.21, 0.95), Color(1.0, 1.0, 1.0, 0.24), 1, 10.0, 5.0, 3))
+	t.set_color("font_selected_color", "TabContainer", Color.WHITE)
+	t.set_color("font_unselected_color", "TabContainer", COLOR_MUTED)
+	return t
+
+
+static func make_label(text: String, font_size: int = 11, color: Color = COLOR_TEXT) -> Label:
+	var lbl: Label = Label.new()
+	lbl.text = text
+	lbl.add_theme_font_size_override("font_size", font_size)
+	lbl.add_theme_color_override("font_color", color)
+	return lbl
+
+
+static func make_button(text: String, min_h: float = 24.0) -> Button:
+	var btn: Button = Button.new()
+	btn.text = text
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.custom_minimum_size = Vector2(0.0, min_h)
+	return btn
+
+
+static func style_toggle(btn: Button, active: bool, accent: Color = COLOR_ACCENT) -> void:
+	if btn == null:
+		return
+	if active:
+		var bg: Color = Color(accent.r * 0.28, accent.g * 0.28, accent.b * 0.28, 0.98)
+		var hover_bg: Color = Color(accent.r * 0.36, accent.g * 0.36, accent.b * 0.36, 1.0)
+		btn.add_theme_stylebox_override("normal", make_box(bg, accent, 1, 6.0, 3.0, 3))
+		btn.add_theme_stylebox_override("hover", make_box(hover_bg, accent, 1, 6.0, 3.0, 3))
+		btn.add_theme_stylebox_override("pressed", make_box(bg, accent, 1, 6.0, 3.0, 3))
+		btn.add_theme_color_override("font_color", Color.WHITE)
+	else:
+		btn.remove_theme_stylebox_override("normal")
+		btn.remove_theme_stylebox_override("hover")
+		btn.remove_theme_stylebox_override("pressed")
+		btn.add_theme_color_override("font_color", COLOR_MUTED)
+
+
+static func make_section_header(parent: Control, title: String) -> Label:
+	var lbl: Label = make_label(title, 11, COLOR_ACCENT)
+	parent.add_child(lbl)
+	return lbl
+
+
+static func make_separator(parent: Control) -> HSeparator:
+	var sep: HSeparator = HSeparator.new()
+	sep.modulate = Color(1.0, 1.0, 1.0, 0.18)
+	parent.add_child(sep)
+	return sep
+
+
+static func make_slider_row(
+	parent: Control,
+	label_text: String,
+	min_val: float,
+	max_val: float,
+	step: float,
+	fmt: String,
+	on_changed: Callable,
+	tooltip: String = "",
+) -> Dictionary:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.tooltip_text = tooltip
+
+	var name_lbl: Label = make_label(label_text, 10, COLOR_TEXT)
+	name_lbl.custom_minimum_size = Vector2(138.0, 0.0)
+	name_lbl.clip_text = true
+	name_lbl.tooltip_text = tooltip
+	row.add_child(name_lbl)
+
+	var slider: HSlider = HSlider.new()
+	slider.min_value = min_val
+	slider.max_value = max_val
+	slider.step = step
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.tooltip_text = tooltip
+	row.add_child(slider)
+
+	var val_lbl: Label = make_label(fmt % min_val, 10, COLOR_MUTED)
+	val_lbl.custom_minimum_size = Vector2(56.0, 0.0)
+	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(val_lbl)
+
+	slider.value_changed.connect(func(v: float) -> void:
+		val_lbl.text = fmt % v
+		on_changed.call(v)
+	)
+	parent.add_child(row)
+	return { "row": row, "slider": slider, "value_label": val_lbl, "fmt": fmt }
