@@ -8,6 +8,7 @@ enum AimRayMode {
 }
 
 signal aim_ray_mode_changed(mode: AimRayMode)
+signal shot_fired_hit(world_point: Vector3, ray_origin: Vector3, shot_dir: Vector3, did_hit: bool)
 
 @export var aim_ray_mode: AimRayMode = AimRayMode.TRUE_OPTIC_MUZZLE
 
@@ -244,6 +245,9 @@ func hitscan_shot(ray_origin: Vector3, ray_dir: Vector3) -> void:
 
 		else:
 			weapon_manager.display_bullet_hole(collider_point, collider_normal)
+		shot_fired_hit.emit(collider_point, ray_origin, shot_dir, true)
+	else:
+		shot_fired_hit.emit(ray_end, ray_origin, shot_dir, false)
 
 
 func projectile_shot(ray_origin: Vector3, ray_dir: Vector3) -> void:

@@ -49,7 +49,7 @@ enum RecoilMode {
 @export var view_recovery_enabled: bool = true
 @export_range(0.0, 1.0, 0.01) var view_recovery_delay: float = 0.08
 @export_range(0.5, 30.0, 0.5) var view_recovery_speed: float = 7.5
-@export_range(0.0, 1.0, 0.05) var view_recovery_ratio: float = 0.80
+@export_range(0.0, 1.0, 0.05) var view_recovery_ratio: float = 1.0
 @export_range(1.0, 45.0, 0.5) var view_max_pitch_deg: float = 18.0
 
 @export_group("Gun Kick")

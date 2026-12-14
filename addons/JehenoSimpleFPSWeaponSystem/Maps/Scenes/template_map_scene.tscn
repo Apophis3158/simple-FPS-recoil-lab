@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://d27xhk2ygjsbr" path="res://addons/JehenoSimpleFPSWeaponSystem/Targets/Scenes/hitable_box_scene.tscn" id="6_nvyew"]
 [ext_resource type="PackedScene" uid="uid://bwggrf7sbmkcv" path="res://addons/JehenoSimpleFPSWeaponSystem/PlayerCharacter/player_character_scene.tscn" id="8_x5web"]
 [ext_resource type="PackedScene" path="res://Scenes/Range/bullseye_target_board.tscn" id="9_bullseye"]
+[ext_resource type="Script" path="res://Scripts/Range/range_manager.gd" id="10_range_mgr"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_atpwd"]
 sky_horizon_color = Color(0.662243, 0.671743, 0.686743, 1)
@@ -61,11 +62,11 @@ collision_mask = 30
 size = Vector3(1, 5, 42)
 
 [node name="CSGBox3D25" type="CSGBox3D" parent="Structures" unique_id=501324850]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.987299, -43.7725)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.58, -43.7725)
 material_override = ExtResource("3_3spjh")
 use_collision = true
 collision_mask = 30
-size = Vector3(30, 0.974598, 2)
+size = Vector3(30, 0.16, 0.6)
 
 [node name="CSGBox3D10" type="CSGBox3D" parent="Structures" unique_id=1087530910]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 4.5, -8.5)
@@ -336,3 +337,6 @@ header_text = "25m"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.3, 0.5, -70)
 board_size = Vector2(4.2, 4.2)
 header_text = "40m"
+
+[node name="RangeManager" type="Node3D" parent="." unique_id=1900000450]
+script = ExtResource("10_range_mgr")

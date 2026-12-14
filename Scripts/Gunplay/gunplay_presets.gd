@@ -1,7 +1,7 @@
 class_name GunplayPresets
 extends RefCounted
 
-## Built-in gunplay comparison presets and decal tint palette for Stage 3 live tuning.
+## Built-in gunplay comparison presets and decal tint palette for live tuning.
 
 const CUSTOM_DECAL_COLOR: Color = Color(0.90, 0.66, 0.02, 1.0)
 
@@ -10,41 +10,8 @@ static func get_presets() -> Array[Dictionary]:
 	return [
 		{
 			"id": 0,
-			"name": "1. 激光无后坐（基准）",
-			"short_name": "1. 激光无后坐",
-			"color_name": "红",
-			"decal_color": Color(0.92, 0.14, 0.14, 1.0),
-			"values": {
-				"fire_rate_rpm": 750.0,
-				"ads_speed": 15.0,
-				"view_pitch_deg": 0.10,
-				"view_pitch_random_deg": 0.03,
-				"view_yaw_bias_deg": 0.0,
-				"view_yaw_random_deg": 0.05,
-				"view_roll_deg": 0.05,
-				"view_stiffness": 220.0,
-				"view_damping": 26.0,
-				"view_recovery_speed": 14.0,
-				"view_recovery_ratio": 1.0,
-				"view_ads_multiplier": 0.65,
-				"gun_kickback_z": 0.008,
-				"gun_pitch_deg": 0.35,
-				"gun_yaw_random_deg": 0.12,
-				"gun_roll_random_deg": 0.25,
-				"gun_pos_stiffness": 380.0,
-				"gun_pos_damping": 34.0,
-				"gun_rot_stiffness": 360.0,
-				"gun_rot_damping": 32.0,
-				"gun_ads_multiplier": 0.70,
-				"idle_sway_scale": 0.25,
-				"idle_frequency": 0.90,
-				"gun_bob_scale": 0.45,
-			},
-		},
-		{
-			"id": 1,
-			"name": "2. COD MW2019 均衡步枪",
-			"short_name": "2. MW2019 均衡",
+			"name": "1. COD MW2019 均衡步枪",
+			"short_name": "1. MW2019 均衡",
 			"color_name": "蓝",
 			"decal_color": Color(0.12, 0.44, 0.96, 1.0),
 			"values": {
@@ -58,7 +25,7 @@ static func get_presets() -> Array[Dictionary]:
 				"view_stiffness": 190.0,
 				"view_damping": 22.0,
 				"view_recovery_speed": 8.5,
-				"view_recovery_ratio": 0.82,
+				"view_recovery_ratio": 1.0,
 				"view_ads_multiplier": 0.72,
 				"gun_kickback_z": 0.028,
 				"gun_pitch_deg": 2.0,
@@ -75,9 +42,9 @@ static func get_presets() -> Array[Dictionary]:
 			},
 		},
 		{
-			"id": 2,
-			"name": "3. COD MWII 强视觉抖动",
-			"short_name": "3. MWII 强视觉",
+			"id": 1,
+			"name": "2. COD MWII 强视觉抖动",
+			"short_name": "2. MWII 强视觉",
 			"color_name": "绿",
 			"decal_color": Color(0.08, 0.74, 0.26, 1.0),
 			"values": {
@@ -91,7 +58,7 @@ static func get_presets() -> Array[Dictionary]:
 				"view_stiffness": 185.0,
 				"view_damping": 19.0,
 				"view_recovery_speed": 9.0,
-				"view_recovery_ratio": 0.85,
+				"view_recovery_ratio": 1.0,
 				"view_ads_multiplier": 0.75,
 				"gun_kickback_z": 0.052,
 				"gun_pitch_deg": 3.8,
@@ -108,9 +75,9 @@ static func get_presets() -> Array[Dictionary]:
 			},
 		},
 		{
-			"id": 3,
-			"name": "4. 重型高后坐步枪",
-			"short_name": "4. 重型高后坐",
+			"id": 2,
+			"name": "3. 重型高后坐步枪",
+			"short_name": "3. 重型高后坐",
 			"color_name": "紫",
 			"decal_color": Color(0.58, 0.18, 0.92, 1.0),
 			"values": {
@@ -124,7 +91,7 @@ static func get_presets() -> Array[Dictionary]:
 				"view_stiffness": 150.0,
 				"view_damping": 18.0,
 				"view_recovery_speed": 5.5,
-				"view_recovery_ratio": 0.62,
+				"view_recovery_ratio": 1.0,
 				"view_ads_multiplier": 0.80,
 				"gun_kickback_z": 0.048,
 				"gun_pitch_deg": 3.2,

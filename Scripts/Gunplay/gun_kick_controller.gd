@@ -102,7 +102,12 @@ func _process(delta: float) -> void:
 
 
 func _clamp_springs(profile: GunplayProfile) -> void:
-	pos_spring.value.z = clampf(pos_spring.value.z, -0.02, profile.gun_max_kickback_z)
+	var max_z: float = profile.gun_max_kickback_z
+	if weapon_manager != null and weapon_manager.current_weapon != null and weapon_manager.current_weapon.resources != null:
+		var eye_dist: float = weapon_manager.current_weapon.resources.ads_eye_distance
+		var ads_safe_z: float = maxf(0.015, eye_dist - 0.045)
+		max_z = lerpf(max_z, minf(max_z, ads_safe_z), weapon_manager.ads_alpha)
+	pos_spring.value.z = clampf(pos_spring.value.z, -0.02, max_z)
 	var max_pitch_rad: float = deg_to_rad(profile.gun_max_pitch_deg)
 	rot_spring.value.x = clampf(rot_spring.value.x, -max_pitch_rad * 0.5, max_pitch_rad)
 

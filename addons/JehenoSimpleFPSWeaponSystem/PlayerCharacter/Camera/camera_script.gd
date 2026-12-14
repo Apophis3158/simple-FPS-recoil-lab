@@ -67,6 +67,7 @@ var step_timer : float = 0.0
 @export_group("Mouse variables")
 var mouse_free : bool = false
 var ui_panel_open : bool = false
+var look_input_locked : bool = false
 var mouse_input : Vector2 = Vector2.ZERO #mouse movement of the current frame (reset every frame)
 var frame_mouse_input : Vector2 = Vector2.ZERO #mouse movement accumulated since last frame
 
@@ -95,7 +96,7 @@ func _ready() -> void:
 	
 func _unhandled_input(event : InputEvent) -> void:
 	#manage camera rotation (360 on yaw, clamped on MousePitchPivot so ViewKickPivot stays isolated)
-	if event is InputEventMouseMotion and !mouse_free:
+	if event is InputEventMouseMotion and !mouse_free and !look_input_locked:
 		var window_scale_factor : float = get_window().content_scale_factor #to have same camera sensibility, whatever the window size is
 		var sens_scale : float = lerpf(1.0, ads_sensitivity_multiplier, ads_alpha)
 		var raw_yaw : float = -event.relative.x * (x_axis_sensibility / 10.0) * sens_scale / window_scale_factor

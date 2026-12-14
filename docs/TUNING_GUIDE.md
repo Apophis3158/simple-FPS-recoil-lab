@@ -27,7 +27,7 @@
 | `fire_rate_rpm` | `GunplayProfile` (`Scripts/Gunplay/gunplay_profile.gd`) | `450 ~ 950` | 每分钟射速（发/分）；影响连发后坐力累积速度与弹道节奏 |
 | `ads_speed` | `GunplayProfile` & `WeaponResource` | `6.0 ~ 18.0` | 右键开镜与 FOV 缩放插值速度；值越大抬枪越迅捷 |
 | `ads_zoom_multiplier` | `WeaponResource` (`Weapons/Resources/*.tres`) | `1.10 ~ 1.50` | ADS 光学放大倍率（默认 `1.25`，对应 90° → 77.32°） |
-| `ads_eye_distance` | `WeaponResource` | `0.14 ~ 0.28` | 开镜后镜片中心到相机的距离（米）；越小镜框在视野中越大 |
+| `ads_eye_distance` | `WeaponResource` | `0.055 ~ 0.25` | 开镜后镜片中心到相机的距离（米，默认 `0.105`）；可在 `Tab -> 瞄具晃动 -> 开镜瞳距 (cm)` 实时调节 |
 | `ads_sensitivity_multiplier` | `WeaponResource` | `0.40 ~ 0.85` | ADS 状态下鼠标灵敏度倍率，数值越小精瞄越稳 |
 | `ads_spread_multiplier` | `WeaponResource` | `0.00 ~ 0.25` | ADS 下散布锥缩放系数（默认 `0.05`）；随机模式缩放 RNG 散布，固定模式缩放确定性散布 |
 | `ads_toggle_mode` | `WeaponManager` | `false / true` | `false` 为按住右键开镜，`true` 为单击切换开镜 |
@@ -83,7 +83,7 @@
 | **开枪太飘、连发压不住** | `view_pitch_deg` / `view_yaw_random_deg` 过高或回正比例过低 | 降低 `view_pitch_deg`（`1.0~1.4`）和 `view_yaw_random_deg`（`<= 0.5`），将 `view_recovery_ratio` 调至 `0.85~0.95` |
 | **枪身回弹太肉 / 一直抖个不停** | 弹簧刚度过低或阻尼远低于临界阻尼 $2\sqrt{k}$ | 调高 `gun_pos_stiffness` / `gun_rot_stiffness`（`280~380`）加快回位；震荡过久时提高 `gun_pos_damping` / `gun_rot_damping`（`20~30`） |
 | **ADS 切镜感觉拖沓或太突兀** | `ads_speed` 与 `CameraHolder` 状态缩放不匹配 | 在调参面板「晃动与瞄准」中将 `ads_speed` 调至 `12~16` 获快节奏手感，重型枪械调至 `8~10` |
-| **开火时红点甩出镜框外或镜框贴脸** | `gun_pitch_deg` / `gun_yaw_random_deg` / `gun_kickback_z` 过大或 `ads_eye_distance` 过小 | 适当降低 `gun_pitch_deg`（`<= 3.5`）或调小 `gun_max_pitch_deg`；增大小于 `0.18` 的 `ads_eye_distance` 至 `0.20~0.24` |
+| **开火时红点甩出镜框外或镜框贴脸** | `gun_pitch_deg` / `gun_yaw_random_deg` / `gun_kickback_z` 过大或 `ads_eye_distance` 过小 | 适当降低 `gun_pitch_deg`（`<= 3.5`）或调小 `gun_max_pitch_deg`；`GunKickController` 已根据 `ads_eye_distance` 自动限制 ADS 最大后撞深度，必要时在 `Tab -> 瞄具晃动` 微调瞳距（默认 `10.5cm`） |
 | **停火后准星自动回正过头（砸向地面）** | 如修改了 `consume_manual_input()` 逻辑会导致未扣除 `recoil_target` | 保持 `CameraRecoilHolder.consume_manual_input()` 逻辑；若希望不自动回正，只需把 `view_recovery_ratio` 设为 `0.0` |
 | **枪口震得很厉害，但子弹全落在屏幕正中** | 当前处于 `SCREEN_CENTER` 射线判定模式 | 按 `B` 键或在调参台「靶场与判定」切换为 **`真实枪口/红点射线` (`TRUE_OPTIC_MUZZLE`)** |
 | **红点中心在静止 ADS 时略微偏离屏幕中心** | `IdleSway` 正在呼吸晃动，或 `ads_eye_distance` / `SightAimPoint` 朝向异常 | ADS 时按住 `Left Shift` 屏息（或将 `idle_sway_scale` 设为 `0`）验证静态中心；确认 `OpticMount` 的局部 `-Z` 精确指向枪口前方 |
@@ -108,8 +108,8 @@
 3. **挂载红点与枪口标记**：将 `Scenes/Optics/red_dot_optic.tscn` 实例作为武器模型的子节点放到顶部导轨合适位置（保留 `OpticMount` 的默认旋转 `Identity` 与缩放 `(1,1,1)`），并把 `WeaponSlot` 的导出变量：
    - `sight_aim_point` 指向 `.../OpticSight/SightAimPoint`
    - `attack_point` 与 `muzzle_flash_spawner` 移到新枪模枪口。
-4. **调整腰射与开镜眼距**：在对应的 `WeaponResource`（`.tres`）中设置腰射位置 `pos_val[0]`（典型值如 `Vector3(0.18, -0.14, -0.28)`）和 `pos_val[1]`（`Vector3.ZERO`），并调整 `ads_eye_distance`（如 `0.20`）。`WeaponManager.get_ads_target_position()` 会自动沿着子节点链反算 `WeaponBase` 目标位置，无需手算居中坐标即可保证红点 0 误差落在屏幕正中。
-5. **验证**：进入游戏按住右键开镜 + 连射，检查红点是否居中、视差方向是否正确，以及 `GunKick` 最大后撞时镜片是否与相机保持 `> 0.10m` 安全距离。
+4. **调整腰射与开镜眼距**：在对应的 `WeaponResource`（`.tres`）中设置腰射位置 `pos_val[0]`（典型值如 `Vector3(0.18, -0.14, -0.28)`）和 `pos_val[1]`（`Vector3.ZERO`），并调整 `ads_eye_distance`（默认 `0.105`，可在 `Tab -> 瞄具晃动` 实时微调）。`WeaponManager.get_ads_target_position()` 会自动沿着子节点链反算 `WeaponBase` 目标位置，无需手算居中坐标即可保证红点 0 误差落在屏幕正中。
+5. **验证**：进入游戏按住右键开镜 + 连射，检查红点是否居中、视差方向是否正确，以及 `GunKickController` 在当前 `ads_eye_distance` 下的自动安全限位是否防止近裁剪面穿模。
 
 ### 3.3 如何修改固定弹道表 / 切换弹道模式
 1. 打开 `Resources/Gunplay/ar_fixed_recoil_pattern.tres` 编辑 `steps`：每一项就是连发中的一发（索引从 `0` 开始），`Vector2(垂直系数, 水平系数)`。`x ∈ [0.0, 1.2]` 控制上跳（`1.0` = 满 `view_pitch_deg`），`y ∈ [-1.0, 1.0]` 控制左右（乘以 `view_yaw_random_deg` 和 `pattern_yaw_scale`）。

@@ -8,6 +8,10 @@ class_name HUD
 @onready var shoot_manager: ShootManager = %ShootManager
 @onready var crosshair: TextureRect = $Crosshair
 
+@onready var player_properties_container: Control = $PlayerCharacterProperties
+@onready var fps_properties_container: Control = $FPSProperties
+@onready var weapon_properties_container: Control = $WeaponProperties
+
 #play char label references variables
 @onready var current_state_label_text: Label = %CurrentStateLabelText
 @onready var desired_move_speed_label_text: Label = %DesiredMoveSpeedLabelText
@@ -34,10 +38,72 @@ var aim_ray_mode_label_text: Label = null
 var breath_state_label_text: Label = null
 var recoil_mode_label_text: Label = null
 
+var _debug_key_settings: LabelSettings = null
+var _debug_val_settings: LabelSettings = null
+
 
 func _ready() -> void:
 	weapon_manager.weapon_stack_updated.connect(Callable(self, "update_weapon_stack_display"))
+	_apply_debug_style()
 	_setup_gunplay_status_labels()
+	# Keep the screen clean by default; full locomotion telemetry can be toggled in the Debug panel.
+	set_player_debug_visible(false)
+
+
+func set_player_debug_visible(visible_on: bool) -> void:
+	if player_properties_container != null:
+		player_properties_container.visible = visible_on
+
+
+func is_player_debug_visible() -> bool:
+	return player_properties_container != null and player_properties_container.visible
+
+
+func _apply_debug_style() -> void:
+	var font: SystemFont = SystemFont.new()
+	font.font_names = PackedStringArray(["Consolas", "Cascadia Mono", "Microsoft YaHei UI", "Segoe UI", "Sans-Serif"])
+
+	_debug_key_settings = LabelSettings.new()
+	_debug_key_settings.font = font
+	_debug_key_settings.font_size = 11
+	_debug_key_settings.font_color = Color(0.62, 0.67, 0.74, 1.0)
+	_debug_key_settings.outline_size = 1
+	_debug_key_settings.outline_color = Color(0.0, 0.0, 0.0, 0.85)
+	_debug_key_settings.line_spacing = 2.0
+
+	_debug_val_settings = LabelSettings.new()
+	_debug_val_settings.font = font
+	_debug_val_settings.font_size = 11
+	_debug_val_settings.font_color = Color(0.88, 0.92, 0.96, 1.0)
+	_debug_val_settings.outline_size = 1
+	_debug_val_settings.outline_color = Color(0.0, 0.0, 0.0, 0.85)
+	_debug_val_settings.line_spacing = 2.0
+
+	if player_properties_container != null:
+		player_properties_container.custom_minimum_size = Vector2(260.0, 0.0)
+		_restyle_labels_recursive(player_properties_container)
+	if fps_properties_container != null:
+		fps_properties_container.custom_minimum_size = Vector2(110.0, 0.0)
+		_restyle_labels_recursive(fps_properties_container)
+		var fps_key: Label = fps_properties_container.find_child("FramesPerSecondLabel", true, false) as Label
+		if fps_key != null:
+			fps_key.text = "FPS : "
+	if weapon_properties_container != null:
+		weapon_properties_container.custom_minimum_size = Vector2(215.0, 0.0)
+		_restyle_labels_recursive(weapon_properties_container)
+
+
+func _restyle_labels_recursive(node: Node) -> void:
+	if node is Label:
+		var lbl: Label = node as Label
+		var is_value: bool = lbl.name.ends_with("Text")
+		lbl.label_settings = _debug_val_settings if is_value else _debug_key_settings
+		lbl.remove_theme_font_size_override(&"font_size")
+	elif node is HSeparator:
+		var sep: HSeparator = node as HSeparator
+		sep.modulate = Color(1.0, 1.0, 1.0, 0.16)
+	for child in node.get_children():
+		_restyle_labels_recursive(child)
 
 
 func _setup_gunplay_status_labels() -> void:
@@ -45,18 +111,16 @@ func _setup_gunplay_status_labels() -> void:
 	if weapon_vbox == null or weapon_name_label_text == null:
 		return
 
-	var shared_settings: LabelSettings = weapon_name_label_text.label_settings
-
 	var sep: HSeparator = HSeparator.new()
-	sep.modulate = Color(1.0, 1.0, 1.0, 0.35)
+	sep.modulate = Color(1.0, 1.0, 1.0, 0.16)
 	weapon_vbox.add_child(sep)
 
 	var aim_row: HBoxContainer = HBoxContainer.new()
 	var aim_key: Label = Label.new()
 	aim_key.text = "Aim Ray [B] : "
-	aim_key.label_settings = shared_settings
+	aim_key.label_settings = _debug_key_settings
 	aim_ray_mode_label_text = Label.new()
-	aim_ray_mode_label_text.label_settings = shared_settings
+	aim_ray_mode_label_text.label_settings = _debug_val_settings
 	aim_row.add_child(aim_key)
 	aim_row.add_child(aim_ray_mode_label_text)
 	weapon_vbox.add_child(aim_row)
@@ -64,9 +128,9 @@ func _setup_gunplay_status_labels() -> void:
 	var breath_row: HBoxContainer = HBoxContainer.new()
 	var breath_key: Label = Label.new()
 	breath_key.text = "Breath [LShift] : "
-	breath_key.label_settings = shared_settings
+	breath_key.label_settings = _debug_key_settings
 	breath_state_label_text = Label.new()
-	breath_state_label_text.label_settings = shared_settings
+	breath_state_label_text.label_settings = _debug_val_settings
 	breath_row.add_child(breath_key)
 	breath_row.add_child(breath_state_label_text)
 	weapon_vbox.add_child(breath_row)
@@ -74,9 +138,9 @@ func _setup_gunplay_status_labels() -> void:
 	var recoil_row: HBoxContainer = HBoxContainer.new()
 	var recoil_key: Label = Label.new()
 	recoil_key.text = "Recoil [V] : "
-	recoil_key.label_settings = shared_settings
+	recoil_key.label_settings = _debug_key_settings
 	recoil_mode_label_text = Label.new()
-	recoil_mode_label_text.label_settings = shared_settings
+	recoil_mode_label_text.label_settings = _debug_val_settings
 	recoil_row.add_child(recoil_key)
 	recoil_row.add_child(recoil_mode_label_text)
 	weapon_vbox.add_child(recoil_row)
@@ -85,7 +149,8 @@ func _setup_gunplay_status_labels() -> void:
 func _process(_delta: float) -> void:
 	display_current_fps()
 
-	display_play_char_properties()
+	if is_player_debug_visible():
+		display_play_char_properties()
 
 	display_weapon_properties()
 
@@ -98,11 +163,11 @@ func display_play_char_properties() -> void:
 	velocity_vector_label_text.set_text(
 		str(
 			"[ ",
-			"%.3f" % play_char.velocity.x,
-			",  ",
-			"%.3f" % play_char.velocity.y,
-			",  ",
-			"%.3f" % play_char.velocity.z,
+			"%.2f" % play_char.velocity.x,
+			", ",
+			"%.2f" % play_char.velocity.y,
+			", ",
+			"%.2f" % play_char.velocity.z,
 			" ]",
 		)
 	)
@@ -121,11 +186,11 @@ func display_play_char_properties() -> void:
 	camera_rotation_label_text.set_text(
 		str(
 			"[ ",
-			"%.3f" % total_rot.x,
-			",  ",
-			"%.3f" % total_rot.y,
-			",  ",
-			"%.3f" % total_rot.z,
+			"%.2f" % total_rot.x,
+			", ",
+			"%.2f" % total_rot.y,
+			", ",
+			"%.2f" % total_rot.z,
 			" ]",
 		)
 	)

@@ -14,21 +14,26 @@
 - `Scripts/Gunplay/deterministic_jitter.gd` (`DeterministicJitter`)：无状态 31 位整数混合哈希，`symmetric(shot_index, channel)` 返回 `[-1, 1)` 的确定性抖动；通道 0-2 = View Kick、3-5 = Gun Kick、6-7 = 散布，与帧率/时间/`randomize()` 无关。
 - `Resources/Gunplay/ar_fixed_recoil_pattern.tres`：可编辑的 30 发固定弹道表（由默认 profile 引用；未引用时回退到脚本内置表）。
 - `Resources/Gunplay/ar_cod_default_profile.tres`：主步枪默认 `GunplayProfile`（`WeaponManager.initialize()` 内 `.duplicate()`），显式设定 `recoil_mode = 0` 与 pattern 引用、完整 gun play 参数。
-- `Scripts/Gunplay/gunplay_presets.gd` (`GunplayPresets`)：内置 4 套对比预设与预设/自定义（黄色）弹孔配色；预设**不覆盖** `recoil_mode`，模式是全局开关。
+- `Scripts/Gunplay/gunplay_presets.gd` (`GunplayPresets`)：内置 3 套对比预设（均衡/强视觉/重枪，已移除激光预设，`view_recovery_ratio` 统一为 `1.0`）与预设/自定义（黄色）弹孔配色；预设**不覆盖** `recoil_mode`，模式是全局开关。
 - `Scripts/Gunplay/idle_sway_controller.gd` (`IdleSwayController`)：8 字利萨茹 + `FastNoiseLite` 待机呼吸晃动与 `LShift` 屏息；固定模式保留完整噪声（`pattern_idle_noise_scale`），但弹道射线链会剔除其位姿。
 - `Scripts/Gunplay/gun_bob_controller.gd` (`GunBobController`)：走/跑/ADS 节奏晃动、平移侧倾与弹簧鼠标滞后（Look Sway）。
 - `Scripts/Gunplay/gun_kick_controller.gd` (`GunKickController`)：位置/旋转双弹簧驱动枪身本地 Z 后撞与俯仰/偏航/滚转；固定模式用 pattern step + 确定性 jitter 保持与随机模式同等扭动幅度，视觉爬升带 `0.65` 下限；随机模式保留 RNG。
+- `Scripts/Gunplay/recoil_target_simulator.gd` (`RecoilTargetSimulator`)：无状态弹簧弹道打靶模拟器（备选快速模拟模式），按指定发数、距离（米）、姿态与判定模式复现落点序列，并计算近两次打靶差异（高度/宽度/逐发均偏）。
+- `Scripts/Gunplay/live_recoil_tester.gd` (`LiveRecoilTester`)：默认真实打靶控制器，自动对齐中轴发射位与专用测试靶板，走真实 `ShootManager` 实弹连射管线（真实后坐/红点跳动/枪声/3D 弹孔）并捕获逐发物理落点，停火回正后自动回传 UI 重叠对比。
 - `Tests/recoil_mode_selftest.gd`：headless `SceneTree` 自测（16 项：默认模式、.tres 与内置表一致、pattern 循环/形状、tracker 复现与重置、确定性 jitter、View/Gun Kick 确定性与逐发丰富度、shot_index 锁步、静态链、随机模式）。
 - `Tests/recoil_ballistics_integration.gd`：加载真实主场景，验证 `pattern_ballistics_decoupled` 开启时弹道射线不随 IdleSway 漂移、关闭后随视觉晃动变化。
+- `Tests/range_and_ui_integration.gd`：加载真实主场景，验证默认简洁标靶靶场、假人靶场切换与碰撞隔离、`ads_eye_distance = 0.105` 及 Debug UI 状态。
 - `Shaders/red_dot_parallax.gdshader`：3D 红点镜片光学视差（Collimated Parallax）+ `EMISSION` 发光准星 Shader。
 - `Scenes/Optics/red_dot_optic.tscn` + `Scripts/Optics/red_dot_optic.gd` (`RedDotOptic`)：基础网格拼装红点镜框与 `%SightAimPoint`。
 - `Scripts/Weapons/bullet_decal_pool.gd` (`BulletDecalPool`)：单 `MultiMeshInstance3D` 800 发环形分色弹孔池。
 - `Scenes/Range/bullseye_target_board.tscn` + `Scripts/Range/bullseye_target_board.gd` (`BullseyeTargetBoard`)：1024×1024 白底同心圆标靶。
-- `Scripts/UI/gunplay_tuning_hud.gd` (`GunplayTuningHUD`)：`Tab` 实时调参面板（CJK `SystemFont`）、模式按钮 / `pattern_*` 滑块 / 解耦开关与顶部常驻状态角标（显示 `弹道: 固定 n/30` 或 `随机`）。
+- `Scripts/Range/range_manager.gd` (`RangeManager`)：靶场模块管理器（`range_manager` 组），默认开启简洁标靶靶场（`BULLSEYE_CLEAN`），假人靶场（`ShootingRange`）与附加物默认隐藏并关闭碰撞/物理；同时支持按指定距离动态放置 `LiveTestTargetBoard` 供真实打靶使用并可一键恢复常规场地。
+- `Scripts/UI/recoil_compare_canvas.gd` (`RecoilCompareCanvas`)：极简 Debug 风格 2D 落点可视化画布，支持同比例尺米制网格、近两次打靶重叠/单次视图、弹道轨迹线与逐发差异连线。
+- `Scripts/UI/gunplay_tuning_hud.gd` (`GunplayTuningHUD`)：`Tab` 极简 Debug 风格调参面板（3 套预设条、`弹道后坐`/`瞄具晃动`/`Debug` 三分页；回正比例/回正速度/随机弹道/重置延时/射线判定均收纳在 `Debug` 页，含瞳距实时调节、场地切换、HUD 调试开关及左侧停靠的「后坐力对比打靶」面板）与顶部 2 行状态角标。
 
 ### 重点修改的模板文件（`addons/JehenoSimpleFPSWeaponSystem/`）
 - `PlayerCharacter/player_character_scene.tscn`：玩家、相机层级、武器挂载层级与 2D HUD/SubViewport 节点。
-- `Maps/Scenes/template_map_scene.tscn`：主测试靶场，含 `ComparisonTargets`（4 个 15m + 25m + 40m 标靶）与 `RangeFillLight`。
+- `Maps/Scenes/template_map_scene.tscn`：主测试靶场，含 `ComparisonTargets`（4 个 15m + 25m + 40m 标靶）、`RangeManager`（默认简洁标靶模式）与 `RangeFillLight`。
 - `PlayerCharacter/Camera/camera_script.gd` (`CameraHolder`)：Yaw 转向、ADS 光学 FOV 与灵敏度缩放、UI 鼠标解锁、禁用旧相机晃动。
 - `Weapons/Scripts/Camera/camera_recoil_holder_script.gd` (`CameraRecoilHolder`)：弹簧驱动 `ViewKickPivot`、自动回正与压枪抵消；`apply_view_kick(profile, ads_alpha, pattern_step, fixed_pattern, shot_index)` 双模式。
 - `Weapons/Scripts/Camera/viewport_camera_script.gd` (`ViewportCamera`)：`_process` 帧末同步主相机位姿与 `fov`。
@@ -61,7 +66,7 @@ PlayerCharacter (CharacterBody3D)
 - **弹孔池上限**：必须保留 `BulletDecalPool`（单 `MultiMeshInstance3D` 支持 800 发），不可改回 Godot `Decal`（Forward+ 默认 512 上限）。
 - **默认固定弹道（Recoil Mode）**：`GunplayProfile.recoil_mode` 默认 `FIXED_PATTERN`，`V` 或调参台按钮可切到 `RANDOM`（旧版逐发 RNG）。固定模式**保留与随机模式同等丰富的 gun play**：pitch/roll/偏航/枪身扭动/散布/待机噪声一个不少，只是所有抖动改由 `DeterministicJitter` 按 `shot_index` 确定性生成；停火超过 `pattern_reset_delay` 后弹道序号归零，预设切换**不会**改变模式。
 - **弹道 / 视觉解耦**：`pattern_ballistics_decoupled = true`（默认）时，`TRUE_OPTIC_MUZZLE` 射线由 `compose_static_chain()` 构造静态武器链，把 `IdleSwayNode` / `GunBobNode`（含 LookSway）位姿替换为 identity，`GunKickNode` 保留（由 shot index 决定）。因此静止瞄准即可逐发弹孔重合，无需屏息；关掉该开关后回到「枪身晃动真实影响弹着点」，此时才需要 ADS 屏息或 `B` 切 `SCREEN_CENTER`。
-- **字体与键位约定**：模板 `Ticketing.ttf` 仅含 ASCII，中文 UI 必须使用 `SystemFont`；`C` 绑定清弹孔（蹲伏为 `Ctrl`），`LShift` 在 ADS 时屏息且禁止进入 `RunState`，`Tab` 开关调参台，`B` 切换判定射线，`V` 切换固定弹道 / 随机后坐力，`1-4` 切预设。
+- **字体与键位约定**：模板 `Ticketing.ttf` 仅含 ASCII，中文 UI 必须使用 `SystemFont`；`C` 绑定清弹孔（蹲伏为 `Ctrl`），`LShift` 在 ADS 时屏息且禁止进入 `RunState`，`Tab` 开关调参台，`B` 切换判定射线，`V` 切换固定弹道 / 随机后坐力，`1-3` 切预设。
 
 ## 6. 按需文档索引
 - 涉及模块改造、帧管线时序、弹簧阻尼数学、View/Gun Kick 解耦、固定弹道 / 随机模式数据流、确定性 jitter 与弹道解耦、红点视差 Shader 原理 → 先读 `docs/ARCHITECTURE.md`。
