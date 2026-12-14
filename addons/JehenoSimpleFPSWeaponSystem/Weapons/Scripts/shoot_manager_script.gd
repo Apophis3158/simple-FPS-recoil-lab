@@ -101,27 +101,49 @@ func shoot() -> void:
 		current_weapon.resources.is_shooting = false
 
 
+## Computes the ballistic aim ray according to COD / sym.gg ADS vs Hipfire rules:
+## - SCREEN_CENTER: traditional FPS control mode straight out of camera center.
+## - TRUE_OPTIC_MUZZLE:
+##     * Hipfire (ads_alpha <= 0.01): Viewkick camera forward only (ignores Gun Kick).
+##     * ADS (ads_alpha >= 0.99): True optic POA including Viewkick + Gun Kick Pitch/Yaw
+##       + Firing Aim Stability + Aiming Idle Sway + Gunbob, with pure Visual Recoil
+##       (gun Z/X/Y/Roll & camera Roll) strictly excluded.
+##     * Transition (0.01 < ads_alpha < 0.99): smooth spherical blend by ads_alpha.
 func get_aim_ray() -> Dictionary:
 	var camera: Camera3D = %Camera
 	if aim_ray_mode == AimRayMode.TRUE_OPTIC_MUZZLE and current_weapon != null:
-		var origin: Vector3 = camera.global_position
-		var dir: Vector3 = -camera.global_basis.z.normalized()
+		var cam_xform: Transform3D = (
+			weapon_manager.camera_recoil_holder.get_ballistics_camera_transform(camera)
+			if weapon_manager != null and weapon_manager.camera_recoil_holder != null
+			else camera.global_transform
+		)
+		var origin: Vector3 = cam_xform.origin
+		var hip_dir: Vector3 = (-cam_xform.basis.z).normalized()
+		var ads_alpha: float = clampf(weapon_manager.ads_alpha, 0.0, 1.0) if weapon_manager != null else 0.0
+
+		if ads_alpha <= 0.01:
+			return { "origin": origin, "direction": hip_dir }
+
+		var ads_dir: Vector3 = hip_dir
 		if current_weapon.sight_aim_point != null:
-			var optic_pos: Vector3 = current_weapon.sight_aim_point.global_position
-			var optic_forward: Vector3 = -current_weapon.sight_aim_point.global_basis.z.normalized()
-			var profile: GunplayProfile = weapon_manager.get_active_gunplay_profile()
-			if profile != null and profile.is_fixed_pattern() and profile.pattern_ballistics_decoupled:
-				# FIXED_PATTERN: the weapon still sways on screen at full richness, but the
-				# bullet ray is built from the static chain (IdleSway / GunBob / LookSway
-				# poses removed) so visual motion cannot perturb the fixed trajectory.
-				var optic_xform: Transform3D = _get_ballistics_optic_transform()
-				optic_pos = optic_xform.origin
-				optic_forward = -optic_xform.basis.z.normalized()
+			var optic_xform: Transform3D = _get_ballistics_optic_transform(cam_xform)
+			var optic_pos: Vector3 = optic_xform.origin
+			var optic_forward: Vector3 = (-optic_xform.basis.z).normalized()
 			var virtual_point: Vector3 = optic_pos + optic_forward * 100.0
-			dir = (virtual_point - origin).normalized()
-		elif weapon_manager.gun_kick_node != null:
-			dir = -weapon_manager.gun_kick_node.global_basis.z.normalized()
-		return { "origin": origin, "direction": dir }
+			ads_dir = (virtual_point - origin).normalized()
+		elif weapon_manager != null and weapon_manager.gun_kick_node != null:
+			var aim_xform: Transform3D = cam_xform * weapon_manager.gun_kick_node.get_aim_only_transform()
+			ads_dir = (-aim_xform.basis.z).normalized()
+
+		if ads_alpha >= 0.99:
+			return { "origin": origin, "direction": ads_dir }
+
+		var blended_dir: Vector3 = (
+			hip_dir.lerp(ads_dir, ads_alpha).normalized()
+			if hip_dir.dot(ads_dir) > 0.99999
+			else hip_dir.slerp(ads_dir, ads_alpha).normalized()
+		)
+		return { "origin": origin, "direction": blended_dir }
 
 	var viewport_center: Vector2 = camera.get_viewport().get_visible_rect().size * 0.5
 	return {
@@ -130,25 +152,28 @@ func get_aim_ray() -> Dictionary:
 	}
 
 
-## World transform of the sight with the time/input-driven visual nodes neutralized.
-## Walks the local chain from SightAimPoint up to WeaponManager, substituting identity
-## for IdleSwayNode / GunBobNode (which also carry LookSway). GunKickNode stays in the
-## chain because its motion is keyed by shot index and therefore deterministic.
-func _get_ballistics_optic_transform() -> Transform3D:
+## World transform of SightAimPoint preserving WeaponBase, IdleSwayNode, and GunBobNode,
+## while substituting ONLY GunKickNode's pure ballistic aim transform (Pitch/Yaw, zero visual
+## Z/X/Y/Roll) and anchoring to the roll-free ballistic camera transform.
+func _get_ballistics_optic_transform(cam_xform: Transform3D) -> Transform3D:
 	if current_weapon == null or current_weapon.sight_aim_point == null:
-		return Transform3D.IDENTITY
+		return cam_xform
 	if weapon_manager == null or !weapon_manager.is_ancestor_of(current_weapon.sight_aim_point):
 		return current_weapon.sight_aim_point.global_transform
-	var neutral: Array[Node3D] = []
-	if weapon_manager.idle_sway_node != null:
-		neutral.append(weapon_manager.idle_sway_node)
-	if weapon_manager.gun_bob_node != null:
-		neutral.append(weapon_manager.gun_bob_node)
-	var chain: Transform3D = compose_static_chain(current_weapon.sight_aim_point, weapon_manager, neutral)
-	return weapon_manager.global_transform * chain
+
+	var gun_kick_node: GunKickController = weapon_manager.gun_kick_node
+	var chain: Transform3D = Transform3D.IDENTITY
+	var node: Node3D = current_weapon.sight_aim_point
+	while node != null and node != weapon_manager:
+		var local: Transform3D = node.transform
+		if gun_kick_node != null and node == gun_kick_node:
+			local = gun_kick_node.get_aim_only_transform()
+		chain = local * chain
+		node = node.get_parent() as Node3D
+	return cam_xform * chain
 
 
-## Pure transform-chain helper (also covered by Tests/recoil_mode_selftest.gd).
+## Pure transform-chain helper (used by ADS alignment tests and utilities).
 ## Multiplies local transforms from from_node up to (excluding) stop_node, replacing
 ## the transforms of neutral_nodes with identity.
 static func compose_static_chain(from_node: Node3D, stop_node: Node3D, neutral_nodes: Array[Node3D]) -> Transform3D:
@@ -180,29 +205,47 @@ func get_camera_fov() -> Vector3:
 
 func _apply_spread_to_direction(base_dir: Vector3) -> Vector3:
 	var profile: GunplayProfile = weapon_manager.get_active_gunplay_profile()
-	var spread_scale: float = lerpf(1.0, current_weapon.resources.ads_spread_multiplier, weapon_manager.ads_alpha)
-	var max_rad: float = maxf(absf(current_weapon.resources.min_spread), absf(current_weapon.resources.max_spread)) * 0.35 * spread_scale
-	if max_rad <= 0.00001:
+	var ads_alpha: float = clampf(weapon_manager.ads_alpha, 0.0, 1.0)
+	var deterministic: bool = profile != null and profile.is_deterministic_seed()
+	var seed_val: int = profile.lab_seed if profile != null else DeterministicJitter.DEFAULT_SEED
+	var shot_index: int = weapon_manager.get_current_shot_index()
+
+	# 1. Base weapon spread cone (hipfire vs ADS).
+	var spread_scale: float = lerpf(1.0, current_weapon.resources.ads_spread_multiplier, ads_alpha)
+	var weapon_rad: float = maxf(absf(current_weapon.resources.min_spread), absf(current_weapon.resources.max_spread)) * 0.35 * spread_scale
+	if deterministic:
+		weapon_rad *= maxf(profile.pattern_spread_scale, 0.0)
+
+	# 2. Firing Aim Stability per-shot deviation (100% stability -> 0.0 rad).
+	var fas_dev_deg: float = profile.get_firing_aim_deviation_deg() if profile != null else 0.0
+	var fas_stance_mult: float = lerpf(0.35, 1.0, ads_alpha)
+	var fas_rad: float = deg_to_rad(fas_dev_deg) * fas_stance_mult
+
+	if weapon_rad <= 0.00001 and fas_rad <= 0.00001:
 		return base_dir
-	var fixed: bool = profile != null and profile.is_fixed_pattern()
-	if fixed and profile.pattern_spread_scale <= 0.0:
-		return base_dir
+
 	var up_ref: Vector3 = Vector3.UP if absf(base_dir.dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
 	var right: Vector3 = base_dir.cross(up_ref).normalized()
 	var up: Vector3 = right.cross(base_dir).normalized()
+
 	var sx: float = 0.0
 	var sy: float = 0.0
-	if fixed:
-		# Same cone radius as RANDOM, but keyed by shot index: full scatter feel,
-		# perfectly reproducible impact sequence.
-		var shot_index: int = weapon_manager.get_current_shot_index()
-		var radius: float = max_rad * profile.pattern_spread_scale
-		sx = DeterministicJitter.symmetric(shot_index, 6) * radius
-		sy = DeterministicJitter.symmetric(shot_index, 7) * radius
-	else:
-		# RANDOM: legacy RNG spread cone, unchanged.
-		sx = rng.randf_range(-max_rad, max_rad)
-		sy = rng.randf_range(-max_rad, max_rad)
+	if weapon_rad > 0.00001:
+		if deterministic:
+			sx += DeterministicJitter.symmetric(shot_index, 8, seed_val) * weapon_rad
+			sy += DeterministicJitter.symmetric(shot_index, 9, seed_val) * weapon_rad
+		else:
+			sx += rng.randf_range(-weapon_rad, weapon_rad)
+			sy += rng.randf_range(-weapon_rad, weapon_rad)
+
+	if fas_rad > 0.00001:
+		if deterministic:
+			sx += DeterministicJitter.symmetric(shot_index, 7, seed_val) * fas_rad
+			sy += DeterministicJitter.symmetric(shot_index, 6, seed_val) * fas_rad
+		else:
+			sx += rng.randf_range(-fas_rad, fas_rad)
+			sy += rng.randf_range(-fas_rad, fas_rad)
+
 	return (base_dir + right * sx + up * sy).normalized()
 
 

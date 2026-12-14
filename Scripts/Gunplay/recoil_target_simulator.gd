@@ -88,7 +88,7 @@ static func simulate(
 			var yaw_deg: float = 0.0
 			var roll_deg: float = 0.0
 			if fixed:
-				var j: float = p.pattern_visual_jitter
+				var j: float = 1.0
 				var pitch_jitter: float = DeterministicJitter.symmetric(shot_index, 0) * j
 				var yaw_jitter: float = DeterministicJitter.symmetric(shot_index, 1) * j
 				var roll_jitter: float = DeterministicJitter.symmetric(shot_index, 2) * j
@@ -128,7 +128,7 @@ static func simulate(
 			var kick_pos: Vector3 = Vector3.ZERO
 			var kick_rot: Vector3 = Vector3.ZERO
 			if fixed:
-				var gj: float = p.pattern_visual_jitter
+				var gj: float = 1.0
 				var jitter_x: float = DeterministicJitter.symmetric(shot_index, 3) * gj
 				var jitter_yaw: float = DeterministicJitter.symmetric(shot_index, 4) * gj
 				var jitter_roll: float = DeterministicJitter.symmetric(shot_index, 5) * gj

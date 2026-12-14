@@ -1,13 +1,26 @@
 class_name DeterministicJitter
 extends RefCounted
 
-## Stateless, shot-index driven pseudo-random source for FIXED_PATTERN mode.
-## The same (shot_index, channel, seed) always returns the same value, so every
-## visual gunplay channel (roll twist, yaw flick, X kick, spread cone, ...) can run
-## at full RANDOM-mode amplitude while the burst stays perfectly reproducible.
+## Stateless, shot-index driven pseudo-random source for DETERMINISTIC_SEED mode.
+## The same (shot_index, channel, seed_value) always returns the same value so every
+## ballistic and visual gunplay channel remains 100% reproducible across bursts.
 ## No RandomNumberGenerator, no time/frame dependency, no mutable state.
+##
+## Channel allocation:
+##   0 : Viewkick pitch jitter
+##   1 : Viewkick yaw jitter
+##   2 : Viewkick visual roll jitter
+##   3 : GunKick visual X kick jitter
+##   4 : GunKick ballistic yaw jitter
+##   5 : GunKick visual roll jitter
+##   6 : Firing Aim Stability pitch deviation
+##   7 : Firing Aim Stability yaw deviation
+##   8 : Weapon spread X
+##   9 : Weapon spread Y
+##  10 : IdleSway deterministic initial phase offset
+##  11 : IdleSway deterministic FastNoiseLite seed
 
-const DEFAULT_SEED: int = 20261130
+const DEFAULT_SEED: int = 1337
 const MASK_31: int = 0x7FFFFFFF
 const SCALE_31: float = 2147483648.0
 

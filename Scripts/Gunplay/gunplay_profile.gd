@@ -1,40 +1,54 @@
 class_name GunplayProfile
 extends Resource
 
-## Modular COD-style gunplay preset storing decoupled parameters for Fire Rate,
-## View Kick, Gun Kick, Idle Sway, and Gun Bob & Look Sway.
+## Modular COD / sym.gg-aligned gunplay preset storing orthogonal parameters for:
+##   1. Vertical & Horizontal Viewkick (CameraRecoilHolder) + IRM / SRM burst multipliers
+##   2. Ballistic Recoil Gun Kick (Pitch/Yaw off-center accumulation + centering)
+##   3. Firing Aim Stability (per-shot ADS aim deviation & reticle micro-jitter)
+##   4. Aiming Idle Sway & Idle Jitter (always active while firing)
+##   5. Pure Visual Recoil (0 ballistic impact: Z kickback & roll)
+##   6. Gun Bob & Look Sway
 
-## FIXED_PATTERN (default): a deterministic spray pattern drives the ballistic
-## trajectory, while every visual gunplay channel (roll twist, yaw flick, X kick,
-## spread, idle noise) keeps its full RANDOM-mode amplitude using DeterministicJitter
-## keyed by shot index. The burst therefore looks identical in richness but is
-## perfectly reproducible. RANDOM: the legacy per-shot RNG jitter and spread cone.
+## Unified lab randomness source:
+## - DETERMINISTIC_SEED: every ballistic and visual jitter channel (plus IdleSway phase
+##   on reset) is derived from lab_seed + shot_index for exact A/B reproducibility.
+## - LIVE_RNG: real RandomNumberGenerator variance for realistic burst dispersion envelopes.
+enum LabRngMode {
+	DETERMINISTIC_SEED,
+	LIVE_RNG,
+}
+
+## Legacy compatibility alias for Phase 2/3 callers; maps 1:1 to LabRngMode.
 enum RecoilMode {
 	FIXED_PATTERN,
 	RANDOM,
 }
 
-@export_group("Recoil Mode (固定弹道 / 随机后坐力)")
-@export var recoil_mode: RecoilMode = RecoilMode.FIXED_PATTERN
+@export_group("Lab RNG & Recoil Pattern")
+@export var lab_rng_mode: LabRngMode = LabRngMode.DETERMINISTIC_SEED
+@export var lab_seed: int = DeterministicJitter.DEFAULT_SEED
 @export var fixed_recoil_pattern: RecoilPattern = null
 @export_range(0.0, 3.0, 0.05) var pattern_pitch_scale: float = 1.0
 @export_range(0.0, 3.0, 0.05) var pattern_yaw_scale: float = 1.0
 @export_range(0.05, 2.0, 0.05) var pattern_reset_delay: float = 0.35
-## 1.0 == same per-shot jitter amplitude as RANDOM; 0.0 == perfectly smooth pattern.
-@export_range(0.0, 2.0, 0.05) var pattern_visual_jitter: float = 1.0
-## 1.0 == same spread cone radius as RANDOM (deterministic); 0.0 == no spread.
+## 1.0 == full weapon spread cone radius in DETERMINISTIC_SEED mode; 0.0 == no base spread.
 @export_range(0.0, 2.0, 0.05) var pattern_spread_scale: float = 0.70
-## 1.0 == full FastNoiseLite idle breathing, same as RANDOM.
-@export_range(0.0, 1.0, 0.05) var pattern_idle_noise_scale: float = 1.0
-## TRUE_OPTIC_MUZZLE rays ignore IdleSway / GunBob / LookSway pose so the ballistics
-## stay fixed; turn off to let visual sway physically steer the bullet again.
-@export var pattern_ballistics_decoupled: bool = true
+
+@export_group("Burst Phase Multipliers (IRM / SRM)")
+## Initial Recoil Multiplier: applies to shot_index < irm_shots (takes precedence over SRM).
+@export_range(0, 15, 1) var irm_shots: int = 4
+@export_range(0.0, 3.0, 0.05) var irm_view_mult: float = 1.0
+@export_range(0.0, 3.0, 0.05) var irm_gun_mult: float = 1.0
+## Sustained Recoil Multiplier: applies to shot_index >= srm_start_shot.
+@export_range(1, 30, 1) var srm_start_shot: int = 8
+@export_range(0.0, 3.0, 0.05) var srm_view_mult: float = 1.0
+@export_range(0.0, 3.0, 0.05) var srm_gun_mult: float = 1.0
 
 @export_group("Fire Rate & ADS")
 @export_range(200.0, 1400.0, 10.0) var fire_rate_rpm: float = 720.0
 @export_range(3.0, 25.0, 0.5) var ads_speed: float = 12.5
 
-@export_group("View Kick")
+@export_group("View Kick (Vertical & Horizontal Recoil)")
 @export var view_kick_enabled: bool = true
 @export_range(0.0, 10.0, 0.05) var view_pitch_deg: float = 1.55
 @export_range(0.0, 5.0, 0.05) var view_pitch_random_deg: float = 0.25
@@ -52,22 +66,34 @@ enum RecoilMode {
 @export_range(0.0, 1.0, 0.05) var view_recovery_ratio: float = 1.0
 @export_range(1.0, 45.0, 0.5) var view_max_pitch_deg: float = 18.0
 
-@export_group("Gun Kick")
+@export_group("Recoil Gun Kick (Ballistic Off-Center Aim)")
 @export var gun_kick_enabled: bool = true
-@export_range(10.0, 1200.0, 5.0) var gun_pos_stiffness: float = 280.0
-@export_range(1.0, 80.0, 0.5) var gun_pos_damping: float = 21.0
+@export_range(0.0, 15.0, 0.05) var gun_kick_pitch_deg: float = 1.15
+@export_range(0.0, 10.0, 0.05) var gun_kick_yaw_deg: float = 0.80
+@export_range(0.0, 1.0, 0.01) var gun_centering_delay: float = 0.04
+@export_range(1.0, 40.0, 0.5) var gun_centering_speed: float = 11.0
+@export_range(1.0, 25.0, 0.5) var gun_max_pitch_deg: float = 7.5
+@export_range(0.5, 20.0, 0.5) var gun_max_yaw_deg: float = 5.5
 @export_range(10.0, 1200.0, 5.0) var gun_rot_stiffness: float = 240.0
 @export_range(1.0, 80.0, 0.5) var gun_rot_damping: float = 18.0
+@export_range(0.0, 3.0, 0.05) var gun_hip_multiplier: float = 1.0
+@export_range(0.0, 3.0, 0.05) var gun_ads_multiplier: float = 0.85
+
+@export_group("Firing Aim Stability")
+## 1.0 (100%) = zero stability deviation; 0.0 = full firing_aim_max_dev_deg per-shot deviation.
+@export_range(0.0, 1.0, 0.01) var firing_aim_stability: float = 0.82
+@export_range(0.0, 3.0, 0.05) var firing_aim_max_dev_deg: float = 0.85
+
+@export_group("Visual Recoil (Zero Ballistic Impact)")
+## Scales all pure-visual recoil channels (Z/X/Y kickback, gun roll, camera roll).
+@export_range(0.0, 2.5, 0.05) var visual_recoil_scale: float = 1.0
+@export_range(10.0, 1200.0, 5.0) var gun_pos_stiffness: float = 280.0
+@export_range(1.0, 80.0, 0.5) var gun_pos_damping: float = 21.0
 @export_range(0.0, 0.15, 0.002) var gun_kickback_z: float = 0.032
 @export_range(-0.05, 0.05, 0.001) var gun_kick_y: float = 0.004
 @export_range(0.0, 0.05, 0.001) var gun_kick_x_random: float = 0.003
-@export_range(0.0, 15.0, 0.1) var gun_pitch_deg: float = 2.4
-@export_range(0.0, 10.0, 0.1) var gun_yaw_random_deg: float = 0.9
 @export_range(0.0, 15.0, 0.1) var gun_roll_random_deg: float = 2.2
-@export_range(0.0, 3.0, 0.05) var gun_hip_multiplier: float = 1.0
-@export_range(0.0, 3.0, 0.05) var gun_ads_multiplier: float = 0.85
 @export_range(0.01, 0.15, 0.005) var gun_max_kickback_z: float = 0.085
-@export_range(1.0, 25.0, 0.5) var gun_max_pitch_deg: float = 7.5
 
 @export_group("Idle Sway")
 @export var idle_sway_enabled: bool = true
@@ -77,6 +103,9 @@ enum RecoilMode {
 @export var idle_rot_amplitude_deg: Vector3 = Vector3(0.45, 0.60, 0.35)
 @export_range(0.0, 2.0, 0.05) var idle_noise_weight: float = 0.35
 @export_range(0.05, 3.0, 0.05) var idle_noise_frequency: float = 0.45
+## Smaller layered high-frequency idle jitter (sym.gg Idle Jitter).
+@export_range(0.0, 1.0, 0.01) var idle_jitter_amplitude_deg: float = 0.08
+@export_range(0.5, 20.0, 0.5) var idle_jitter_frequency: float = 5.5
 @export_range(0.0, 1.0, 0.02) var idle_ads_multiplier: float = 0.22
 @export_range(0.0, 0.5, 0.01) var hold_breath_multiplier: float = 0.02
 @export_range(1.0, 30.0, 0.5) var hold_breath_lerp_speed: float = 9.0
@@ -106,9 +135,61 @@ enum RecoilMode {
 @export_range(10.0, 800.0, 5.0) var look_sway_stiffness: float = 160.0
 @export_range(1.0, 80.0, 0.5) var look_sway_damping: float = 22.0
 
+## Non-exported compatibility bridges for Phase 2/3 modules still referencing legacy names.
+var recoil_mode: RecoilMode:
+	get:
+		return RecoilMode.FIXED_PATTERN if lab_rng_mode == LabRngMode.DETERMINISTIC_SEED else RecoilMode.RANDOM
+	set(value):
+		lab_rng_mode = LabRngMode.DETERMINISTIC_SEED if value == RecoilMode.FIXED_PATTERN else LabRngMode.LIVE_RNG
+
+var gun_pitch_deg: float:
+	get:
+		return gun_kick_pitch_deg
+	set(value):
+		gun_kick_pitch_deg = value
+
+var gun_yaw_random_deg: float:
+	get:
+		return gun_kick_yaw_deg
+	set(value):
+		gun_kick_yaw_deg = value
+
+
+func is_deterministic_seed() -> bool:
+	return lab_rng_mode == LabRngMode.DETERMINISTIC_SEED
+
 
 func is_fixed_pattern() -> bool:
-	return recoil_mode == RecoilMode.FIXED_PATTERN
+	return is_deterministic_seed()
+
+
+## Returns the equivalent half-angle firing stability deviation in degrees.
+## 100% stability (1.0) -> 0.0 deg; 0% stability (0.0) -> firing_aim_max_dev_deg.
+func get_firing_aim_deviation_deg() -> float:
+	var instability: float = 1.0 - clampf(firing_aim_stability, 0.0, 1.0)
+	return maxf(firing_aim_max_dev_deg, 0.0) * instability
+
+
+## sym.gg IRM / SRM multiplier for Viewkick (IRM takes priority over SRM).
+func get_burst_view_multiplier(shot_index: int) -> float:
+	if shot_index < 0:
+		return 1.0
+	if irm_shots > 0 and shot_index < irm_shots:
+		return irm_view_mult
+	if shot_index >= srm_start_shot:
+		return srm_view_mult
+	return 1.0
+
+
+## sym.gg IRM / SRM multiplier for Recoil Gun Kick (IRM takes priority over SRM).
+func get_burst_gun_multiplier(shot_index: int) -> float:
+	if shot_index < 0:
+		return 1.0
+	if irm_shots > 0 and shot_index < irm_shots:
+		return irm_gun_mult
+	if shot_index >= srm_start_shot:
+		return srm_gun_mult
+	return 1.0
 
 
 func to_dict() -> Dictionary:

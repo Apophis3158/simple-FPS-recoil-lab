@@ -32,7 +32,6 @@ var _pattern_group_box: VBoxContainer = null
 
 var _recoil_fixed_btn: Button = null
 var _recoil_random_btn: Button = null
-var _pattern_decouple_chk: CheckBox = null
 
 var _ads_toggle_chk: CheckBox = null
 
@@ -470,19 +469,9 @@ func _build_tab_recoil(tabs: TabContainer) -> void:
 	_pattern_group_box.add_theme_constant_override("separation", 4)
 	box.add_child(_pattern_group_box)
 
-	_pattern_decouple_chk = _add_check_row(_pattern_group_box, "弹道与呼吸/移动晃动解耦", func(on: bool) -> void:
-		if _is_syncing_ui or _weapon_manager == null:
-			return
-		var p: GunplayProfile = _weapon_manager.get_active_gunplay_profile()
-		if p != null:
-			p.pattern_ballistics_decoupled = on
-	)
-
 	_add_slider(_pattern_group_box, "垂直倍率", "pattern_pitch_scale", 0.0, 3.0, 0.05, "%.2f")
 	_add_slider(_pattern_group_box, "水平倍率", "pattern_yaw_scale", 0.0, 3.0, 0.05, "%.2f")
-	_add_slider(_pattern_group_box, "视觉抖动倍率", "pattern_visual_jitter", 0.0, 2.0, 0.05, "%.2f")
 	_add_slider(_pattern_group_box, "散布锥倍率", "pattern_spread_scale", 0.0, 2.0, 0.05, "%.2f")
-	_add_slider(_pattern_group_box, "待机噪声倍率", "pattern_idle_noise_scale", 0.0, 1.0, 0.05, "%.2f")
 
 	_add_section_header(box, "镜头后坐 · VIEW KICK")
 	_add_slider(box, "射速 (RPM)", "fire_rate_rpm", 300.0, 1200.0, 10.0, "%.0f")
@@ -818,8 +807,6 @@ func _sync_ui_from_state() -> void:
 	_apply_toggle_button_state(_recoil_random_btn, !is_fixed)
 	if _pattern_group_box != null:
 		_pattern_group_box.modulate.a = 1.0 if is_fixed else 0.42
-	if _pattern_decouple_chk != null and profile != null:
-		_pattern_decouple_chk.button_pressed = profile.pattern_ballistics_decoupled
 
 	# Aim ray buttons
 	if _shoot_manager != null:

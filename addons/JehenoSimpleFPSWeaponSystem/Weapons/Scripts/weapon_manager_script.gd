@@ -122,44 +122,74 @@ func get_active_gunplay_profile() -> GunplayProfile:
 	
 func apply_shot_recoil() -> void:
 	var profile: GunplayProfile = get_active_gunplay_profile()
-	var fixed: bool = profile != null and profile.is_fixed_pattern()
-	# The ray spread and both visual kicks read the SAME shot index, so every
-	# deterministic jitter channel stays in lockstep for one fired shot.
-	var shot_index: int = recoil_tracker.shot_index if fixed else -1
-	var step: Vector2 = recoil_tracker.advance() if fixed else Vector2.ZERO
+	var deterministic: bool = profile != null and profile.is_deterministic_seed()
+	# Advance shot_index in BOTH LabRngMode modes so IRM/SRM burst multipliers work
+	# identically in DETERMINISTIC_SEED and LIVE_RNG while jitter channels stay locked.
+	var shot_index: int = recoil_tracker.shot_index
+	var step: Vector2 = recoil_tracker.advance()
 	if camera_recoil_holder != null:
-		camera_recoil_holder.apply_view_kick(profile, ads_alpha, step, fixed, shot_index)
+		camera_recoil_holder.apply_view_kick(profile, ads_alpha, step, deterministic, shot_index)
 	if gun_kick_node != null:
-		gun_kick_node.apply_kick(profile, ads_alpha, step, fixed, shot_index)
+		gun_kick_node.apply_kick(profile, ads_alpha, step, deterministic, shot_index)
+
+
+## Resets recoil tracker, camera/gun kick springs, and IdleSway deterministic phase
+## so consecutive deterministic lab bursts reproduce identical trajectories from shot 0.
+func reset_burst_state() -> void:
+	var profile: GunplayProfile = get_active_gunplay_profile()
+	recoil_tracker.reset()
+	if camera_recoil_holder != null:
+		camera_recoil_holder.reset_recoil()
+	if gun_kick_node != null:
+		gun_kick_node.reset()
+	if idle_sway_node != null:
+		if profile != null:
+			idle_sway_node.reset_phase(profile.lab_seed, profile.is_deterministic_seed())
+		else:
+			idle_sway_node.reset()
+
+
+func is_deterministic_seed() -> bool:
+	var profile: GunplayProfile = get_active_gunplay_profile()
+	return profile != null and profile.is_deterministic_seed()
 
 
 func is_fixed_pattern() -> bool:
-	var profile: GunplayProfile = get_active_gunplay_profile()
-	return profile != null and profile.is_fixed_pattern()
+	return is_deterministic_seed()
 
 
 func get_recoil_mode_label() -> String:
-	return "固定弹道 (Pattern)" if is_fixed_pattern() else "随机后坐力 (Random)"
+	return "确定性种子 (Seed)" if is_deterministic_seed() else "真随机 (Live RNG)"
 
 
 func toggle_recoil_mode() -> void:
 	var profile: GunplayProfile = get_active_gunplay_profile()
 	if profile == null:
 		return
-	var next_mode: GunplayProfile.RecoilMode = (
-		GunplayProfile.RecoilMode.RANDOM if profile.is_fixed_pattern()
-		else GunplayProfile.RecoilMode.FIXED_PATTERN
+	var next_mode: GunplayProfile.LabRngMode = (
+		GunplayProfile.LabRngMode.LIVE_RNG if profile.is_deterministic_seed()
+		else GunplayProfile.LabRngMode.DETERMINISTIC_SEED
 	)
-	set_recoil_mode(next_mode)
+	set_lab_rng_mode(next_mode)
+
+
+func set_lab_rng_mode(mode: GunplayProfile.LabRngMode) -> void:
+	var profile: GunplayProfile = get_active_gunplay_profile()
+	if profile == null or profile.lab_rng_mode == mode:
+		return
+	profile.lab_rng_mode = mode
+	recoil_tracker.reset()
+	if idle_sway_node != null:
+		idle_sway_node.reset_phase(profile.lab_seed, profile.is_deterministic_seed())
+	recoil_mode_changed.emit(int(mode))
 
 
 func set_recoil_mode(mode: GunplayProfile.RecoilMode) -> void:
-	var profile: GunplayProfile = get_active_gunplay_profile()
-	if profile == null or profile.recoil_mode == mode:
-		return
-	profile.recoil_mode = mode
-	recoil_tracker.reset()
-	recoil_mode_changed.emit(int(mode))
+	var mapped: GunplayProfile.LabRngMode = (
+		GunplayProfile.LabRngMode.DETERMINISTIC_SEED if mode == GunplayProfile.RecoilMode.FIXED_PATTERN
+		else GunplayProfile.LabRngMode.LIVE_RNG
+	)
+	set_lab_rng_mode(mapped)
 
 
 func get_pattern_progress() -> String:
@@ -180,11 +210,7 @@ func exit_weapon(next_weapon : int) -> void:
 	_ads_toggled = false
 	is_aiming = false
 	is_holding_breath = false
-	if gun_kick_node != null:
-		gun_kick_node.reset()
-	if camera_recoil_holder != null:
-		camera_recoil_holder.reset_recoil()
-	recoil_tracker.reset()
+	reset_burst_state()
 	if current_weapon.resources.is_shooting: current_weapon.resources.is_shooting = false
 	if current_weapon.resources.is_reloading: current_weapon.resources.is_reloading = false
 		

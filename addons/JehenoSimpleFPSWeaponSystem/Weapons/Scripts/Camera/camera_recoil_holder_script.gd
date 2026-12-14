@@ -3,7 +3,10 @@ extends Node3D
 class_name CameraRecoilHolder
 
 ## ViewKickPivot: second-order spring-damper camera recoil with per-shot pitch/yaw/roll,
-## configurable auto-centering recovery ratio, and seamless manual counter-aim cancellation.
+## IRM / SRM burst multipliers, configurable auto-centering recovery ratio, and seamless
+## manual counter-aim cancellation.
+## Exposes `get_ballistics_camera_transform()` with visual camera roll stripped so
+## Visual Recoil never leaks into ADS ballistic ray computation.
 
 @onready var camera_holder: CameraHolder = %CameraHolder
 @onready var mouse_pitch_pivot: Node3D = %MousePitchPivot
@@ -25,6 +28,7 @@ func _process(delta: float) -> void:
 	if profile != null:
 		recoil_spring.configure(profile.view_stiffness, profile.view_damping)
 
+	var prev_time: float = _time_since_shot
 	_time_since_shot += delta
 
 	# Roll always recovers smoothly to zero.
@@ -34,8 +38,9 @@ func _process(delta: float) -> void:
 		recoil_target.z = 0.0
 
 	# Pitch & yaw auto-center after the recovery delay when recovery is enabled.
-	if profile != null and profile.view_recovery_enabled and _time_since_shot >= profile.view_recovery_delay:
-		var rec_blend: float = 1.0 - exp(-profile.view_recovery_speed * delta)
+	if profile != null and profile.view_recovery_enabled and _time_since_shot > profile.view_recovery_delay:
+		var rec_dt: float = maxf(0.0, _time_since_shot - maxf(prev_time, profile.view_recovery_delay))
+		var rec_blend: float = 1.0 - exp(-profile.view_recovery_speed * rec_dt)
 		recoil_target.x = lerpf(recoil_target.x, 0.0, rec_blend)
 		recoil_target.y = lerpf(recoil_target.y, 0.0, rec_blend)
 		if absf(recoil_target.x) < 0.00005:
@@ -51,7 +56,7 @@ func apply_view_kick(
 	profile: GunplayProfile,
 	ads_alpha: float,
 	pattern_step: Vector2 = Vector2.ZERO,
-	fixed_pattern: bool = false,
+	deterministic: bool = true,
 	shot_index: int = -1,
 ) -> void:
 	if profile == null or !profile.view_kick_enabled:
@@ -59,31 +64,35 @@ func apply_view_kick(
 
 	recoil_spring.configure(profile.view_stiffness, profile.view_damping)
 
+	var seed_val: int = profile.lab_seed
 	var mult: float = lerpf(profile.view_hip_multiplier, profile.view_ads_multiplier, ads_alpha)
+	var phase_v: float = profile.get_burst_view_multiplier(shot_index)
+	var vis_scale: float = maxf(profile.visual_recoil_scale, 0.0)
+
 	var pitch_deg: float = 0.0
 	var yaw_deg: float = 0.0
 	var roll_deg: float = 0.0
-	if fixed_pattern:
-		# FIXED_PATTERN: full RANDOM-mode gunplay richness, but every jitter is keyed
-		# by shot index instead of an RNG. step.x still tapers the ballistic climb and
-		# step.y draws the S-curve; pitch / yaw / roll flicks restore per-shot variety.
-		var j: float = profile.pattern_visual_jitter
-		var pitch_jitter: float = DeterministicJitter.symmetric(shot_index, 0) * j
-		var yaw_jitter: float = DeterministicJitter.symmetric(shot_index, 1) * j
-		var roll_jitter: float = DeterministicJitter.symmetric(shot_index, 2) * j
-		# Ballistic climb keeps the pattern taper (a full 30-round burst stays inside
-		# view_max_pitch_deg); the per-shot pitch jitter restores the RANDOM feel.
-		var climb: float = maxf(pattern_step.x, 0.0) * profile.pattern_pitch_scale
-		pitch_deg = profile.view_pitch_deg * climb + profile.view_pitch_random_deg * pitch_jitter
-		yaw_deg = profile.view_yaw_bias_deg + profile.view_yaw_random_deg * (
-			pattern_step.y * profile.pattern_yaw_scale + 0.35 * yaw_jitter
-		)
-		roll_deg = profile.view_roll_deg * (0.45 * pattern_step.y + 0.75 * roll_jitter)
+	var has_vertical: bool = absf(profile.view_pitch_deg) > 0.0001
+	var has_horizontal: bool = absf(profile.view_yaw_random_deg) > 0.0001 or absf(profile.view_yaw_bias_deg) > 0.0001
+
+	if deterministic:
+		var pitch_jitter: float = DeterministicJitter.symmetric(shot_index, 0, seed_val)
+		var yaw_jitter: float = DeterministicJitter.symmetric(shot_index, 1, seed_val)
+		var roll_jitter: float = DeterministicJitter.symmetric(shot_index, 2, seed_val)
+		if has_vertical:
+			var climb: float = maxf(pattern_step.x, 0.0) * profile.pattern_pitch_scale
+			pitch_deg = (profile.view_pitch_deg * climb + profile.view_pitch_random_deg * pitch_jitter) * phase_v
+		if has_horizontal:
+			yaw_deg = (profile.view_yaw_bias_deg + profile.view_yaw_random_deg * (
+				pattern_step.y * profile.pattern_yaw_scale + 0.35 * yaw_jitter
+			)) * phase_v
+		roll_deg = profile.view_roll_deg * (0.45 * pattern_step.y + 0.75 * roll_jitter) * vis_scale
 	else:
-		# RANDOM: legacy per-shot jitter, unchanged.
-		pitch_deg = profile.view_pitch_deg + _rng.randf_range(-profile.view_pitch_random_deg, profile.view_pitch_random_deg)
-		yaw_deg = profile.view_yaw_bias_deg + _rng.randf_range(-profile.view_yaw_random_deg, profile.view_yaw_random_deg)
-		roll_deg = _rng.randf_range(-profile.view_roll_deg, profile.view_roll_deg)
+		if has_vertical:
+			pitch_deg = (profile.view_pitch_deg + _rng.randf_range(-profile.view_pitch_random_deg, profile.view_pitch_random_deg)) * phase_v
+		if has_horizontal:
+			yaw_deg = (profile.view_yaw_bias_deg + _rng.randf_range(-profile.view_yaw_random_deg, profile.view_yaw_random_deg)) * phase_v
+		roll_deg = _rng.randf_range(-profile.view_roll_deg, profile.view_roll_deg) * vis_scale
 
 	var pitch_rad: float = deg_to_rad(pitch_deg) * mult
 	var yaw_rad: float = -deg_to_rad(yaw_deg) * mult
@@ -110,6 +119,19 @@ func apply_view_kick(
 
 	recoil_spring.add_impulse(Vector3(pitch_rad, yaw_rad, roll_rad) * profile.view_kick_velocity_boost)
 	_time_since_shot = 0.0
+
+
+## Returns the world-space transform of main_camera with pure visual camera roll (Z)
+## stripped, keeping exact look orientation plus ballistic Viewkick pitch & yaw.
+func get_ballistics_camera_transform(main_camera: Camera3D) -> Transform3D:
+	if main_camera == null:
+		return global_transform
+	var parent_node: Node3D = get_parent() as Node3D
+	if parent_node == null:
+		return main_camera.global_transform
+	var aim_rot: Vector3 = Vector3(recoil_spring.value.x, recoil_spring.value.y, 0.0)
+	var holder_no_roll: Transform3D = parent_node.global_transform * Transform3D(Basis.from_euler(aim_rot), position)
+	return holder_no_roll * main_camera.transform
 
 
 func consume_manual_input(pitch_delta: float, yaw_delta: float) -> Vector2:
@@ -147,7 +169,7 @@ func add_recoil(recoil_value: Vector3) -> void:
 	var jitter_y: float = 0.0
 	var jitter_z: float = 0.0
 	var profile: GunplayProfile = _get_active_profile()
-	if profile == null or !profile.is_fixed_pattern():
+	if profile == null or !profile.is_deterministic_seed():
 		jitter_y = _rng.randf_range(-recoil_value.y, recoil_value.y)
 		jitter_z = _rng.randf_range(-recoil_value.z, recoil_value.z)
 	recoil_target += Vector3(recoil_value.x, jitter_y, jitter_z)
