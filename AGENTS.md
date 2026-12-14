@@ -6,7 +6,7 @@
 
 - **唯一核心定位**：这是一个 **COD（sym.gg 标准）风格 FPS 后坐力与枪械手感实验室（FPS Recoil Lab）**，核心价值是「**以 100% 为基准的外围 6 维调校（支持 Solo/Mute 隔离与每滑块一键复原）→ 真实 ADS 瞄点即弹着点体感 → 实时 2D 预览与 3D 实弹叠图对比（+ Live RNG 3 梭包络）**」。
 - **它不是常规 FPS 游戏**：不要主动扩展敌人 AI、血量/伤害战斗循环、计分、局内经济、完整关卡玩法或多人联机。
-- **已完成重构基线**：`docs/RECOIL_LAB_REDESIGN_PLAN.md` 的 Phase 1–4 及后续双层外围调校 + 5 标签页 UI 升级已全部落地并由 4 套无头测试（69 项断言）守护——ADS 下 `Viewkick`、`Recoil Gun Kick`（Pitch/Yaw）、`Firing Aim Stability`、`Aiming Idle Sway` 与 `Gunbob` 均真实影响弹道；腰射忽略 `Gun Kick`；`Visual Recoil`（Z/Roll）严格 0 弹道影响；右侧面板拆分为常驻顶栏 + 5 标签页（共 10 个 `Scripts/UI/*.gd` 模块，每文件严格 `<= 350` 行）并具备视口自适应防溢出布局；玩家出厂仅绑定 `JAK Headhunter` 与 `AssaultRifle` 2 把武器。
+- **已完成重构基线**：`docs/RECOIL_LAB_REDESIGN_PLAN.md` 的 Phase 1–4 及后续双层外围调校 + 5 标签页 UI 升级已全部落地并由 4 套无头测试（72 项断言）守护——ADS 下 `Viewkick`、`Recoil Gun Kick`（Pitch/Yaw）、`Firing Aim Stability`、`Aiming Idle Sway` 与 `Gunbob` 均真实影响弹道；腰射忽略 `Gun Kick`；`Visual Recoil`（Z/Roll）严格 0 弹道影响；右侧面板拆分为常驻顶栏 + 5 标签页（共 10 个 `Scripts/UI/*.gd` 模块，每文件严格 `<= 350` 行）并具备视口自适应防溢出布局；玩家出厂仅绑定 `JAK Headhunter` 与 `AssaultRifle` 2 把武器。
 - **默认首屏必须服务于实验**：默认保持简洁标靶靶场（`BULLSEYE_CLEAN`，假人与杂项隐藏且无碰撞）、默认武器 `JAK Headhunter`、2 行极简右上状态条与按需展开的 `Tab` 双停靠实验台（首标签页「外围调校」以 `100%` 为基准调节 6 维外围倍率，枪械实际基准值收纳在「后坐力值」页）。
 - **详尽产品目标、设计决策标尺与非目标列表**见 `docs/PRODUCT_SPEC.md`。
 
@@ -28,12 +28,12 @@
 - **引擎**：Godot 4.7.2（`Forward Plus`、`Jolt Physics`、Windows `d3d12`）；无角色手臂模型（纯 3D ViewModel + 光学红点视差对齐）。
 - **语法**：严格使用 Godot 4.x GDScript 显式静态类型（变量、参数、返回值均加类型注解）。
 - **资产子模块**：`Assets/MW3` 为 Git Submodule（`https://github.com/Apophis3158/mw3-weapon-assets.git`），首次克隆后需执行 `git submodule update --init --recursive`。
-- **完整命令行验证清单**（全部退出码 `0` = 通过，共 69 项断言）：
+- **完整命令行验证清单**（全部退出码 `0` = 通过，共 72 项断言）：
   - 资源导入检查：`H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import --quit`
   - 后坐力机制、外围倍率层与确定性自测（18 项）：`H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/recoil_mode_selftest.gd`
   - 真实场景 6 维弹道耦合验证（6 项，覆盖 AC #1–#5）：`H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/recoil_ballistics_integration.gd`
   - MW3 默认武器、2 武器槽位与 5 标签页验证（16 项，覆盖 AC #7）：`H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/mw3_weapon_integration.gd`
-  - 简洁靶场、4 预设、外围 Solo/Mute、单滑块复原、防溢出与 350 行门禁验证（29 项，覆盖 AC #6）：`H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/range_and_ui_integration.gd`
+  - 简洁靶场、4 预设、外围 Solo/Mute、单滑块复原、防溢出与 350 行门禁验证（32 项，覆盖 AC #6 + 首发靶心/零外围散布/模拟实弹一致性）：`H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/range_and_ui_integration.gd`
 
 ## 4. 当前仓库文件速查表（As-Is File Map）
 
@@ -74,7 +74,7 @@
 - `Scripts/UI/recoil_compare_panel.gd` (`RecoilComparePanel`, 266 行)：左侧 2D 对比面板，含距离/发数/姿态栏、30Hz 节流实时预览、实弹单梭/3 梭包络与模拟快照触发及 H/W/R90/Δ 指标栏。
 - `Scripts/UI/recoil_lab_theme.gd` (`RecoilLabTheme`, 232 行)：深色高对比主题、中文与符号 `SystemFont` 回退、紧凑 5 标签样式以及内置 `↺` 复原钮与右键复原的统一滑块工厂。
 - `Scripts/UI/recoil_compare_canvas.gd` (`RecoilCompareCanvas`, 341 行)：2D 米制画布，支持实时理论虚线预览层、A/B 叠图与逐发偏差矢量、3 梭包络半透明离散带与均线。
-- `Tests/recoil_mode_selftest.gd`、`Tests/recoil_ballistics_integration.gd`、`Tests/mw3_weapon_integration.gd`、`Tests/range_and_ui_integration.gd`：4 套 headless 回归与集成测试（共 69 项断言）。
+- `Tests/recoil_mode_selftest.gd`、`Tests/recoil_ballistics_integration.gd`、`Tests/mw3_weapon_integration.gd`、`Tests/range_and_ui_integration.gd`：4 套 headless 回归与集成测试（共 72 项断言）。
 
 ### 4.4 重点修改的底层模板文件（`addons/JehenoSimpleFPSWeaponSystem/`）
 - `PlayerCharacter/player_character_scene.tscn`：玩家、相机层级、武器挂载层级（`WeaponManager.start_weapons` 仅绑定 `JakHeadhunter` + `AssaultRifle` 2 把武器；其余 4 个旧模板武器节点静默保留以兼容内嵌动画轨）与 `RecoilLabHUD`（节点名 `%GunplayTuningHUD`）/SubViewport。

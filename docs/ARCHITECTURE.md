@@ -44,7 +44,7 @@ flowchart TD
    - **ADS（`TRUE_OPTIC_MUZZLE`）**：从主相机位置出发，使用 `CameraRecoilHolder.get_ballistics_camera_transform()`（剔除纯视觉 Roll）+ 完整的 `WeaponBase` → `IdleSwayNode` → `GunBobNode` → `GunKickNode.get_aim_only_transform()`（仅含弹道 Pitch/Yaw 与 FAS，剔除 Z/X/Y 后撞与 Roll 滚转）计算真实红点瞄向，确保 **True Point of Aim** 与 **Visual Recoil 0.000m 弹道渗漏**同时成立。
    - **腰射（`ads_alpha == 0`）**：沿用主相机弹道朝向（仅受 `Viewkick` 影响，严格忽略 `Gun Kick`，对齐 sym.gg 机制），ADS 过渡区间线性插值。
    - **`SCREEN_CENTER` 对照模式（按 `B` 切换）**：直接沿主相机视口中心发射，用于教学对比。
-2. `_apply_spread_to_direction()` 按 `ads_spread_multiplier` 与当前随机源（`DETERMINISTIC_SEED` 使用 `DeterministicJitter` 通道 6/7，`LIVE_RNG` 使用真随机）施加散布，执行 `hitscan_shot()` 或 `projectile_shot()`。
+2. `_apply_spread_to_direction()` 按 `ads_spread_multiplier`（ADS 默认 `0.0`，严格 True POA 无隐藏散布锥；腰射保留基础散布锥）与 `shot_index > 0` 的 `Firing Aim Stability`（首发 `shot_index == 0` 稳态指哪打哪，配合 `IdleSwayController` `t=0` 零起振），按当前随机源施加散布，并由 `WeaponManager._process()` 以 `1/120s` 子帧锁步驱动冷却与回正，执行 `hitscan_shot()` 或 `projectile_shot()`。
 3. 命中后写入 `BulletDecalPool`（单 `MultiMeshInstance3D` 800 发分色弹孔池），若 `LiveRecoilTester` 正在运行则同步记录物理靶面落点。
 4. 最后调用 `WeaponManager.apply_shot_recoil()` 推进 `RecoilPatternTracker` 并驱动 `CameraRecoilHolder.apply_view_kick()` 与 `GunKickController.apply_kick()`。
 
@@ -105,10 +105,10 @@ flowchart TD
 - **1:1 物理镜像模拟器（`Scripts/Gunplay/recoil_target_simulator.gd`）**：按固定 `1/120s` 步长复现 `CameraRecoilHolder`（外围倍率 + IRM/SRM + 回正）、`GunKickController`（外围倍率 + Pitch/Yaw + FAS + 回正）、`IdleSwayController`（外围倍率 + 8 字 + Idle Jitter）与 ADS/腰射判定规则；输出 `r90_m` 与 `simulate_envelope()` 3 梭离散包络，供滑块拖动时 30Hz 实时刷新 2D 预览。
 - **实弹对比测试（`Scripts/Gunplay/live_recoil_tester.gd`）**：每梭开火前调用 `WeaponManager.reset_burst_state()`，支持单梭 A/B 对比与 `start_multi_burst_test(3, ...)` 实弹 3 梭包络，完成后释放控制并自动重新展开双停靠实验台展示结果。
 
-## 6. 自动化验证矩阵（共 69 项断言）
+## 6. 自动化验证矩阵（共 72 项断言）
 
 每次改动后须确保以下 4 套无头测试全部以退出码 `0` 通过：
 1. `Tests/recoil_mode_selftest.gd`（**18 项断言**）：默认 `DETERMINISTIC_SEED` + `lab_seed = 1337`、`.tres` 与内置表一致、pattern 循环、tracker、Phase 1 字段往返与默认值、6 维外围倍率层 `get_effective_*()` 合成与预设复位、IRM/SRM 优先级、确定性 jitter、Viewkick Roll 隔离、GunKick 弹道/视觉解耦、FAS 偏离、IdleSway 相位复位与 Idle Jitter、`LIVE_RNG` 离散与静态链工具。
 2. `Tests/recoil_ballistics_integration.gd`（**6 项断言，AC #1–#5**）：真实主场景验证 Gun Kick 改变 ADS 弹道（15m 偏移 `1.406m`）、Visual Recoil `0.0` vs `2.0` 零弹道渗漏（`0.000000m`）、腰射忽略 Gun Kick（`0.000000m`）、Idle Sway 真实影响 ADS 射线、FAS `100% → 30%` 显著增大偏差，以及全 6 维开启下 30 发 `DETERMINISTIC_SEED` 复现误差 `0.000000m`。
 3. `Tests/mw3_weapon_integration.gd`（**16 项断言，AC #7**）：默认 `JAK Headhunter`（`id = 6`）装配、3 个配件坐标挂载、无框青色视差镜片、25 个 `MeshInstance3D` 全员 `layers = 2` & `cast_shadow = 0`、ADS 瞳距 `0.105m`、仅绑定 2 把武器（`id = 6` & `id = 2`）与运行时切枪，以及 `RecoilLabHUD` 常驻 `WeaponSwitcherRow` 与 5 标签页结构（`外围调校` / `后坐力值` / `物理阶段` / `瞄具开镜` / `靶场对照`）。
-4. `Tests/range_and_ui_integration.gd`（**29 项断言，AC #6**）：默认 `BULLSEYE_CLEAN` 与假人碰撞隔离、`ads_eye_distance = 0.105m`、4 套 COD 预设且不覆盖 `lab_rng_mode`、10 个 UI 模块存在且全员 `<= 350` 行 & 旧单体/旧高级面板已删除、右侧抽屉完全落在视口边界内不溢出、纯外围层 `Solo`/`Mute` 隔离与精确恢复、跨 4 面板（外围/后坐力值/物理阶段/瞄具）逐滑块一键复原与预设徽章回落、滑块拖动实时刷新 2D 预览（Visual `0m` / Gun Kick `> 0.25m`）、1:1 模拟器与 3 梭包络，以及 `LiveRecoilTester` 实弹 A/B 叠图与 3 梭 `LIVE_RNG` 实弹包络。
+4. `Tests/range_and_ui_integration.gd`（**32 项断言，AC #6**）：默认 `BULLSEYE_CLEAN` 与假人碰撞隔离、`ads_eye_distance = 0.105m`、4 套 COD 预设且不覆盖 `lab_rng_mode`、10 个 UI 模块存在且全员 `<= 350` 行 & 旧单体/旧高级面板已删除、右侧抽屉完全落在视口边界内不溢出、纯外围层 `Solo`/`Mute` 隔离与精确恢复、跨 4 面板（外围/后坐力值/物理阶段/瞄具）逐滑块一键复原与预设徽章回落、滑块拖动实时刷新 2D 预览（Visual `0m` / Gun Kick `> 0.25m`）、1:1 模拟器与 3 梭包络，以及 `LiveRecoilTester` 实弹 A/B 叠图、3 梭 `LIVE_RNG` 实弹包络、ADS 首发靶心（`< 0.001m`）、全外围倍率 0% 零散布（`< 0.001m`）及 20 发预设 1 模拟/实弹一致性（`max < 0.03m`）。

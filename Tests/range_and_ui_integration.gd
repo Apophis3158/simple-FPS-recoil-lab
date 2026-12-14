@@ -387,7 +387,72 @@ func _run() -> void:
 				and env_controls_released,
 			)
 
+			# Regression: Shot 1 dead-center bullseye + SIM vs LIVE 20-shot parity (Preset 1 @ 15m ADS)
 			weapon_mgr.set_lab_rng_mode(GunplayProfile.LabRngMode.DETERMINISTIC_SEED)
+			weapon_mgr.apply_gunplay_preset(0)
+			lab_hud.set_compare_params(20, 15.0, 1.0)
+			var parity_profile: GunplayProfile = weapon_mgr.get_active_gunplay_profile()
+			var parity_sim: Dictionary = RecoilTargetSimulator.simulate(
+				parity_profile,
+				weapon_mgr.current_weapon.resources,
+				20,
+				15.0,
+				1.0,
+				weapon_mgr.shoot_manager.aim_ray_mode,
+				"ParitySim",
+			)
+			var parity_started: bool = lab_hud.start_live_compare_shot()
+			var parity_live: Dictionary = {}
+			if parity_started:
+				parity_live = await tester.test_completed
+			var parity_diff: Dictionary = RecoilTargetSimulator.compute_comparison(parity_sim, parity_live)
+			var sim_shot0: Vector2 = (parity_sim["impacts"] as Array[Vector2])[0]
+			var live_shot0: Vector2 = (parity_live["impacts"] as Array[Vector2])[0] if !(parity_live.get("impacts", []) as Array).is_empty() else Vector2(99.0, 99.0)
+			_check(
+				"Shot 1 hits dead-center bullseye (< 0.001m) in ADS for both SIM and LIVE",
+				sim_shot0.length() < 0.001 and live_shot0.length() < 0.001,
+			)
+			_check(
+				"20-shot Preset 1 SIM vs LIVE parity is tight (mean < 0.02m, max < 0.03m @ 15m)",
+				parity_started and int(parity_live.get("shot_count", 0)) == 20
+				and float(parity_diff.get("mean_point_delta_m", 99.0)) < 0.02
+				and float(parity_diff.get("max_point_delta_m", 99.0)) < 0.03,
+			)
+
+			# Regression: All 6 Page-1 outer multipliers = 0% yields strictly zero ADS scatter (SIM & LIVE)
+			parity_profile.outer_vertical_mult = 0.0
+			parity_profile.outer_horizontal_mult = 0.0
+			parity_profile.outer_gun_kick_mult = 0.0
+			parity_profile.outer_fas_mult = 0.0
+			parity_profile.outer_idle_sway_mult = 0.0
+			parity_profile.outer_visual_mult = 0.0
+			lab_hud.set_compare_params(10, 15.0, 1.0)
+			var zero_sim: Dictionary = RecoilTargetSimulator.simulate(
+				parity_profile,
+				weapon_mgr.current_weapon.resources,
+				10,
+				15.0,
+				1.0,
+				weapon_mgr.shoot_manager.aim_ray_mode,
+				"ZeroSim",
+			)
+			var zero_started: bool = lab_hud.start_live_compare_shot()
+			var zero_live: Dictionary = {}
+			if zero_started:
+				zero_live = await tester.test_completed
+			var zero_sim_max_r: float = 0.0
+			for pt: Vector2 in zero_sim["impacts"]:
+				zero_sim_max_r = maxf(zero_sim_max_r, pt.length())
+			var zero_live_max_r: float = 0.0
+			for pt: Vector2 in zero_live.get("impacts", []):
+				zero_live_max_r = maxf(zero_live_max_r, pt.length())
+			_check(
+				"All-zero Page-1 outer multipliers produce zero ADS scatter (< 0.001m) in SIM and LIVE",
+				zero_started and int(zero_live.get("shot_count", 0)) == 10
+				and zero_sim_max_r < 0.001 and zero_live_max_r < 0.001,
+			)
+			weapon_mgr.apply_gunplay_preset(0)
+
 			if range_mgr != null:
 				range_mgr.exit_live_test_target(true)
 				_check("RangeManager exits live test board and restores normal range", !range_mgr.is_live_test_target_active() and bullseye_grp != null and bullseye_grp.visible)

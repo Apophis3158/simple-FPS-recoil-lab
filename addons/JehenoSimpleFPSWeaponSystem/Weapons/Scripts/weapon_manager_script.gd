@@ -2,6 +2,9 @@ extends Node3D
 
 class_name WeaponManager
 
+const BALLISTIC_SUBSTEP_DT: float = 1.0 / 120.0
+const MAX_SUBFRAME_SHOTS: int = 4
+
 var weapon_stack: Array[int] #weapons current wielded by play char
 var weapon_list: Dictionary[int, WeaponSlot] #all weapons available in the game (key = weapon id, value = weapon slot)
 @export var start_weapons: Array[WeaponSlot] #the weapons the player character will start with
@@ -79,6 +82,14 @@ signal recoil_mode_changed(mode: int)
 func _ready() -> void:
 	#runs after the camera nodes (default priority), so the weapon rig follows the final camera transform of the frame
 	process_priority = 50
+	# Coordinate Viewkick, IdleSway, and GunKick in exact sub-frame lockstep with shot timing
+	# so live-fire bursts match RecoilTargetSimulator regardless of frame rate.
+	if camera_recoil_holder != null:
+		camera_recoil_holder.set_process(false)
+	if idle_sway_node != null:
+		idle_sway_node.set_process(false)
+	if gun_kick_node != null:
+		gun_kick_node.set_process(false)
 	decal_pool = BulletDecalPool.new()
 	decal_pool.name = "BulletDecalPool"
 	get_tree().root.add_child.call_deferred(decal_pool)
@@ -134,11 +145,13 @@ func apply_shot_recoil() -> void:
 		gun_kick_node.apply_kick(profile, ads_alpha, step, deterministic, shot_index)
 
 
-## Resets recoil tracker, camera/gun kick springs, and IdleSway deterministic phase
-## so consecutive deterministic lab bursts reproduce identical trajectories from shot 0.
+## Resets recoil tracker, fire cooldown, camera/gun kick springs, and IdleSway phase
+## so consecutive deterministic lab bursts reproduce identical trajectories from Shot 1.
 func reset_burst_state() -> void:
 	var profile: GunplayProfile = get_active_gunplay_profile()
 	recoil_tracker.reset()
+	if shoot_manager != null:
+		shoot_manager.reset_fire_cooldown()
 	if camera_recoil_holder != null:
 		camera_recoil_holder.reset_recoil()
 	if gun_kick_node != null:
@@ -252,9 +265,6 @@ func enter_weapon(next_weapon : int) -> void:
 	
 	
 func _process(delta : float) -> void:
-	#the weapon rig always lives in camera space (same position / rotation as the camera and the viewport camera)
-	sync_to_camera()
-	
 	#ads is updated every frame (even while switching weapons) so the aiming alpha always goes back to 0 smoothly
 	update_ads(delta)
 
@@ -266,24 +276,104 @@ func _process(delta : float) -> void:
 		tracker_pattern = tracker_profile.fixed_recoil_pattern
 		tracker_delay = tracker_profile.pattern_reset_delay
 	recoil_tracker.configure(tracker_pattern, tracker_delay)
-	recoil_tracker.update(delta)
-	
-	if current_weapon and current_weapon.resources and can_use_weapon:
+
+	var weapon_ready: bool = current_weapon != null and current_weapon.resources != null and can_use_weapon
+	if weapon_ready and _wants_to_shoot() and current_weapon.resources.nb_proj_shots <= 1:
+		_process_subframe_firing(delta)
+	else:
+		if shoot_manager != null:
+			shoot_manager.consume_fire_cooldown(delta)
+		_step_ballistic_systems(delta)
+		if weapon_ready and _wants_to_shoot():
+			shoot_manager.shoot()
+
+	if weapon_ready:
 		weapon_inputs()
-		
 		reload_manager.auto_reload()
+
+
+func _wants_to_shoot() -> bool:
+	if current_weapon == null or current_weapon.resources == null or !can_use_weapon:
+		return false
+	if auto_test_lock_manual_input:
+		return auto_fire_override
+	if camera_holder != null and camera_holder.mouse_free:
+		return false
+	if auto_fire_override:
+		return true
+	if current_weapon.resources.can_auto_shoot:
+		return Input.is_action_pressed(shoot_action)
+	return Input.is_action_just_pressed(shoot_action)
+
+
+func _process_subframe_firing(delta: float) -> void:
+	var frame_rem: float = maxf(delta, 0.0)
+	var shots_this_frame: int = 0
+	var semi_auto_fired: bool = false
+
+	while shots_this_frame < MAX_SUBFRAME_SHOTS:
+		if !_wants_to_shoot() or semi_auto_fired or !shoot_manager.can_fire_shot():
+			if frame_rem > 0.0:
+				shoot_manager.consume_fire_cooldown(frame_rem)
+				_step_ballistic_systems(frame_rem)
+				frame_rem = 0.0
+			break
+
+		var cooldown: float = shoot_manager.get_fire_cooldown()
+		if cooldown <= 0.000001:
+			sync_to_camera()
+			if !shoot_manager.fire_single_shot():
+				if frame_rem > 0.0:
+					shoot_manager.consume_fire_cooldown(frame_rem)
+					_step_ballistic_systems(frame_rem)
+					frame_rem = 0.0
+				break
+			shots_this_frame += 1
+			if !auto_test_lock_manual_input and !auto_fire_override and !current_weapon.resources.can_auto_shoot:
+				semi_auto_fired = true
+			continue
+
+		if cooldown <= frame_rem + 0.000001:
+			var step_dt: float = minf(cooldown, frame_rem)
+			_step_ballistic_systems(step_dt)
+			shoot_manager.consume_fire_cooldown(step_dt)
+			frame_rem = maxf(frame_rem - step_dt, 0.0)
+		else:
+			_step_ballistic_systems(frame_rem)
+			shoot_manager.consume_fire_cooldown(frame_rem)
+			frame_rem = 0.0
+			break
+
+	if frame_rem > 0.0:
+		shoot_manager.consume_fire_cooldown(frame_rem)
+		_step_ballistic_systems(frame_rem)
+
+
+func _step_ballistic_systems(dt: float) -> void:
+	if dt <= 0.0:
+		sync_to_camera()
+		return
+	var profile: GunplayProfile = get_active_gunplay_profile()
+	var remaining: float = dt
+	while remaining > 0.000001:
+		var sub_dt: float = minf(remaining, BALLISTIC_SUBSTEP_DT)
+		remaining -= sub_dt
+		recoil_tracker.update(sub_dt)
+		if camera_recoil_holder != null:
+			camera_recoil_holder.step_simulation(sub_dt, profile)
+		sync_to_camera()
+		if idle_sway_node != null:
+			idle_sway_node.step_simulation(sub_dt, profile, ads_alpha)
+		if gun_kick_node != null:
+			gun_kick_node.step_simulation(sub_dt, profile)
 		
 		
 func weapon_inputs() -> void:
 	if auto_test_lock_manual_input:
-		if auto_fire_override:
-			shoot_manager.shoot()
 		return
 
 	if camera_holder != null and camera_holder.mouse_free:
 		return
-
-	if Input.is_action_pressed(shoot_action) or auto_fire_override: shoot_manager.shoot()
 			
 	if Input.is_action_just_pressed(reload_action):
 		if instant_reload_enabled:

@@ -24,7 +24,14 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var profile: GunplayProfile = _get_active_profile()
+	step_simulation(delta, _get_active_profile())
+
+
+## Advances viewkick recovery and spring integration by delta seconds.
+## Driven in sub-frame lockstep by WeaponManager during live fire, or directly by tests.
+func step_simulation(delta: float, profile: GunplayProfile) -> void:
+	if delta <= 0.0:
+		return
 	if profile != null:
 		recoil_spring.configure(profile.view_stiffness, profile.view_damping)
 
@@ -122,6 +129,7 @@ func apply_view_kick(
 	recoil_target.z += roll_rad
 
 	recoil_spring.add_impulse(Vector3(pitch_rad, yaw_rad, roll_rad) * profile.view_kick_velocity_boost)
+	rotation = recoil_spring.value
 	_time_since_shot = 0.0
 
 

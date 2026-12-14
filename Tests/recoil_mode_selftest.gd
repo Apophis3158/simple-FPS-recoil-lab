@@ -326,18 +326,20 @@ func _idle_sway_reset_and_jitter() -> bool:
 	var profile: GunplayProfile = _load_profile().duplicate() as GunplayProfile
 	var sway: IdleSwayController = IdleSwayController.new()
 
+	# At t == 0.0 (initial steady Shot 1 POA), IdleSway must be strictly zero.
 	sway.reset_phase(1337, true)
 	sway._apply_sway_pose(profile, 1.0)
-	var r1: Vector3 = sway.rotation
+	var r_zero: Vector3 = sway.rotation
 	sway._time += 0.25
 	sway._apply_sway_pose(profile, 1.0)
-	var r_after: Vector3 = sway.rotation
+	var r_after_1: Vector3 = sway.rotation
 
 	sway.reset_phase(1337, true)
+	sway._time += 0.25
 	sway._apply_sway_pose(profile, 1.0)
-	var r2: Vector3 = sway.rotation
+	var r_after_2: Vector3 = sway.rotation
 
-	# Verify idle jitter contributes measurably when amplitude > 0 vs 0.
+	# Verify idle jitter contributes measurably once sway ramps in (t > 0).
 	profile.idle_jitter_amplitude_deg = 0.0
 	sway._apply_sway_pose(profile, 1.0)
 	var r_no_jitter: Vector3 = sway.rotation
@@ -346,7 +348,12 @@ func _idle_sway_reset_and_jitter() -> bool:
 	var r_with_jitter: Vector3 = sway.rotation
 
 	sway.free()
-	return r1.is_equal_approx(r2) and !r1.is_equal_approx(r_after) and !r_no_jitter.is_equal_approx(r_with_jitter)
+	return (
+		r_zero.is_zero_approx()
+		and r_after_1.is_equal_approx(r_after_2)
+		and !r_zero.is_equal_approx(r_after_1)
+		and !r_no_jitter.is_equal_approx(r_with_jitter)
+	)
 
 
 func _live_rng_mode_varies() -> bool:

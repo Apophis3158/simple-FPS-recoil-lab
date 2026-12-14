@@ -15,6 +15,7 @@ signal shot_fired_hit(world_point: Vector3, ray_origin: Vector3, shot_dir: Vecto
 var current_weapon: WeaponSlot
 var point_of_collision: Vector3 = Vector3.ZERO
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _fire_cooldown: float = 0.0
 
 @onready var weapon_manager: WeaponManager = %WeaponManager
 
@@ -25,6 +26,99 @@ func _ready() -> void:
 
 func get_current_weapon(current_weapon_ref: WeaponSlot) -> void:
 	current_weapon = current_weapon_ref
+	reset_fire_cooldown()
+
+
+func reset_fire_cooldown() -> void:
+	_fire_cooldown = 0.0
+	if current_weapon != null and current_weapon.resources != null:
+		current_weapon.resources.is_shooting = false
+
+
+func get_fire_cooldown() -> float:
+	return _fire_cooldown
+
+
+func consume_fire_cooldown(delta: float) -> void:
+	_fire_cooldown = maxf(_fire_cooldown - delta, 0.0)
+	if current_weapon != null and current_weapon.resources != null and current_weapon.resources.nb_proj_shots <= 1:
+		current_weapon.resources.is_shooting = _fire_cooldown > 0.00001
+
+
+func get_shot_delay() -> float:
+	var profile: GunplayProfile = weapon_manager.get_active_gunplay_profile() if weapon_manager != null else null
+	if profile != null and profile.fire_rate_rpm > 0.0:
+		return 60.0 / profile.fire_rate_rpm
+	if current_weapon != null and current_weapon.resources != null and current_weapon.resources.time_between_shots > 0.0:
+		return current_weapon.resources.time_between_shots
+	return 0.0833
+
+
+func can_fire_shot() -> bool:
+	if current_weapon == null or current_weapon.resources == null or weapon_manager == null:
+		return false
+	if current_weapon.resources.is_reloading:
+		return false
+	if !weapon_manager.auto_test_lock_manual_input and weapon_manager.camera_holder != null and weapon_manager.camera_holder.mouse_free:
+		return false
+	return _has_ammo_for_shot()
+
+
+func _has_ammo_for_shot() -> bool:
+	var inf_ammo: bool = weapon_manager.infinite_ammo_enabled
+	var res: WeaponResource = current_weapon.resources
+	if inf_ammo:
+		return true
+	if res.total_ammo_in_mag > 0 and res.total_ammo_in_mag >= res.nb_proj_shots_at_same_time:
+		return true
+	if res.all_ammo_in_mag and weapon_manager.ammo_manager.ammo_dict[res.ammo_type] > 0 and weapon_manager.ammo_manager.ammo_dict[res.ammo_type] >= res.nb_proj_shots_at_same_time:
+		return true
+	return false
+
+
+func _execute_single_shot() -> void:
+	var inf_ammo: bool = weapon_manager.infinite_ammo_enabled
+	var res: WeaponResource = current_weapon.resources
+	weapon_manager.weapon_sound_management(res.shoot_sound, res.shoot_sound_speed)
+
+	var profile: GunplayProfile = weapon_manager.get_active_gunplay_profile()
+	var use_spring_kick: bool = profile != null and profile.gun_kick_enabled
+	if !use_spring_kick and res.shoot_anim_name != "":
+		weapon_manager.anim_manager.play_animation("ShootAnim%s" % res.weapon_name, res.shoot_anim_speed, true)
+
+	var aim_ray: Dictionary = get_aim_ray()
+	var ray_origin: Vector3 = aim_ray["origin"]
+	var ray_dir: Vector3 = aim_ray["direction"]
+
+	for _j in range(0, res.nb_proj_shots_at_same_time):
+		if inf_ammo:
+			res.total_ammo_in_mag = res.total_ammo_in_mag_ref
+		elif res.all_ammo_in_mag:
+			weapon_manager.ammo_manager.ammo_dict[res.ammo_type] -= 1
+		else:
+			res.total_ammo_in_mag -= 1
+
+		if res.type == res.TYPES.HITSCAN:
+			hitscan_shot(ray_origin, ray_dir)
+		elif res.type == res.TYPES.PROJECTILE:
+			projectile_shot(ray_origin, ray_dir)
+
+	if res.show_muzzle_flash:
+		weapon_manager.display_muzzle_flash()
+
+	weapon_manager.apply_shot_recoil()
+
+
+## Fires one single-cycle shot synchronously and arms the frame-independent fire cooldown.
+## Driven at exact sub-frame boundaries by WeaponManager._process() so live RPM and recovery
+## timing match RecoilTargetSimulator regardless of frame rate.
+func fire_single_shot() -> bool:
+	if _fire_cooldown > 0.00001 or !can_fire_shot():
+		return false
+	current_weapon.resources.is_shooting = true
+	_execute_single_shot()
+	_fire_cooldown = get_shot_delay()
+	return true
 
 
 func toggle_aim_ray_mode() -> void:
@@ -46,55 +140,19 @@ func get_aim_ray_mode_label() -> String:
 
 
 func shoot() -> void:
-	var inf_ammo: bool = weapon_manager.infinite_ammo_enabled
-	if !current_weapon.resources.is_shooting and (
-	inf_ammo
-	or (current_weapon.resources.total_ammo_in_mag > 0 and current_weapon.resources.total_ammo_in_mag >= current_weapon.resources.nb_proj_shots_at_same_time)
-	or (current_weapon.resources.all_ammo_in_mag and weapon_manager.ammo_manager.ammo_dict[current_weapon.resources.ammo_type] > 0 and \
-	weapon_manager.ammo_manager.ammo_dict[current_weapon.resources.ammo_type] >= current_weapon.resources.nb_proj_shots_at_same_time)
-	) and !current_weapon.resources.is_reloading and !weapon_manager.camera_holder.mouse_free:
+	if current_weapon == null or current_weapon.resources == null:
+		return
+	if current_weapon.resources.nb_proj_shots <= 1:
+		fire_single_shot()
+		return
+	if !current_weapon.resources.is_shooting and can_fire_shot():
 		current_weapon.resources.is_shooting = true
 
-		#number of successive shots (for example if 3, the weapon will shot 3 times in a row)
-		for i in range(current_weapon.resources.nb_proj_shots):
-			#same conditions has before, are checked before every shot
-			if (inf_ammo
-			or (current_weapon.resources.total_ammo_in_mag > 0 and current_weapon.resources.total_ammo_in_mag >= current_weapon.resources.nb_proj_shots_at_same_time)
-			or (current_weapon.resources.all_ammo_in_mag and weapon_manager.ammo_manager.ammo_dict[current_weapon.resources.ammo_type] > 0) and \
-			weapon_manager.ammo_manager.ammo_dict[current_weapon.resources.ammo_type] >= current_weapon.resources.nb_proj_shots_at_same_time):
-
-				weapon_manager.weapon_sound_management(current_weapon.resources.shoot_sound, current_weapon.resources.shoot_sound_speed)
-
-				var profile: GunplayProfile = weapon_manager.get_active_gunplay_profile()
-				var use_spring_kick: bool = profile != null and profile.gun_kick_enabled
-				if !use_spring_kick and current_weapon.resources.shoot_anim_name != "":
-					weapon_manager.anim_manager.play_animation("ShootAnim%s" % current_weapon.resources.weapon_name, current_weapon.resources.shoot_anim_speed, true)
-
-				var aim_ray: Dictionary = get_aim_ray()
-				var ray_origin: Vector3 = aim_ray["origin"]
-				var ray_dir: Vector3 = aim_ray["direction"]
-
-				for j in range(0, current_weapon.resources.nb_proj_shots_at_same_time):
-					if inf_ammo:
-						current_weapon.resources.total_ammo_in_mag = current_weapon.resources.total_ammo_in_mag_ref
-					elif current_weapon.resources.all_ammo_in_mag:
-						weapon_manager.ammo_manager.ammo_dict[current_weapon.resources.ammo_type] -= 1
-					else:
-						current_weapon.resources.total_ammo_in_mag -= 1
-
-					if current_weapon.resources.type == current_weapon.resources.TYPES.HITSCAN:
-						hitscan_shot(ray_origin, ray_dir)
-					elif current_weapon.resources.type == current_weapon.resources.TYPES.PROJECTILE:
-						projectile_shot(ray_origin, ray_dir)
-
-				if current_weapon.resources.show_muzzle_flash:
-					weapon_manager.display_muzzle_flash()
-
-				weapon_manager.apply_shot_recoil()
-
-				var shot_delay: float = (60.0 / profile.fire_rate_rpm) if (profile != null and profile.fire_rate_rpm > 0.0) else current_weapon.resources.time_between_shots
-				await get_tree().create_timer(shot_delay).timeout
-
+		# Multi-round burst weapon fallback
+		for _i in range(current_weapon.resources.nb_proj_shots):
+			if _has_ammo_for_shot():
+				_execute_single_shot()
+				await get_tree().create_timer(get_shot_delay()).timeout
 			else:
 				print("Not enought ammunitions to shoot")
 
@@ -210,14 +268,14 @@ func _apply_spread_to_direction(base_dir: Vector3) -> Vector3:
 	var seed_val: int = profile.lab_seed if profile != null else DeterministicJitter.DEFAULT_SEED
 	var shot_index: int = weapon_manager.get_current_shot_index()
 
-	# 1. Base weapon spread cone (hipfire vs ADS).
+	# 1. Base weapon spread cone (hipfire vs ADS; ADS is 0.0 for True POA).
 	var spread_scale: float = lerpf(1.0, current_weapon.resources.ads_spread_multiplier, ads_alpha)
 	var weapon_rad: float = maxf(absf(current_weapon.resources.min_spread), absf(current_weapon.resources.max_spread)) * 0.35 * spread_scale
 	if deterministic:
 		weapon_rad *= maxf(profile.pattern_spread_scale, 0.0)
 
-	# 2. Firing Aim Stability per-shot deviation (100% stability -> 0.0 rad).
-	var fas_dev_deg: float = profile.get_firing_aim_deviation_deg() if profile != null else 0.0
+	# 2. Firing Aim Stability per-shot deviation (applies once firing starts, shot_index > 0).
+	var fas_dev_deg: float = profile.get_firing_aim_deviation_deg() if (profile != null and shot_index > 0) else 0.0
 	var fas_stance_mult: float = lerpf(0.35, 1.0, ads_alpha)
 	var fas_rad: float = deg_to_rad(fas_dev_deg) * fas_stance_mult
 

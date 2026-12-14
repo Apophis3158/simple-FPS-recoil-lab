@@ -3,10 +3,10 @@ extends Node
 
 ## Orchestrates REAL in-world live-fire recoil tests (single burst or multi-burst envelope):
 ## aligns player & camera to a dedicated target board at exact distance_m, resets burst state
-## (Viewkick, GunKick, pattern tracker, AND IdleSway deterministic phase), fires real shots
-## via ShootManager (with real recoil, gun kick, FAS jitter, muzzle flash, audio, and 3D decals),
-## records every physical impact on the target plane, and emits results compatible with
-## RecoilCompareCanvas.
+## (Viewkick, GunKick, pattern tracker, GunBob, fire cooldown, AND IdleSway deterministic phase),
+## fires real shots via ShootManager (with real recoil, gun kick, FAS jitter, muzzle flash, audio,
+## and 3D decals), records every physical impact on the target plane, and emits results compatible
+## with RecoilCompareCanvas.
 
 enum TestState {
 	IDLE,
@@ -152,6 +152,8 @@ func start_multi_burst_test(
 
 	# Reset weapon recoil/kick/IdleSway phase/ammo so burst #0 starts cleanly.
 	_weapon_manager.reset_burst_state()
+	if _weapon_manager.gun_bob_node != null:
+		_weapon_manager.gun_bob_node.reset()
 	_weapon_manager.instant_refill_ammo()
 	if clear_decals_first:
 		_weapon_manager.clear_all_decals()
@@ -226,6 +228,10 @@ func _begin_firing() -> void:
 	_camera_holder.global_rotation = Vector3.ZERO
 	if _camera_holder.mouse_pitch_pivot != null:
 		_camera_holder.mouse_pitch_pivot.rotation = Vector3.ZERO
+	_weapon_manager.ads_alpha = _target_ads_alpha
+	_weapon_manager.update_ads(0.0)
+	if _weapon_manager.gun_bob_node != null:
+		_weapon_manager.gun_bob_node.reset()
 	_weapon_manager.reset_burst_state()
 	_weapon_manager.instant_refill_ammo()
 	_weapon_manager.sync_to_camera()
@@ -327,8 +333,10 @@ func _complete_current_burst() -> void:
 
 
 func _release_controls() -> void:
-	if _shoot_manager != null and _shoot_manager.shot_fired_hit.is_connected(_on_shot_fired_hit):
-		_shoot_manager.shot_fired_hit.disconnect(_on_shot_fired_hit)
+	if _shoot_manager != null:
+		if _shoot_manager.shot_fired_hit.is_connected(_on_shot_fired_hit):
+			_shoot_manager.shot_fired_hit.disconnect(_on_shot_fired_hit)
+		_shoot_manager.reset_fire_cooldown()
 	if _weapon_manager != null:
 		_weapon_manager.auto_fire_override = false
 		_weapon_manager.auto_ads_override = -1

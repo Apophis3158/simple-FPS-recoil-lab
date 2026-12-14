@@ -39,7 +39,7 @@ git submodule update --init --recursive
 
 ## 无头回归测试（CLI）
 
-在项目根目录使用 Godot 4.7.2 控制台可执行文件运行全部 4 套验证脚本（共 69 项断言，退出码均为 `0`）：
+在项目根目录使用 Godot 4.7.2 控制台可执行文件运行全部 4 套验证脚本（共 72 项断言，退出码均为 `0`）：
 
 ```powershell
 # 1. 后坐力物理核、外围倍率层、IRM/SRM、FAS、Idle Jitter 与确定性自测（18 项断言）
@@ -51,7 +51,7 @@ H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 # 3. MW3 JAK Headhunter、3 配件、2 武器槽位与 5 标签页基线验证（16 项断言，AC #7）
 H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/mw3_weapon_integration.gd
 
-# 4. 靶场、4 预设、10 模块 UI（<=350 行）、防溢出、Solo/Mute、滑块复原与 3 梭实弹包络验证（29 项断言，AC #6）
+# 4. 靶场、4 预设、10 模块 UI（<=350 行）、防溢出、Solo/Mute、滑块复原与 3 梭实弹包络验证（32 项断言，AC #6 + 首发靶心/零倍率/模拟实弹一致性）
 H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/range_and_ui_integration.gd
 ```
 

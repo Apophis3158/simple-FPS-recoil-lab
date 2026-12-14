@@ -3,8 +3,10 @@ extends Node3D
 
 ## Drives IdleSwayNode with a figure-8 Lissajous curve blended with smooth simplex noise
 ## plus layered high-frequency Idle Jitter (sym.gg / COD mechanics).
-## Remains active while firing and directly affects ADS ballistics; attenuates during ADS
-## and stabilizes to near-zero while holding breath (Left Shift).
+## Starts strictly centered (0, 0) at _time == 0.0 (initial steady Shot 1 POA) and ramps
+## smoothly into full sway via ONSET_RATE while firing or aiming.
+
+const ONSET_RATE: float = 6.0
 
 @onready var weapon_manager: WeaponManager = %WeaponManager
 
@@ -26,9 +28,13 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if weapon_manager == null or weapon_manager.current_weapon == null:
 		return
+	step_simulation(delta, weapon_manager.get_active_gunplay_profile(), weapon_manager.ads_alpha)
 
-	var profile: GunplayProfile = weapon_manager.get_active_gunplay_profile()
-	if profile == null:
+
+## Advances idle sway time, breath stabilization, and node pose by delta seconds.
+## Driven in sub-frame lockstep by WeaponManager during live fire, or directly by tests.
+func step_simulation(delta: float, profile: GunplayProfile, ads_alpha: float) -> void:
+	if profile == null or delta <= 0.0:
 		return
 
 	var eff_sway: float = profile.get_effective_idle_sway_scale()
@@ -44,25 +50,27 @@ func _process(delta: float) -> void:
 
 	_time += delta
 
-	var target_breath: float = 1.0 if weapon_manager.is_holding_breath else 0.0
+	var holding_breath: bool = weapon_manager != null and weapon_manager.is_holding_breath
+	var target_breath: float = 1.0 if holding_breath else 0.0
 	var breath_blend: float = 1.0 - exp(-profile.hold_breath_lerp_speed * delta)
 	_breath_alpha = lerpf(_breath_alpha, target_breath, breath_blend)
 	if absf(_breath_alpha - target_breath) < 0.0005:
 		_breath_alpha = target_breath
 
-	_apply_sway_pose(profile, weapon_manager.ads_alpha)
+	_apply_sway_pose(profile, ads_alpha)
 
 
 func _apply_sway_pose(profile: GunplayProfile, ads_alpha: float) -> void:
 	var eff_sway: float = profile.get_effective_idle_sway_scale()
-	if !profile.idle_sway_enabled or eff_sway <= 0.0001:
+	var onset: float = 1.0 - exp(-maxf(_time, 0.0) * ONSET_RATE)
+	if !profile.idle_sway_enabled or eff_sway <= 0.0001 or onset <= 0.00001:
 		position = Vector3.ZERO
 		rotation = Vector3.ZERO
 		return
 
 	var ads_scale: float = lerpf(1.0, profile.idle_ads_multiplier, ads_alpha)
 	var breath_scale: float = lerpf(1.0, profile.hold_breath_multiplier, _breath_alpha)
-	var total_scale: float = ads_scale * breath_scale * eff_sway
+	var total_scale: float = ads_scale * breath_scale * eff_sway * onset
 
 	var t: float = _phase_offset + _time
 	var phase: float = t * profile.idle_frequency
@@ -103,7 +111,7 @@ func _apply_sway_pose(profile: GunplayProfile, ads_alpha: float) -> void:
 
 
 ## Resets time, breath state, and phase/noise seed so deterministic bursts reproduce
-## identical idle sway trajectories from shot 0 onward.
+## identical idle sway trajectories starting strictly centered on Shot 1 (_time == 0).
 func reset_phase(seed_value: int, deterministic: bool = true) -> void:
 	_time = 0.0
 	_breath_alpha = 0.0
@@ -114,11 +122,6 @@ func reset_phase(seed_value: int, deterministic: bool = true) -> void:
 		_phase_offset = _rng.randf_range(0.0, TAU)
 		_noise.seed = _rng.randi_range(1, 1000000)
 
-	if weapon_manager != null:
-		var profile: GunplayProfile = weapon_manager.get_active_gunplay_profile()
-		if profile != null:
-			_apply_sway_pose(profile, weapon_manager.ads_alpha)
-			return
 	position = Vector3.ZERO
 	rotation = Vector3.ZERO
 

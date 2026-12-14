@@ -4,10 +4,10 @@ extends RefCounted
 ## Headless / UI recoil burst simulator mirroring Phase 1 COD / sym.gg physics 1:1:
 ##   - Viewkick (CameraRecoilHolder + IRM/SRM + orthogonal zero guards + roll-free ballistic anchor)
 ##   - Ballistic Recoil Gun Kick (GunKickController Pitch/Yaw target accumulation + centering)
-##   - Firing Aim Stability (per-shot optic jitter + stability spread cone)
-##   - Aiming Idle Sway + layered Idle Jitter (deterministic seed phase reset)
+##   - Firing Aim Stability (per-shot optic jitter + stability spread cone on shots >= 2)
+##   - Aiming Idle Sway + layered Idle Jitter (t=0 steady onset + deterministic seed phase reset)
 ##   - Pure Visual Recoil strictly excluded (0.0m ballistic leakage)
-##   - ADS True POA vs Hipfire ignoring Gun Kick
+##   - ADS True POA (zero hidden bloom) vs Hipfire ignoring Gun Kick
 ##   - Multi-burst (e.g. 3-burst) Live RNG dispersion envelope aggregation
 
 const SIM_STEP_DT: float = 1.0 / 120.0
@@ -62,7 +62,7 @@ static func simulate(
 	var eye_dist: float = weapon_res.ads_eye_distance if weapon_res != null else 0.105
 	var min_spread: float = weapon_res.min_spread if weapon_res != null else -0.07
 	var max_spread: float = weapon_res.max_spread if weapon_res != null else 0.07
-	var ads_spread_mult: float = weapon_res.ads_spread_multiplier if weapon_res != null else 0.05
+	var ads_spread_mult: float = weapon_res.ads_spread_multiplier if weapon_res != null else 0.0
 	var shot_interval: float = (
 		(60.0 / p.fire_rate_rpm) if p.fire_rate_rpm > 0.0
 		else (weapon_res.time_between_shots if weapon_res != null else 0.0833)
@@ -85,7 +85,7 @@ static func simulate(
 		var base_dir: Vector3 = hip_dir
 
 		if aim_ray_mode == ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE and ads > 0.01:
-			var sway_xform: Transform3D = _eval_idle_sway(p, ads, sway_phase_offset + elapsed_time, sway_noise)
+			var sway_xform: Transform3D = _eval_idle_sway(p, ads, sway_phase_offset, elapsed_time, sway_noise)
 			var gun_aim_xform: Transform3D = Transform3D(
 				Basis.from_euler(Vector3(gun_aim_spring.value.x, gun_aim_spring.value.y, 0.0)),
 				Vector3.ZERO,
@@ -429,16 +429,19 @@ static func compute_comparison(prev_run: Dictionary, curr_run: Dictionary) -> Di
 static func _eval_idle_sway(
 	p: GunplayProfile,
 	ads_alpha: float,
-	t: float,
+	phase_offset: float,
+	elapsed_time: float,
 	noise: FastNoiseLite,
 ) -> Transform3D:
 	var eff_sway: float = p.get_effective_idle_sway_scale()
-	if !p.idle_sway_enabled or eff_sway <= 0.0001:
+	var onset: float = 1.0 - exp(-maxf(elapsed_time, 0.0) * IdleSwayController.ONSET_RATE)
+	if !p.idle_sway_enabled or eff_sway <= 0.0001 or onset <= 0.00001:
 		return Transform3D.IDENTITY
 
 	var ads_scale: float = lerpf(1.0, p.idle_ads_multiplier, ads_alpha)
-	var total_scale: float = ads_scale * eff_sway
+	var total_scale: float = ads_scale * eff_sway * onset
 
+	var t: float = phase_offset + elapsed_time
 	var phase: float = t * p.idle_frequency
 	var n_t: float = t * p.idle_noise_frequency
 	var nx: float = noise.get_noise_2d(n_t, 11.3)
@@ -486,7 +489,8 @@ static func _apply_spread(
 	if deterministic:
 		weapon_rad *= maxf(profile.pattern_spread_scale, 0.0)
 
-	var fas_dev_deg: float = profile.get_firing_aim_deviation_deg()
+	# Firing Aim Stability applies once firing is underway (Shot 1 is initial steady aim).
+	var fas_dev_deg: float = profile.get_firing_aim_deviation_deg() if shot_index > 0 else 0.0
 	var fas_stance_mult: float = lerpf(0.35, 1.0, ads_alpha)
 	var fas_rad: float = deg_to_rad(fas_dev_deg) * fas_stance_mult
 

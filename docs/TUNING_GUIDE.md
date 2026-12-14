@@ -76,7 +76,7 @@
 
 ### 4.3 如何修改固定弹道表
 1. 编辑 `Resources/Gunplay/ar_fixed_recoil_pattern.tres` 的 `steps: Array[Vector2]`：`Vector2(垂直系数, 水平系数)` 对应连发序号（从 `0` 开始），超出表长后从 `loop_start_index` 循环。
-2. 运行全部 4 套无头测试（共 69 项断言，均返回退出码 `0`）：
+2. 运行全部 4 套无头测试（共 72 项断言，均返回退出码 `0`）：
    - `--headless --path . --script res://Tests/recoil_mode_selftest.gd`
    - `--headless --path . --script res://Tests/recoil_ballistics_integration.gd`
    - `--headless --path . --script res://Tests/mw3_weapon_integration.gd`

@@ -129,7 +129,7 @@ enum AXISTOTILTTYPES {
 @export_range(0.0, 1.0, 0.01) var ads_tilt_multiplier: float = 0.25
 @export_range(0.0, 1.0, 0.01) var ads_anim_multiplier: float = 0.15 #scales the shoot / equip animation offsets of sight equipped weapons while aiming
 @export_range(0.1, 1.0, 0.05) var ads_sensitivity_multiplier: float = 0.6
-@export_range(0.0, 1.0, 0.01) var ads_spread_multiplier: float = 0.05
+@export_range(0.0, 1.0, 0.01) var ads_spread_multiplier: float = 0.0
 
 @export_group("Gunplay Profile")
 @export var gunplay_profile: GunplayProfile
