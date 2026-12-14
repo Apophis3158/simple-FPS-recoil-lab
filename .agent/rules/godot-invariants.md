@@ -1,10 +1,6 @@
 ---
 trigger: glob
-globs:
-  - "**/*.gd"
-  - "**/*.tscn"
-  - "**/*.tres"
-  - "**/*.gdshader"
+globs: "**/*.gd, **/*.tscn, **/*.tres, **/*.gdshader"
 description: Godot 4.7.2 gunplay, sym.gg ballistic coupling, rendering layer, frame priority, and recoil determinism invariants.
 ---
 
