@@ -32,6 +32,7 @@ func _init() -> void:
 	_check("IdleSwayController 确定性 reset_phase 复现且支持高频 Idle Jitter", _idle_sway_reset_and_jitter())
 	_check("LIVE_RNG 模式保留真实随机离散", _live_rng_mode_varies())
 	_check("ShootManager.compose_static_chain 纯工具链正确", _static_chain_neutralizes())
+	_check("GunplayProfile 6 维独立外围倍率层默认 1.0 且严格按 基础值×倍率 生效", _outer_multipliers_layer())
 	print("RECOIL SELFTEST: %s (failures=%d)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(0 if _failures == 0 else 1)
 
@@ -381,3 +382,32 @@ func _static_chain_neutralizes() -> bool:
 	var ok: bool = full.origin != expected and static_chain.origin == expected
 	root_n.free()
 	return ok
+
+
+func _outer_multipliers_layer() -> bool:
+	var profile: GunplayProfile = _load_profile().duplicate() as GunplayProfile
+	if !profile.has_default_outer_multipliers():
+		return false
+	var base_v: float = profile.view_pitch_deg
+	var base_gk: float = profile.gun_kick_pitch_deg
+	var base_fas_dev: float = profile.get_firing_aim_deviation_deg()
+	var base_sway: float = profile.idle_sway_scale
+	var base_vis: float = profile.visual_recoil_scale
+
+	profile.outer_vertical_mult = 1.5
+	profile.outer_gun_kick_mult = 0.0
+	profile.outer_fas_mult = 2.0
+	profile.outer_idle_sway_mult = 0.5
+	profile.outer_visual_mult = 1.8
+
+	var scaled_ok: bool = (
+		is_equal_approx(profile.get_effective_view_pitch_deg(), base_v * 1.5)
+		and is_zero_approx(profile.get_effective_gun_kick_pitch_deg())
+		and is_equal_approx(profile.get_firing_aim_deviation_deg(), base_fas_dev * 2.0)
+		and is_equal_approx(profile.get_effective_idle_sway_scale(), base_sway * 0.5)
+		and is_equal_approx(profile.get_effective_visual_recoil_scale(), base_vis * 1.8)
+		and is_equal_approx(profile.view_pitch_deg, base_v)
+		and is_equal_approx(profile.gun_kick_pitch_deg, base_gk)
+	)
+	profile.reset_outer_multipliers()
+	return scaled_ok and profile.has_default_outer_multipliers()

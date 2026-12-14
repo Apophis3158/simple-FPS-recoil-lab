@@ -2,8 +2,8 @@ class_name GunplayPresets
 extends RefCounted
 
 ## 4 COD / sym.gg-aligned teaching presets and decal tint palette for live A/B comparison.
-## Applying a preset updates recoil & gunplay feel parameters ONLY and never overwrites
-## `lab_rng_mode` or `lab_seed`.
+## Applying a preset updates recoil & gunplay feel parameters ONLY, resets the 6 outer
+## multipliers back to 1.0 (100%), and never overwrites `lab_rng_mode` or `lab_seed`.
 
 const CUSTOM_DECAL_COLOR: Color = Color(0.90, 0.66, 0.02, 1.0)
 
@@ -215,6 +215,30 @@ static func get_preset(index: int) -> Dictionary:
 	return presets[clamped_idx]
 
 
+static func get_preset_value(index: int, prop: String, fallback: float = 0.0) -> float:
+	var preset: Dictionary = get_preset(index)
+	var vals: Dictionary = preset.get("values", {})
+	if vals.has(prop):
+		return float(vals[prop])
+	return fallback
+
+
+static func matches_preset(index: int, profile: GunplayProfile) -> bool:
+	if profile == null or !profile.has_default_outer_multipliers():
+		return false
+	var preset: Dictionary = get_preset(index)
+	var vals: Dictionary = preset.get("values", {})
+	for key_v: Variant in vals.keys():
+		var prop_name: StringName = StringName(key_v)
+		if !(prop_name in profile):
+			continue
+		var cur_v: float = float(profile.get(prop_name))
+		var ref_v: float = float(vals[key_v])
+		if absf(cur_v - ref_v) > 0.001:
+			return false
+	return true
+
+
 static func apply_preset(index: int, profile: GunplayProfile, weapon_res: WeaponResource = null) -> Dictionary:
 	var preset: Dictionary = get_preset(index)
 	if profile != null:
@@ -228,6 +252,7 @@ static func apply_preset(index: int, profile: GunplayProfile, weapon_res: Weapon
 		profile.strafe_tilt_enabled = true
 		profile.look_sway_enabled = true
 		profile.apply_dict(preset["values"])
+		profile.reset_outer_multipliers()
 		profile.lab_rng_mode = preserved_rng_mode
 		profile.lab_seed = preserved_seed
 		if weapon_res != null:

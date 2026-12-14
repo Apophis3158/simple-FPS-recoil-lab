@@ -31,7 +31,8 @@ func _process(delta: float) -> void:
 	if profile == null:
 		return
 
-	if !profile.idle_sway_enabled or profile.idle_sway_scale <= 0.0001:
+	var eff_sway: float = profile.get_effective_idle_sway_scale()
+	if !profile.idle_sway_enabled or eff_sway <= 0.0001:
 		var reset_blend: float = 1.0 - exp(-12.0 * delta)
 		position = position.lerp(Vector3.ZERO, reset_blend)
 		rotation = rotation.lerp(Vector3.ZERO, reset_blend)
@@ -53,14 +54,15 @@ func _process(delta: float) -> void:
 
 
 func _apply_sway_pose(profile: GunplayProfile, ads_alpha: float) -> void:
-	if !profile.idle_sway_enabled or profile.idle_sway_scale <= 0.0001:
+	var eff_sway: float = profile.get_effective_idle_sway_scale()
+	if !profile.idle_sway_enabled or eff_sway <= 0.0001:
 		position = Vector3.ZERO
 		rotation = Vector3.ZERO
 		return
 
 	var ads_scale: float = lerpf(1.0, profile.idle_ads_multiplier, ads_alpha)
 	var breath_scale: float = lerpf(1.0, profile.hold_breath_multiplier, _breath_alpha)
-	var total_scale: float = ads_scale * breath_scale * profile.idle_sway_scale
+	var total_scale: float = ads_scale * breath_scale * eff_sway
 
 	var t: float = _phase_offset + _time
 	var phase: float = t * profile.idle_frequency

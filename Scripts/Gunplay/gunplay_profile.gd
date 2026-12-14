@@ -8,6 +8,7 @@ extends Resource
 ##   4. Aiming Idle Sway & Idle Jitter (always active while firing)
 ##   5. Pure Visual Recoil (0 ballistic impact: Z kickback & roll)
 ##   6. Gun Bob & Look Sway
+##   7. Independent 100%-baseline outer adjustment multipliers (`outer_*_mult`)
 
 ## Unified lab randomness source:
 ## - DETERMINISTIC_SEED: every ballistic and visual jitter channel (plus IdleSway phase
@@ -23,6 +24,16 @@ enum RecoilMode {
 	FIXED_PATTERN,
 	RANDOM,
 }
+
+@export_group("Outer Multipliers (100% Baseline)")
+## Independent outer tuning scalars (1.0 == 100% weapon/preset base value).
+## Effective recoil = base parameter * outer_*_mult.
+@export_range(0.0, 2.5, 0.05) var outer_vertical_mult: float = 1.0
+@export_range(0.0, 2.5, 0.05) var outer_horizontal_mult: float = 1.0
+@export_range(0.0, 2.5, 0.05) var outer_gun_kick_mult: float = 1.0
+@export_range(0.0, 2.5, 0.05) var outer_fas_mult: float = 1.0
+@export_range(0.0, 2.5, 0.05) var outer_idle_sway_mult: float = 1.0
+@export_range(0.0, 2.5, 0.05) var outer_visual_mult: float = 1.0
 
 @export_group("Lab RNG & Recoil Pattern")
 @export var lab_rng_mode: LabRngMode = LabRngMode.DETERMINISTIC_SEED
@@ -155,6 +166,58 @@ var gun_yaw_random_deg: float:
 		gun_kick_yaw_deg = value
 
 
+func reset_outer_multipliers() -> void:
+	outer_vertical_mult = 1.0
+	outer_horizontal_mult = 1.0
+	outer_gun_kick_mult = 1.0
+	outer_fas_mult = 1.0
+	outer_idle_sway_mult = 1.0
+	outer_visual_mult = 1.0
+
+
+func has_default_outer_multipliers() -> bool:
+	return (
+		is_equal_approx(outer_vertical_mult, 1.0)
+		and is_equal_approx(outer_horizontal_mult, 1.0)
+		and is_equal_approx(outer_gun_kick_mult, 1.0)
+		and is_equal_approx(outer_fas_mult, 1.0)
+		and is_equal_approx(outer_idle_sway_mult, 1.0)
+		and is_equal_approx(outer_visual_mult, 1.0)
+	)
+
+
+func get_effective_view_pitch_deg() -> float:
+	return view_pitch_deg * maxf(outer_vertical_mult, 0.0)
+
+
+func get_effective_view_pitch_random_deg() -> float:
+	return view_pitch_random_deg * maxf(outer_vertical_mult, 0.0)
+
+
+func get_effective_view_yaw_bias_deg() -> float:
+	return view_yaw_bias_deg * maxf(outer_horizontal_mult, 0.0)
+
+
+func get_effective_view_yaw_random_deg() -> float:
+	return view_yaw_random_deg * maxf(outer_horizontal_mult, 0.0)
+
+
+func get_effective_gun_kick_pitch_deg() -> float:
+	return gun_kick_pitch_deg * maxf(outer_gun_kick_mult, 0.0)
+
+
+func get_effective_gun_kick_yaw_deg() -> float:
+	return gun_kick_yaw_deg * maxf(outer_gun_kick_mult, 0.0)
+
+
+func get_effective_idle_sway_scale() -> float:
+	return maxf(idle_sway_scale, 0.0) * maxf(outer_idle_sway_mult, 0.0)
+
+
+func get_effective_visual_recoil_scale() -> float:
+	return maxf(visual_recoil_scale, 0.0) * maxf(outer_visual_mult, 0.0)
+
+
 func is_deterministic_seed() -> bool:
 	return lab_rng_mode == LabRngMode.DETERMINISTIC_SEED
 
@@ -164,10 +227,10 @@ func is_fixed_pattern() -> bool:
 
 
 ## Returns the equivalent half-angle firing stability deviation in degrees.
-## 100% stability (1.0) -> 0.0 deg; 0% stability (0.0) -> firing_aim_max_dev_deg.
+## 100% stability (1.0) -> 0.0 deg; 0% stability (0.0) -> firing_aim_max_dev_deg * outer_fas_mult.
 func get_firing_aim_deviation_deg() -> float:
 	var instability: float = 1.0 - clampf(firing_aim_stability, 0.0, 1.0)
-	return maxf(firing_aim_max_dev_deg, 0.0) * instability
+	return maxf(firing_aim_max_dev_deg, 0.0) * instability * maxf(outer_fas_mult, 0.0)
 
 
 ## sym.gg IRM / SRM multiplier for Viewkick (IRM takes priority over SRM).

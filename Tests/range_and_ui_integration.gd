@@ -102,16 +102,23 @@ func _run() -> void:
 		preset_preserves_rng = stayed_live and stayed_det
 	_check("Switching presets (1-4) never overwrites lab_rng_mode", preset_preserves_rng)
 
-	# AC #6: 5-module UI split line-count gate (<= 350 lines each) & obsolete monolith deleted
+	# AC #6: Modular UI split line-count gate (<= 350 lines each) & obsolete monoliths deleted
 	var ui_modules: Array[String] = [
 		"res://Scripts/UI/recoil_lab_hud.gd",
+		"res://Scripts/UI/recoil_lab_topbar.gd",
 		"res://Scripts/UI/recoil_core_panel.gd",
-		"res://Scripts/UI/recoil_advanced_panel.gd",
+		"res://Scripts/UI/recoil_values_panel.gd",
+		"res://Scripts/UI/recoil_physics_panel.gd",
+		"res://Scripts/UI/recoil_optic_panel.gd",
+		"res://Scripts/UI/recoil_range_panel.gd",
 		"res://Scripts/UI/recoil_compare_panel.gd",
 		"res://Scripts/UI/recoil_lab_theme.gd",
 		"res://Scripts/UI/recoil_compare_canvas.gd",
 	]
-	var all_ui_under_limit: bool = !FileAccess.file_exists("res://Scripts/UI/gunplay_tuning_hud.gd")
+	var all_ui_under_limit: bool = (
+		!FileAccess.file_exists("res://Scripts/UI/gunplay_tuning_hud.gd")
+		and !FileAccess.file_exists("res://Scripts/UI/recoil_advanced_panel.gd")
+	)
 	for mod_path: String in ui_modules:
 		if !FileAccess.file_exists(mod_path):
 			all_ui_under_limit = false
@@ -120,20 +127,33 @@ func _run() -> void:
 			if line_count > 351:
 				print("[WARN] %s has %d lines (>350)" % [mod_path, line_count])
 				all_ui_under_limit = false
-	_check("AC #6: 5 new UI modules + canvas exist (each <=350 lines) & gunplay_tuning_hud.gd removed", all_ui_under_limit)
+	_check("AC #6: All 10 UI modules exist (each <=350 lines) & obsolete monoliths removed", all_ui_under_limit)
 
 	var tabs: TabContainer = _find_tab_container(lab_hud) if lab_hud != null else null
 	_check(
-		"RecoilLabHUD has clean 2-tab layout (核心后坐力 / 高级物理 & 场地)",
-		tabs != null and tabs.get_tab_count() == 2 and tabs.get_tab_title(0) == "核心后坐力" and tabs.get_tab_title(1) == "高级物理 & 场地",
+		"RecoilLabHUD has clean 5-tab layout (外围调校 / 后坐力值 / 物理阶段 / 瞄具开镜 / 靶场对照)",
+		tabs != null and tabs.get_tab_count() == 5
+		and tabs.get_tab_title(0) == "外围调校"
+		and tabs.get_tab_title(1) == "后坐力值"
+		and tabs.get_tab_title(2) == "物理阶段"
+		and tabs.get_tab_title(3) == "瞄具开镜"
+		and tabs.get_tab_title(4) == "靶场对照",
 	)
 	if lab_hud != null:
 		lab_hud.set_panel_open(true)
+		await process_frame
 		var opened: bool = lab_hud.is_panel_open
+		var drawer: PanelContainer = lab_hud.get_drawer()
+		var vp_w: float = root.get_visible_rect().size.x
+		var fits_viewport: bool = (
+			drawer != null
+			and drawer.grow_horizontal == Control.GROW_DIRECTION_BEGIN
+			and drawer.get_rect().end.x <= vp_w + 1.0
+		)
 		lab_hud.set_panel_open(false)
-		_check("RecoilLabHUD opens and closes cleanly", opened and !lab_hud.is_panel_open)
+		_check("RecoilLabHUD opens/closes cleanly & right drawer stays within viewport bounds", opened and !lab_hud.is_panel_open and fits_viewport)
 	else:
-		_check("RecoilLabHUD opens and closes cleanly", false)
+		_check("RecoilLabHUD opens/closes cleanly & right drawer stays within viewport bounds", false)
 
 	if hud != null:
 		var def_hidden: bool = !hud.is_player_debug_visible()
@@ -144,9 +164,12 @@ func _run() -> void:
 	else:
 		_check("HUD locomotion debug box defaults hidden and toggles", false)
 
-	# AC #6: Solo / Mute isolation & live 2D preview slider linkage
+	# AC #6: Outer-layer Solo/Mute isolation, per-slider reset & live 2D preview linkage
 	if weapon_mgr != null and lab_hud != null:
 		var core: RecoilCorePanel = lab_hud.get_core_panel()
+		var values_panel: RecoilValuesPanel = lab_hud.get_values_panel()
+		var physics_panel: RecoilPhysicsPanel = lab_hud.get_physics_panel()
+		var optic_panel: RecoilOpticPanel = lab_hud.get_optic_panel()
 		weapon_mgr.set_lab_rng_mode(GunplayProfile.LabRngMode.DETERMINISTIC_SEED)
 		weapon_mgr.apply_gunplay_preset(1) # Preset 2 has non-zero values on all 6 dimensions
 		var prof: GunplayProfile = weapon_mgr.get_active_gunplay_profile()
@@ -157,20 +180,26 @@ func _run() -> void:
 		var orig_fas: float = prof.firing_aim_stability
 		var orig_sway: float = prof.idle_sway_scale
 		var orig_vis: float = prof.visual_recoil_scale
+		var orig_stiff: float = prof.view_stiffness
 
 		core.toggle_solo("gun_kick")
 		var solo_active_ok: bool = (
 			core.get_solo_key() == "gun_kick"
-			and is_zero_approx(prof.view_pitch_deg)
-			and is_zero_approx(prof.view_yaw_random_deg)
-			and is_equal_approx(prof.gun_kick_pitch_deg, orig_gk_p)
-			and is_equal_approx(prof.firing_aim_stability, 1.0)
-			and is_zero_approx(prof.idle_sway_scale)
-			and is_zero_approx(prof.visual_recoil_scale)
+			and is_zero_approx(prof.outer_vertical_mult)
+			and is_zero_approx(prof.outer_horizontal_mult)
+			and is_equal_approx(prof.outer_gun_kick_mult, 1.0)
+			and is_zero_approx(prof.outer_fas_mult)
+			and is_zero_approx(prof.outer_idle_sway_mult)
+			and is_zero_approx(prof.outer_visual_mult)
+			and is_zero_approx(prof.get_effective_view_pitch_deg())
+			and is_zero_approx(prof.get_firing_aim_deviation_deg())
+			and is_equal_approx(prof.view_pitch_deg, orig_v)
+			and is_equal_approx(prof.firing_aim_stability, orig_fas)
 		)
 		core.toggle_solo("gun_kick")
 		var solo_restore_ok: bool = (
 			core.get_solo_key() == ""
+			and prof.has_default_outer_multipliers()
 			and is_equal_approx(prof.view_pitch_deg, orig_v)
 			and is_equal_approx(prof.view_yaw_random_deg, orig_h)
 			and is_equal_approx(prof.gun_kick_pitch_deg, orig_gk_p)
@@ -179,15 +208,42 @@ func _run() -> void:
 			and is_equal_approx(prof.idle_sway_scale, orig_sway)
 			and is_equal_approx(prof.visual_recoil_scale, orig_vis)
 		)
-		_check("AC #6: Solo on gun_kick zeroes other 5 dims & un-Solo restores all 6 exact values", solo_active_ok and solo_restore_ok)
+		_check("AC #6: Outer-layer Solo on gun_kick zeroes other 5 outer mults without touching base values", solo_active_ok and solo_restore_ok)
 
 		core.toggle_mute("horizontal")
-		var mute_on_ok: bool = core.is_dim_muted("horizontal") and is_zero_approx(prof.view_yaw_random_deg) and is_equal_approx(prof.view_pitch_deg, orig_v)
+		var mute_on_ok: bool = core.is_dim_muted("horizontal") and is_zero_approx(prof.outer_horizontal_mult) and is_equal_approx(prof.view_yaw_random_deg, orig_h)
 		core.toggle_mute("horizontal")
-		var mute_off_ok: bool = !core.is_dim_muted("horizontal") and is_equal_approx(prof.view_yaw_random_deg, orig_h)
-		_check("AC #6: Mute on horizontal zeroes & restores exact original value", mute_on_ok and mute_off_ok)
+		var mute_off_ok: bool = !core.is_dim_muted("horizontal") and is_equal_approx(prof.outer_horizontal_mult, 1.0)
+		_check("AC #6: Outer-layer Mute on horizontal zeroes & restores outer_horizontal_mult cleanly", mute_on_ok and mute_off_ok)
 
-		# Dragging sliders updates 2D live preview (Visual == 0m delta, Gun Kick > 0.25m delta)
+		# Per-slider one-click reset across Outer / Values / Physics / Optic panels
+		core.set_dimension_value("vertical", 180.0)
+		var outer_changed: bool = is_equal_approx(prof.outer_vertical_mult, 1.8) and weapon_mgr.active_preset_index == -1
+		core.reset_dimension("vertical")
+		var outer_reset_ok: bool = is_equal_approx(prof.outer_vertical_mult, 1.0) and weapon_mgr.active_preset_index == 1
+
+		prof.view_pitch_deg = 3.25
+		weapon_mgr.mark_custom_preset()
+		values_panel.reset_param("view_pitch_deg")
+		var val_reset_ok: bool = is_equal_approx(prof.view_pitch_deg, orig_v)
+
+		prof.view_stiffness = 410.0
+		weapon_mgr.mark_custom_preset()
+		physics_panel.reset_param("view_stiffness")
+		var phys_reset_ok: bool = is_equal_approx(prof.view_stiffness, orig_stiff)
+
+		var cur_res: WeaponResource = weapon_mgr.current_weapon.resources
+		cur_res.ads_eye_distance = 0.220
+		weapon_mgr.apply_gunplay_preset(1)
+		var optic_preserved: bool = is_equal_approx(cur_res.ads_eye_distance, 0.220)
+		optic_panel.reset_param("ads_eye_distance")
+		var optic_reset_ok: bool = is_equal_approx(cur_res.ads_eye_distance, 0.105)
+		_check(
+			"AC #6: Per-slider one-click reset restores 100% outer, last-preset base/physics, and factory optic",
+			outer_changed and outer_reset_ok and val_reset_ok and phys_reset_ok and optic_preserved and optic_reset_ok,
+		)
+
+		# Dragging outer sliders updates 2D live preview (Visual == 0m delta, Gun Kick > 0.25m delta)
 		lab_hud.set_compare_params(15, 15.0, 1.0)
 		core.set_dimension_value("visual", 0.0)
 		await create_timer(0.06).timeout
@@ -200,12 +256,12 @@ func _run() -> void:
 		core.set_dimension_value("gun_kick", 0.0)
 		await create_timer(0.06).timeout
 		var prev_gk0: Dictionary = lab_hud.get_preview_run()
-		core.set_dimension_value("gun_kick", 3.0)
+		core.set_dimension_value("gun_kick", 200.0)
 		await create_timer(0.06).timeout
-		var prev_gk3: Dictionary = lab_hud.get_preview_run()
-		var diff_gk_ui: Dictionary = RecoilTargetSimulator.compute_comparison(prev_gk0, prev_gk3)
+		var prev_gk200: Dictionary = lab_hud.get_preview_run()
+		var diff_gk_ui: Dictionary = RecoilTargetSimulator.compute_comparison(prev_gk0, prev_gk200)
 		_check(
-			"AC #6: Core sliders live-refresh 2D preview (Visual 0->200% == 0m; Gun Kick 0->3° > 0.25m)",
+			"AC #6: Outer sliders live-refresh 2D preview (Visual 0->200% == 0m; Gun Kick 0->200% > 0.25m)",
 			float(diff_vis_ui.get("max_point_delta_m", 99.0)) < 0.0001
 			and float(diff_gk_ui.get("max_point_delta_m", 0.0)) > 0.25,
 		)

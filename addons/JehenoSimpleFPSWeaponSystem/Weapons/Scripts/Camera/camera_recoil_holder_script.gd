@@ -67,13 +67,17 @@ func apply_view_kick(
 	var seed_val: int = profile.lab_seed
 	var mult: float = lerpf(profile.view_hip_multiplier, profile.view_ads_multiplier, ads_alpha)
 	var phase_v: float = profile.get_burst_view_multiplier(shot_index)
-	var vis_scale: float = maxf(profile.visual_recoil_scale, 0.0)
+	var eff_pitch: float = profile.get_effective_view_pitch_deg()
+	var eff_pitch_rand: float = profile.get_effective_view_pitch_random_deg()
+	var eff_yaw_bias: float = profile.get_effective_view_yaw_bias_deg()
+	var eff_yaw_rand: float = profile.get_effective_view_yaw_random_deg()
+	var vis_scale: float = profile.get_effective_visual_recoil_scale()
 
 	var pitch_deg: float = 0.0
 	var yaw_deg: float = 0.0
 	var roll_deg: float = 0.0
-	var has_vertical: bool = absf(profile.view_pitch_deg) > 0.0001
-	var has_horizontal: bool = absf(profile.view_yaw_random_deg) > 0.0001 or absf(profile.view_yaw_bias_deg) > 0.0001
+	var has_vertical: bool = absf(eff_pitch) > 0.0001
+	var has_horizontal: bool = absf(eff_yaw_rand) > 0.0001 or absf(eff_yaw_bias) > 0.0001
 
 	if deterministic:
 		var pitch_jitter: float = DeterministicJitter.symmetric(shot_index, 0, seed_val)
@@ -81,17 +85,17 @@ func apply_view_kick(
 		var roll_jitter: float = DeterministicJitter.symmetric(shot_index, 2, seed_val)
 		if has_vertical:
 			var climb: float = maxf(pattern_step.x, 0.0) * profile.pattern_pitch_scale
-			pitch_deg = (profile.view_pitch_deg * climb + profile.view_pitch_random_deg * pitch_jitter) * phase_v
+			pitch_deg = (eff_pitch * climb + eff_pitch_rand * pitch_jitter) * phase_v
 		if has_horizontal:
-			yaw_deg = (profile.view_yaw_bias_deg + profile.view_yaw_random_deg * (
+			yaw_deg = (eff_yaw_bias + eff_yaw_rand * (
 				pattern_step.y * profile.pattern_yaw_scale + 0.35 * yaw_jitter
 			)) * phase_v
 		roll_deg = profile.view_roll_deg * (0.45 * pattern_step.y + 0.75 * roll_jitter) * vis_scale
 	else:
 		if has_vertical:
-			pitch_deg = (profile.view_pitch_deg + _rng.randf_range(-profile.view_pitch_random_deg, profile.view_pitch_random_deg)) * phase_v
+			pitch_deg = (eff_pitch + _rng.randf_range(-eff_pitch_rand, eff_pitch_rand)) * phase_v
 		if has_horizontal:
-			yaw_deg = (profile.view_yaw_bias_deg + _rng.randf_range(-profile.view_yaw_random_deg, profile.view_yaw_random_deg)) * phase_v
+			yaw_deg = (eff_yaw_bias + _rng.randf_range(-eff_yaw_rand, eff_yaw_rand)) * phase_v
 		roll_deg = _rng.randf_range(-profile.view_roll_deg, profile.view_roll_deg) * vis_scale
 
 	var pitch_rad: float = deg_to_rad(pitch_deg) * mult

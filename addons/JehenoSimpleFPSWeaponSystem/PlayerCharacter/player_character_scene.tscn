@@ -1542,7 +1542,7 @@ far = 1000.0
 unique_name_in_owner = true
 transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 0, 0.715, 0)
 script = ExtResource("14_2pclp")
-start_weapons = [NodePath("WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/JakHeadhunter"), NodePath("WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/AssaultRifle"), NodePath("WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/Pistol"), NodePath("WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/Shotgun"), NodePath("WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/SniperRifle"), NodePath("WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/RocketLauncher")]
+start_weapons = [NodePath("WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/JakHeadhunter"), NodePath("WeaponBase/IdleSwayNode/GunBobNode/GunKickNode/WeaponContainer/AssaultRifle")]
 
 [node name="WeaponBase" type="Node3D" parent="WeaponManager" unique_id=1900000101]
 unique_name_in_owner = true

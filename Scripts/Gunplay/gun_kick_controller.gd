@@ -70,8 +70,8 @@ func apply_kick(
 			if deterministic
 			else jitter_gk_yaw
 		)
-		gk_pitch_rad = deg_to_rad(profile.gun_kick_pitch_deg * climb * phase_g) * mult
-		gk_yaw_rad = -deg_to_rad(profile.gun_kick_yaw_deg * swing_y * phase_g) * mult
+		gk_pitch_rad = deg_to_rad(profile.get_effective_gun_kick_pitch_deg() * climb * phase_g) * mult
+		gk_yaw_rad = -deg_to_rad(profile.get_effective_gun_kick_yaw_deg() * swing_y * phase_g) * mult
 
 	var fas_pitch_rad: float = 0.0
 	var fas_yaw_rad: float = 0.0
@@ -101,8 +101,8 @@ func apply_kick(
 		aim_spring.add_displacement(kick_aim * 0.35)
 		aim_spring.add_impulse(kick_aim * (rot_omega * 1.65))
 
-	# 2. Pure Visual Recoil (local Z/X/Y kickback + Z roll twist), scaled by visual_recoil_scale.
-	var vis_scale: float = maxf(profile.visual_recoil_scale, 0.0)
+	# 2. Pure Visual Recoil (local Z/X/Y kickback + Z roll twist), scaled by effective visual scale.
+	var vis_scale: float = profile.get_effective_visual_recoil_scale()
 	if profile.gun_kick_enabled and vis_scale > 0.0001:
 		var jitter_x: float = (
 			DeterministicJitter.symmetric(shot_index, 3, seed_val)

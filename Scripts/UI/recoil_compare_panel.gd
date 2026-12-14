@@ -208,7 +208,7 @@ func _build_ui(font: Font) -> void:
 
 	_canvas = RecoilCompareCanvas.new()
 	_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_canvas.custom_minimum_size = Vector2(360.0, 320.0)
+	_canvas.custom_minimum_size = Vector2(300.0, 320.0)
 	_canvas.set_font(font)
 	root_box.add_child(_canvas)
 

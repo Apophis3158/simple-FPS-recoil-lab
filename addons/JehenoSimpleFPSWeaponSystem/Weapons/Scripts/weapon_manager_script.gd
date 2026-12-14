@@ -42,6 +42,7 @@ var auto_test_lock_manual_input: bool = false
 
 var decal_pool: BulletDecalPool = null
 var active_preset_index: int = 0
+var last_preset_index: int = 0
 var active_preset_name: String = "1. MWIII 均衡基准"
 var active_decal_color: Color = Color(0.12, 0.44, 0.96, 1.0)
 
@@ -425,6 +426,7 @@ func apply_gunplay_preset(index : int) -> void:
 	var res : WeaponResource = current_weapon.resources if current_weapon != null else null
 	var preset : Dictionary = GunplayPresets.apply_preset(index, profile, res)
 	active_preset_index = int(preset["id"])
+	last_preset_index = active_preset_index
 	active_preset_name = String(preset["name"])
 	active_decal_color = preset["decal_color"]
 	preset_changed.emit(active_preset_index, active_preset_name, active_decal_color)
@@ -437,6 +439,21 @@ func mark_custom_preset() -> void:
 	active_preset_name = "自定义 (Custom)"
 	active_decal_color = GunplayPresets.CUSTOM_DECAL_COLOR
 	preset_changed.emit(active_preset_index, active_preset_name, active_decal_color)
+
+
+func refresh_preset_custom_state(force_custom: bool = false) -> void:
+	var profile : GunplayProfile = get_active_gunplay_profile()
+	if !force_custom and GunplayPresets.matches_preset(last_preset_index, profile):
+		var preset : Dictionary = GunplayPresets.get_preset(last_preset_index)
+		var target_idx : int = int(preset["id"])
+		if active_preset_index == target_idx:
+			return
+		active_preset_index = target_idx
+		active_preset_name = String(preset["name"])
+		active_decal_color = preset["decal_color"]
+		preset_changed.emit(active_preset_index, active_preset_name, active_decal_color)
+	else:
+		mark_custom_preset()
 
 
 func instant_refill_ammo() -> void:

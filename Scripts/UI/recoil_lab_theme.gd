@@ -2,8 +2,8 @@ class_name RecoilLabTheme
 extends RefCounted
 
 ## Static UI theme and compact widget factory for the FPS Recoil Laboratory.
-## Enforces high-contrast dark slate readability, Chinese font fallback, and
-## consistent styling across all 5 modular HUD scripts.
+## Enforces high-contrast dark slate readability, Chinese font fallback,
+## compact 5-tab styling, and per-slider one-click + right-click reset buttons.
 
 const COLOR_PANEL_BG: Color = Color(0.055, 0.065, 0.082, 0.94)
 const COLOR_CARD_BG: Color = Color(0.085, 0.100, 0.125, 0.92)
@@ -15,6 +15,7 @@ const COLOR_SOLO: Color = Color(0.96, 0.74, 0.18, 1.0)
 const COLOR_MUTE: Color = Color(0.92, 0.30, 0.36, 1.0)
 const COLOR_LIVE_RNG: Color = Color(0.86, 0.42, 0.98, 1.0)
 const COLOR_PREVIEW: Color = Color(0.68, 0.92, 0.38, 0.90)
+const COLOR_RESET_DIRTY: Color = Color(0.96, 0.74, 0.18, 1.0)
 
 
 static func create_font() -> SystemFont:
@@ -26,6 +27,7 @@ static func create_font() -> SystemFont:
 		"Microsoft YaHei",
 		"Noto Sans CJK SC",
 		"Segoe UI",
+		"Segoe UI Symbol",
 		"Sans-Serif",
 	])
 	return font
@@ -66,13 +68,14 @@ static func build_theme(font: Font) -> Theme:
 	t.set_color("font_color", "Button", COLOR_TEXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
 	t.set_color("font_pressed_color", "Button", Color.WHITE)
+	t.set_color("font_disabled_color", "Button", Color(0.45, 0.50, 0.58, 0.45))
 	t.set_color("font_color", "CheckBox", COLOR_TEXT)
 
-	t.set_stylebox("panel", "PanelContainer", make_box(COLOR_PANEL_BG, COLOR_BORDER, 1, 10.0, 8.0, 4))
-	t.set_stylebox("normal", "Button", make_box(Color(0.11, 0.13, 0.16, 0.95), COLOR_BORDER, 1, 7.0, 4.0, 3))
-	t.set_stylebox("hover", "Button", make_box(Color(0.16, 0.20, 0.25, 0.98), Color(1.0, 1.0, 1.0, 0.28), 1, 7.0, 4.0, 3))
-	t.set_stylebox("pressed", "Button", make_box(Color(0.08, 0.10, 0.13, 1.0), COLOR_ACCENT, 1, 7.0, 4.0, 3))
-	t.set_stylebox("disabled", "Button", make_box(Color(0.08, 0.09, 0.11, 0.6), Color(1.0, 1.0, 1.0, 0.06), 1, 7.0, 4.0, 3))
+	t.set_stylebox("panel", "PanelContainer", make_box(COLOR_PANEL_BG, COLOR_BORDER, 1, 8.0, 7.0, 4))
+	t.set_stylebox("normal", "Button", make_box(Color(0.11, 0.13, 0.16, 0.95), COLOR_BORDER, 1, 6.0, 4.0, 3))
+	t.set_stylebox("hover", "Button", make_box(Color(0.16, 0.20, 0.25, 0.98), Color(1.0, 1.0, 1.0, 0.28), 1, 6.0, 4.0, 3))
+	t.set_stylebox("pressed", "Button", make_box(Color(0.08, 0.10, 0.13, 1.0), COLOR_ACCENT, 1, 6.0, 4.0, 3))
+	t.set_stylebox("disabled", "Button", make_box(Color(0.08, 0.09, 0.11, 0.45), Color(1.0, 1.0, 1.0, 0.06), 1, 6.0, 4.0, 3))
 
 	var slider_bg: StyleBoxFlat = make_box(Color(0.14, 0.17, 0.21, 1.0), Color(1.0, 1.0, 1.0, 0.10), 1, 0.0, 2.0, 2)
 	var slider_fill: StyleBoxFlat = make_box(Color(0.22, 0.68, 0.88, 0.95), Color(0.32, 0.84, 1.0, 0.95), 0, 0.0, 2.0, 2)
@@ -81,11 +84,12 @@ static func build_theme(font: Font) -> Theme:
 	t.set_stylebox("grabber_area_highlight", "HSlider", slider_fill)
 
 	t.set_stylebox("panel", "TabContainer", make_box(Color(0.05, 0.06, 0.075, 0.72), COLOR_BORDER, 1, 6.0, 6.0, 3))
-	t.set_stylebox("tab_selected", "TabContainer", make_box(Color(0.14, 0.22, 0.30, 0.98), COLOR_ACCENT, 1, 10.0, 5.0, 3))
-	t.set_stylebox("tab_unselected", "TabContainer", make_box(Color(0.08, 0.095, 0.12, 0.85), COLOR_BORDER, 1, 10.0, 5.0, 3))
-	t.set_stylebox("tab_hovered", "TabContainer", make_box(Color(0.12, 0.16, 0.21, 0.95), Color(1.0, 1.0, 1.0, 0.24), 1, 10.0, 5.0, 3))
+	t.set_stylebox("tab_selected", "TabContainer", make_box(Color(0.14, 0.22, 0.30, 0.98), COLOR_ACCENT, 1, 7.0, 4.0, 3))
+	t.set_stylebox("tab_unselected", "TabContainer", make_box(Color(0.08, 0.095, 0.12, 0.85), COLOR_BORDER, 1, 7.0, 4.0, 3))
+	t.set_stylebox("tab_hovered", "TabContainer", make_box(Color(0.12, 0.16, 0.21, 0.95), Color(1.0, 1.0, 1.0, 0.24), 1, 7.0, 4.0, 3))
 	t.set_color("font_selected_color", "TabContainer", Color.WHITE)
 	t.set_color("font_unselected_color", "TabContainer", COLOR_MUTED)
+	t.set_font_size("font_size", "TabContainer", 10)
 	return t
 
 
@@ -103,6 +107,49 @@ static func make_button(text: String, min_h: float = 24.0) -> Button:
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = Vector2(0.0, min_h)
 	return btn
+
+
+static func make_reset_button(on_reset: Callable, tooltip: String = "复原默认基准 (也可右键滑块)") -> Button:
+	var btn: Button = Button.new()
+	btn.text = "↺"
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.custom_minimum_size = Vector2(22.0, 20.0)
+	btn.tooltip_text = tooltip
+	btn.add_theme_font_size_override("font_size", 11)
+	if on_reset.is_valid():
+		btn.pressed.connect(func() -> void: on_reset.call())
+	style_reset_button(btn, false)
+	return btn
+
+
+static func style_reset_button(btn: Button, dirty: bool) -> void:
+	if btn == null:
+		return
+	btn.disabled = !dirty
+	if dirty:
+		var bg: Color = Color(COLOR_RESET_DIRTY.r * 0.24, COLOR_RESET_DIRTY.g * 0.24, COLOR_RESET_DIRTY.b * 0.24, 0.96)
+		var hover_bg: Color = Color(COLOR_RESET_DIRTY.r * 0.36, COLOR_RESET_DIRTY.g * 0.36, COLOR_RESET_DIRTY.b * 0.36, 1.0)
+		btn.add_theme_stylebox_override("normal", make_box(bg, COLOR_RESET_DIRTY, 1, 2.0, 1.0, 3))
+		btn.add_theme_stylebox_override("hover", make_box(hover_bg, COLOR_RESET_DIRTY, 1, 2.0, 1.0, 3))
+		btn.add_theme_stylebox_override("pressed", make_box(bg, COLOR_RESET_DIRTY, 1, 2.0, 1.0, 3))
+		btn.add_theme_color_override("font_color", COLOR_RESET_DIRTY)
+	else:
+		btn.remove_theme_stylebox_override("normal")
+		btn.remove_theme_stylebox_override("hover")
+		btn.remove_theme_stylebox_override("pressed")
+		btn.add_theme_color_override("font_color", COLOR_MUTED)
+
+
+static func attach_slider_right_click_reset(slider: HSlider, on_reset: Callable) -> void:
+	if slider == null or !on_reset.is_valid():
+		return
+	slider.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton:
+			var mb: InputEventMouseButton = ev as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
+				on_reset.call()
+				slider.accept_event()
+	)
 
 
 static func style_toggle(btn: Button, active: bool, accent: Color = COLOR_ACCENT) -> void:
@@ -144,13 +191,14 @@ static func make_slider_row(
 	fmt: String,
 	on_changed: Callable,
 	tooltip: String = "",
+	on_reset: Callable = Callable(),
 ) -> Dictionary:
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", 5)
 	row.tooltip_text = tooltip
 
 	var name_lbl: Label = make_label(label_text, 10, COLOR_TEXT)
-	name_lbl.custom_minimum_size = Vector2(138.0, 0.0)
+	name_lbl.custom_minimum_size = Vector2(118.0, 0.0)
 	name_lbl.clip_text = true
 	name_lbl.tooltip_text = tooltip
 	row.add_child(name_lbl)
@@ -160,18 +208,25 @@ static func make_slider_row(
 	slider.max_value = max_val
 	slider.step = step
 	slider.focus_mode = Control.FOCUS_NONE
+	slider.custom_minimum_size = Vector2(68.0, 0.0)
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.tooltip_text = tooltip
+	slider.tooltip_text = tooltip if tooltip != "" else "右键滑块可快速复原基准"
 	row.add_child(slider)
 
 	var val_lbl: Label = make_label(fmt % min_val, 10, COLOR_MUTED)
-	val_lbl.custom_minimum_size = Vector2(56.0, 0.0)
+	val_lbl.custom_minimum_size = Vector2(54.0, 0.0)
 	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(val_lbl)
+
+	var reset_btn: Button = null
+	if on_reset.is_valid():
+		reset_btn = make_reset_button(on_reset)
+		row.add_child(reset_btn)
+		attach_slider_right_click_reset(slider, on_reset)
 
 	slider.value_changed.connect(func(v: float) -> void:
 		val_lbl.text = fmt % v
 		on_changed.call(v)
 	)
 	parent.add_child(row)
-	return { "row": row, "slider": slider, "value_label": val_lbl, "fmt": fmt }
+	return { "row": row, "slider": slider, "value_label": val_lbl, "reset_btn": reset_btn, "fmt": fmt }

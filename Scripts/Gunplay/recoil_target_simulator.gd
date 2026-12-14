@@ -127,9 +127,13 @@ static func simulate(
 		if p.view_kick_enabled:
 			var view_mult: float = lerpf(p.view_hip_multiplier, p.view_ads_multiplier, ads)
 			var phase_v: float = p.get_burst_view_multiplier(shot_index)
-			var vis_scale: float = maxf(p.visual_recoil_scale, 0.0)
-			var has_vertical: bool = absf(p.view_pitch_deg) > 0.0001
-			var has_horizontal: bool = absf(p.view_yaw_random_deg) > 0.0001 or absf(p.view_yaw_bias_deg) > 0.0001
+			var eff_pitch: float = p.get_effective_view_pitch_deg()
+			var eff_pitch_rand: float = p.get_effective_view_pitch_random_deg()
+			var eff_yaw_bias: float = p.get_effective_view_yaw_bias_deg()
+			var eff_yaw_rand: float = p.get_effective_view_yaw_random_deg()
+			var vis_scale: float = p.get_effective_visual_recoil_scale()
+			var has_vertical: bool = absf(eff_pitch) > 0.0001
+			var has_horizontal: bool = absf(eff_yaw_rand) > 0.0001 or absf(eff_yaw_bias) > 0.0001
 			var pitch_deg: float = 0.0
 			var yaw_deg: float = 0.0
 			var roll_deg: float = 0.0
@@ -140,17 +144,17 @@ static func simulate(
 				var roll_jitter: float = DeterministicJitter.symmetric(shot_index, 2, seed_val)
 				if has_vertical:
 					var climb: float = maxf(step.x, 0.0) * p.pattern_pitch_scale
-					pitch_deg = (p.view_pitch_deg * climb + p.view_pitch_random_deg * pitch_jitter) * phase_v
+					pitch_deg = (eff_pitch * climb + eff_pitch_rand * pitch_jitter) * phase_v
 				if has_horizontal:
-					yaw_deg = (p.view_yaw_bias_deg + p.view_yaw_random_deg * (
+					yaw_deg = (eff_yaw_bias + eff_yaw_rand * (
 						step.y * p.pattern_yaw_scale + 0.35 * yaw_jitter
 					)) * phase_v
 				roll_deg = p.view_roll_deg * (0.45 * step.y + 0.75 * roll_jitter) * vis_scale
 			else:
 				if has_vertical:
-					pitch_deg = (p.view_pitch_deg + rng.randf_range(-p.view_pitch_random_deg, p.view_pitch_random_deg)) * phase_v
+					pitch_deg = (eff_pitch + rng.randf_range(-eff_pitch_rand, eff_pitch_rand)) * phase_v
 				if has_horizontal:
-					yaw_deg = (p.view_yaw_bias_deg + rng.randf_range(-p.view_yaw_random_deg, p.view_yaw_random_deg)) * phase_v
+					yaw_deg = (eff_yaw_bias + rng.randf_range(-eff_yaw_rand, eff_yaw_rand)) * phase_v
 				roll_deg = rng.randf_range(-p.view_roll_deg, p.view_roll_deg) * vis_scale
 
 			var pitch_rad: float = deg_to_rad(pitch_deg) * view_mult
@@ -190,8 +194,8 @@ static func simulate(
 				if deterministic
 				else jitter_gk_yaw
 			)
-			gk_pitch_rad = deg_to_rad(p.gun_kick_pitch_deg * gk_climb * phase_g) * gun_mult
-			gk_yaw_rad = -deg_to_rad(p.gun_kick_yaw_deg * swing_y * phase_g) * gun_mult
+			gk_pitch_rad = deg_to_rad(p.get_effective_gun_kick_pitch_deg() * gk_climb * phase_g) * gun_mult
+			gk_yaw_rad = -deg_to_rad(p.get_effective_gun_kick_yaw_deg() * swing_y * phase_g) * gun_mult
 
 		var fas_pitch_rad: float = 0.0
 		var fas_yaw_rad: float = 0.0
@@ -385,14 +389,14 @@ static func compute_envelope_from_runs(runs: Array[Dictionary], run_label: Strin
 
 
 static func format_profile_summary(p: GunplayProfile) -> String:
-	return "V %.2f° · H %.2f° · GK %.2f°/%.2f° · FAS %.0f%% · Sway %.2fx · Vis %.0f%%" % [
-		p.view_pitch_deg,
-		p.view_yaw_random_deg,
-		p.gun_kick_pitch_deg,
-		p.gun_kick_yaw_deg,
-		p.firing_aim_stability * 100.0,
-		p.idle_sway_scale,
-		p.visual_recoil_scale * 100.0,
+	return "V %.2f° · H %.2f° · GK %.2f°/%.2f° · FAS ±%.2f° · Sway %.2fx · Vis %.0f%%" % [
+		p.get_effective_view_pitch_deg(),
+		p.get_effective_view_yaw_random_deg(),
+		p.get_effective_gun_kick_pitch_deg(),
+		p.get_effective_gun_kick_yaw_deg(),
+		p.get_firing_aim_deviation_deg(),
+		p.get_effective_idle_sway_scale(),
+		p.get_effective_visual_recoil_scale() * 100.0,
 	]
 
 
@@ -428,11 +432,12 @@ static func _eval_idle_sway(
 	t: float,
 	noise: FastNoiseLite,
 ) -> Transform3D:
-	if !p.idle_sway_enabled or p.idle_sway_scale <= 0.0001:
+	var eff_sway: float = p.get_effective_idle_sway_scale()
+	if !p.idle_sway_enabled or eff_sway <= 0.0001:
 		return Transform3D.IDENTITY
 
 	var ads_scale: float = lerpf(1.0, p.idle_ads_multiplier, ads_alpha)
-	var total_scale: float = ads_scale * p.idle_sway_scale
+	var total_scale: float = ads_scale * eff_sway
 
 	var phase: float = t * p.idle_frequency
 	var n_t: float = t * p.idle_noise_frequency

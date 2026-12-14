@@ -54,8 +54,8 @@ func _run() -> void:
 		jak_res != null and jak_res.weapon_id == 6 and jak_res.weapon_name == "JAK Headhunter",
 	)
 	_check(
-		"AssaultRifle (id=2) remains available in weapon_stack",
-		weapon_mgr.weapon_stack.has(6) and weapon_mgr.weapon_stack.has(2) and weapon_mgr.weapon_list.has(2),
+		"Only JAK Headhunter (id=6) and AssaultRifle (id=2) are bound in weapon_stack",
+		weapon_mgr.weapon_stack.size() == 2 and weapon_mgr.weapon_stack.has(6) and weapon_mgr.weapon_stack.has(2) and weapon_mgr.weapon_list.has(2),
 	)
 
 	# 2. Modular hierarchy, identity model root, and exact attachment mount transforms
@@ -180,13 +180,17 @@ func _run() -> void:
 	)
 	_check("Runtime switch AssaultRifle (2) -> JAK Headhunter (6)", back_on_jak_ok)
 
-	# 8. RecoilLabHUD weapon switcher row exists & uses clean 2-tab layout
+	# 8. RecoilLabHUD weapon switcher row exists & uses clean 5-tab layout
 	var switcher_row: Node = lab_hud.find_child("WeaponSwitcherRow", true, false) if lab_hud != null else null
 	var tabs: TabContainer = _find_tab_container(lab_hud) if lab_hud != null else null
 	_check(
-		"RecoilLabHUD has WeaponSwitcherRow & 2 tabs (核心后坐力 / 高级物理 & 场地)",
-		switcher_row != null and tabs != null and tabs.get_tab_count() == 2
-		and tabs.get_tab_title(0) == "核心后坐力" and tabs.get_tab_title(1) == "高级物理 & 场地",
+		"RecoilLabHUD has WeaponSwitcherRow & 5 tabs (外围调校 / 后坐力值 / 物理阶段 / 瞄具开镜 / 靶场对照)",
+		switcher_row != null and tabs != null and tabs.get_tab_count() == 5
+		and tabs.get_tab_title(0) == "外围调校"
+		and tabs.get_tab_title(1) == "后坐力值"
+		and tabs.get_tab_title(2) == "物理阶段"
+		and tabs.get_tab_title(3) == "瞄具开镜"
+		and tabs.get_tab_title(4) == "靶场对照",
 	)
 
 	print("MW3 WEAPON INTEGRATION: %s (failures=%d)" % ["PASS" if _failures == 0 else "FAIL", _failures])
