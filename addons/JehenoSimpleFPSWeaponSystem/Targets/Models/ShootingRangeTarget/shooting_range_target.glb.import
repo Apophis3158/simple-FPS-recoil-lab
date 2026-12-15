@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://1dml1wu3k2i8"
-path="res://.godot/imported/shooting_range_target.glb-294d403ed5a6b750748af913a2ee3851.scn"
+path="res://.godot/imported/shooting_range_target.glb-3fc63734c0d5beb7b5726488e2b44980.scn"
 
 [deps]
 
-source_file="res://Godot-simple-FPS-weapon-system/addons/JehenoSimpleFPSWeaponSystem/Targets/Models/ShootingRangeTarget/shooting_range_target.glb"
-dest_files=["res://.godot/imported/shooting_range_target.glb-294d403ed5a6b750748af913a2ee3851.scn"]
+source_file="res://addons/JehenoSimpleFPSWeaponSystem/Targets/Models/ShootingRangeTarget/shooting_range_target.glb"
+dest_files=["res://.godot/imported/shooting_range_target.glb-3fc63734c0d5beb7b5726488e2b44980.scn"]
 
 [params]
 

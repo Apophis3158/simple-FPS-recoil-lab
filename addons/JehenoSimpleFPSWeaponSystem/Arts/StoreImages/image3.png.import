@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dufqp60kl1kpj"
-path="res://.godot/imported/image3.png-6fa60e5907187118f82ef2ffc8a4f99a.ctex"
+path="res://.godot/imported/image3.png-0f5bd317ce60d3ab671f9a6236ebcdd9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Godot-simple-FPS-weapon-system/addons/JehenoSimpleFPSWeaponSystem/Arts/StoreImages/image3.png"
-dest_files=["res://.godot/imported/image3.png-6fa60e5907187118f82ef2ffc8a4f99a.ctex"]
+source_file="res://addons/JehenoSimpleFPSWeaponSystem/Arts/StoreImages/image3.png"
+dest_files=["res://.godot/imported/image3.png-0f5bd317ce60d3ab671f9a6236ebcdd9.ctex"]
 
 [params]
 

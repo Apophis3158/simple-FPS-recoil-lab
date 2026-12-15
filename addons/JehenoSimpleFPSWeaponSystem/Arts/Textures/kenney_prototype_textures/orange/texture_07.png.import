@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bm63m8c8puw60"
-path="res://.godot/imported/texture_07.png-a31b3accd3855d00053cb33646bbbee2.ctex"
+path="res://.godot/imported/texture_07.png-c668d48312887e0fe939a6c4cfcb75eb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Godot-simple-FPS-weapon-system/addons/JehenoSimpleFPSWeaponSystem/Arts/Textures/kenney_prototype_textures/orange/texture_07.png"
-dest_files=["res://.godot/imported/texture_07.png-a31b3accd3855d00053cb33646bbbee2.ctex"]
+source_file="res://addons/JehenoSimpleFPSWeaponSystem/Arts/Textures/kenney_prototype_textures/orange/texture_07.png"
+dest_files=["res://.godot/imported/texture_07.png-c668d48312887e0fe939a6c4cfcb75eb.ctex"]
 
 [params]
 

@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://6muiecysjefp"
-path="res://.godot/imported/Ammo Canister.glb-356d9be8d405dceae41968d4f765bbf5.scn"
+path="res://.godot/imported/Ammo Canister.glb-ce61f33698b751bd28c5fb1f858d0800.scn"
 
 [deps]
 
-source_file="res://Godot-simple-FPS-weapon-system/addons/JehenoSimpleFPSWeaponSystem/Weapons/Models/Weapons/Ammo Canister.glb"
-dest_files=["res://.godot/imported/Ammo Canister.glb-356d9be8d405dceae41968d4f765bbf5.scn"]
+source_file="res://addons/JehenoSimpleFPSWeaponSystem/Weapons/Models/Weapons/Ammo Canister.glb"
+dest_files=["res://.godot/imported/Ammo Canister.glb-ce61f33698b751bd28c5fb1f858d0800.scn"]
 
 [params]
 

@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://d30wl52ga0np2"
-path="res://.godot/imported/Weapons.fbx-de08470e82538bec59ee7074c4c69b37.scn"
+path="res://.godot/imported/Weapons.fbx-bab782d45b786a95c9bd373dd8871a2f.scn"
 
 [deps]
 
-source_file="res://Godot-simple-FPS-weapon-system/addons/JehenoSimpleFPSWeaponSystem/Weapons/Models/Weapons/Weapons.fbx"
-dest_files=["res://.godot/imported/Weapons.fbx-de08470e82538bec59ee7074c4c69b37.scn"]
+source_file="res://addons/JehenoSimpleFPSWeaponSystem/Weapons/Models/Weapons/Weapons.fbx"
+dest_files=["res://.godot/imported/Weapons.fbx-bab782d45b786a95c9bd373dd8871a2f.scn"]
 
 [params]
 

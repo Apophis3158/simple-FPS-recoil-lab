@@ -3,12 +3,12 @@
 importer="font_data_dynamic"
 type="FontFile"
 uid="uid://bwr73i28ligrq"
-path="res://.godot/imported/Ticketing.ttf-a9715e3e2147e600c7b440e0f2a25008.fontdata"
+path="res://.godot/imported/Ticketing.ttf-9b22e54f64cd1530b6cb5facdeee3ab4.fontdata"
 
 [deps]
 
-source_file="res://Godot-simple-FPS-weapon-system/addons/JehenoSimpleFPSWeaponSystem/Arts/Fonts/Ticketing.ttf"
-dest_files=["res://.godot/imported/Ticketing.ttf-a9715e3e2147e600c7b440e0f2a25008.fontdata"]
+source_file="res://addons/JehenoSimpleFPSWeaponSystem/Arts/Fonts/Ticketing.ttf"
+dest_files=["res://.godot/imported/Ticketing.ttf-9b22e54f64cd1530b6cb5facdeee3ab4.fontdata"]
 
 [params]
 

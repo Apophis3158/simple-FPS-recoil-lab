@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://ddo8gcuugdj7v"
-path="res://.godot/imported/scene.gltf-c17388ed18b44e3f8d95eb73e344f0d4.scn"
+path="res://.godot/imported/scene.gltf-0610452ca5629b1e45c65f19c11acd56.scn"
 
 [deps]
 
-source_file="res://Godot-simple-FPS-weapon-system/addons/JehenoSimpleFPSWeaponSystem/Weapons/Models/Weapons/low_poly_rpg-7/scene.gltf"
-dest_files=["res://.godot/imported/scene.gltf-c17388ed18b44e3f8d95eb73e344f0d4.scn"]
+source_file="res://addons/JehenoSimpleFPSWeaponSystem/Weapons/Models/Weapons/low_poly_rpg-7/scene.gltf"
+dest_files=["res://.godot/imported/scene.gltf-0610452ca5629b1e45c65f19c11acd56.scn"]
 
 [params]
 
