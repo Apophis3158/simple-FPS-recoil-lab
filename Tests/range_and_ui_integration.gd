@@ -9,7 +9,7 @@ extends SceneTree
 ## 6. LiveRecoilTester deterministic repeatability, A/B overlay, and 3-burst LIVE_RNG envelope
 ##
 ## Run with:
-##   Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/range_and_ui_integration.gd
+##   godot --headless --path . --script res://Tests/range_and_ui_integration.gd
 ## Exit code 0 == all checks passed.
 
 var _failures: int = 0

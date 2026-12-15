@@ -25,15 +25,15 @@
 
 ## 3. 环境、子模块与命令行验证
 
-- **引擎**：Godot 4.7.2（`Forward Plus`、`Jolt Physics`、Windows `d3d12`）；无角色手臂模型（纯 3D ViewModel + 光学红点视差对齐）。
+- **引擎**：Godot 4（`Forward Plus`、`Jolt Physics`、Windows `d3d12`）；无角色手臂模型（纯 3D ViewModel + 光学红点视差对齐）。
 - **语法**：严格使用 Godot 4.x GDScript 显式静态类型（变量、参数、返回值均加类型注解）。
 - **资产子模块**：`Assets/MW3` 为 Git Submodule（`https://github.com/Apophis3158/mw3-weapon-assets.git`），首次克隆后需执行 `git submodule update --init --recursive`。
 - **完整命令行验证清单**（全部退出码 `0` = 通过，共 72 项断言）：
-  - 资源导入检查：`H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import --quit`
-  - 后坐力机制、外围倍率层与确定性自测（18 项）：`H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/recoil_mode_selftest.gd`
-  - 真实场景 6 维弹道耦合验证（6 项，覆盖 AC #1–#5）：`H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/recoil_ballistics_integration.gd`
-  - MW3 默认武器、2 武器槽位与 5 标签页验证（16 项，覆盖 AC #7）：`H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/mw3_weapon_integration.gd`
-  - 简洁靶场、4 预设、外围 Solo/Mute、单滑块复原、防溢出与 350 行门禁验证（32 项，覆盖 AC #6 + 首发靶心/零外围散布/模拟实弹一致性）：`H:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/range_and_ui_integration.gd`
+  - 资源导入检查：`godot --headless --path . --import --quit`
+  - 后坐力机制、外围倍率层与确定性自测（18 项）：`godot --headless --path . --script res://Tests/recoil_mode_selftest.gd`
+  - 真实场景 6 维弹道耦合验证（6 项，覆盖 AC #1–#5）：`godot --headless --path . --script res://Tests/recoil_ballistics_integration.gd`
+  - MW3 默认武器、2 武器槽位与 5 标签页验证（16 项，覆盖 AC #7）：`godot --headless --path . --script res://Tests/mw3_weapon_integration.gd`
+  - 简洁靶场、4 预设、外围 Solo/Mute、单滑块复原、防溢出与 350 行门禁验证（32 项，覆盖 AC #6 + 首发靶心/零外围散布/模拟实弹一致性）：`godot --headless --path . --script res://Tests/range_and_ui_integration.gd`
 
 ## 4. 当前仓库文件速查表（As-Is File Map）
 

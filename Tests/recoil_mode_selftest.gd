@@ -6,7 +6,7 @@ extends SceneTree
 ## - Orthogonal Viewkick, Ballistic Gun Kick (Pitch/Yaw + centering), Firing Aim Stability,
 ##   Aiming Idle Sway + Idle Jitter, and 0-ballistics Visual Recoil
 ## Run with:
-##   Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://Tests/recoil_mode_selftest.gd
+##   godot --headless --path . --script res://Tests/recoil_mode_selftest.gd
 ## Exit code 0 == all checks passed.
 
 const PROFILE_PATH: String = "res://Resources/Gunplay/ar_cod_default_profile.tres"

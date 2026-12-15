@@ -9,7 +9,7 @@ extends SceneTree
 ##   5. DETERMINISTIC_SEED 30-shot burst reproduces with < 0.001m error across resets
 ##
 ## Run with:
-##   Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://Tests/recoil_ballistics_integration.gd
+##   godot --headless --path . --script res://Tests/recoil_ballistics_integration.gd
 ## Exit code 0 == all checks passed.
 
 const TEST_DIST_M: float = 15.0

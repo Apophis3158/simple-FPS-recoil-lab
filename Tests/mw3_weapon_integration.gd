@@ -5,7 +5,7 @@ extends SceneTree
 ## - Paracord Grip
 ## - Quartermaster Suppressor
 ## Run with:
-##   Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://Tests/mw3_weapon_integration.gd
+##   godot --headless --path . --script res://Tests/mw3_weapon_integration.gd
 ## Exit code 0 == all checks passed.
 
 var _failures: int = 0
