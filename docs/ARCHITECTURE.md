@@ -86,20 +86,21 @@ Per-channel behavior:
 
 ## 4. UI modules
 
-The workbench UI is split into 10 scripts under `Scripts/UI/`. The right drawer clamps its width to the viewport via `GROW_DIRECTION_BEGIN`, `clip_contents = true`, and `get_viewport().size_changed`. Every slider includes a reset button and right-click reset.
+The workbench UI is split into 11 scripts under `Scripts/UI/`. The right drawer clamps its width to the viewport via `GROW_DIRECTION_BEGIN`, `clip_contents = true`, and `get_viewport().size_changed`. Every slider includes a reset button and right-click reset.
 
 | Script | Class | Responsibility |
 | --- | --- | --- |
-| `Scripts/UI/recoil_lab_hud.gd` | `RecoilLabHUD` | Status badge, hotkeys, dual-dock layout, tab assembly, and `LiveRecoilTester` dispatch |
+| `Scripts/UI/recoil_lab_hud.gd` | `RecoilLabHUD` | Status badge, hotkeys, dual-dock layout, tab assembly, language switch broadcast, and `LiveRecoilTester` dispatch |
 | `Scripts/UI/recoil_lab_topbar.gd` | `RecoilLabTopbar` | Weapon switcher, four presets, reset button, and RNG mode toggle |
 | `Scripts/UI/recoil_core_panel.gd` | `RecoilCorePanel` | Tab 1: six `0%` to `250%` outer multipliers, effective value readouts, **Solo** and **Mute** |
 | `Scripts/UI/recoil_values_panel.gd` | `RecoilValuesPanel` | Tab 2: 12 base weapon recoil sliders |
 | `Scripts/UI/recoil_physics_panel.gd` | `RecoilPhysicsPanel` | Tab 3: 17 sliders for IRM, SRM, recovery, and spring constants |
 | `Scripts/UI/recoil_optic_panel.gd` | `RecoilOpticPanel` | Tab 4: ADS speed, eye distance, zoom, sensitivity, and ADS toggle |
-| `Scripts/UI/recoil_range_panel.gd` | `RecoilRangePanel` | Tab 5: range mode, clear decals, dummy reset, `SCREEN_CENTER`, ammo, decals, and debug HUD |
+| `Scripts/UI/recoil_range_panel.gd` | `RecoilRangePanel` | Tab 5: language switcher, range mode, clear decals, dummy reset, `SCREEN_CENTER`, ammo, decals, and debug HUD |
 | `Scripts/UI/recoil_compare_panel.gd` | `RecoilComparePanel` | Left 2D comparison controls, 30 Hz preview throttle, live burst triggers, and metrics |
 | `Scripts/UI/recoil_lab_theme.gd` | `RecoilLabTheme` | Dark theme, font fallback, tab styling, and slider factory |
 | `Scripts/UI/recoil_compare_canvas.gd` | `RecoilCompareCanvas` | 2D metric canvas for live preview, run A and run B overlays, and 3-burst spread bands |
+| `Scripts/UI/recoil_lab_l10n.gd` | `RecoilLabL10n` | Bilingual English/Chinese string helper defaulting to English (`en`) |
 
 ## 5. Range, simulator, and headless tests
 

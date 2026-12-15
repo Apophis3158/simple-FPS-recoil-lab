@@ -128,7 +128,7 @@ func _run() -> void:
 			if line_count > 351:
 				print("[WARN] %s has %d lines (>350)" % [mod_path, line_count])
 				all_ui_under_limit = false
-	_check("AC #6: All 10 UI modules exist (each <=350 lines) & obsolete monoliths removed", all_ui_under_limit)
+	_check("AC #6: All 11 UI modules exist (each <=350 lines) & obsolete monoliths removed", all_ui_under_limit)
 
 	var tabs: TabContainer = _find_tab_container(lab_hud) if lab_hud != null else null
 	_check(
@@ -354,7 +354,7 @@ func _run() -> void:
 			var controls_released: bool = !weapon_mgr.auto_fire_override and weapon_mgr.auto_ads_override == -1 and !weapon_mgr.camera_holder.look_input_locked and lab_hud.is_panel_open
 			_check(
 				"LiveRecoilTester fires real shots, records impacts, spawns decals, and reopens UI",
-				live_started_1 and String(live_run_1.get("source_label", "")) == "真实"
+				live_started_1 and String(live_run_1.get("source_label", "")) == "Live"
 				and int(live_run_1.get("shot_count", 0)) == 6
 				and decals_after_1 >= 6
 				and range_mgr != null and range_mgr.is_live_test_target_active()
@@ -371,8 +371,8 @@ func _run() -> void:
 			_check(
 				"Two consecutive live-fire bursts produce real measurable recoil delta",
 				live_started_2 and !live_runs[0].is_empty() and !live_runs[1].is_empty()
-				and String(live_runs[0].get("source_label", "")) == "真实"
-				and String(live_runs[1].get("source_label", "")) == "真实"
+				and String(live_runs[0].get("source_label", "")) == "Live"
+				and String(live_runs[1].get("source_label", "")) == "Live"
 				and float(live_diff.get("mean_point_delta_m", 0.0)) > 0.05,
 			)
 

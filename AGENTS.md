@@ -6,7 +6,7 @@
 
 - **唯一核心定位**：这是一个 **COD（sym.gg 标准）风格 FPS 后坐力与枪械手感实验室（FPS Recoil Lab）**，核心价值是「**以 100% 为基准的外围 6 维调校（支持 Solo/Mute 隔离与每滑块一键复原）→ 真实 ADS 瞄点即弹着点体感 → 实时 2D 预览与 3D 实弹叠图对比（+ Live RNG 3 梭包络）**」。
 - **它不是常规 FPS 游戏**：不要主动扩展敌人 AI、血量/伤害战斗循环、计分、局内经济、完整关卡玩法或多人联机。
-- **已完成重构基线**：`docs/RECOIL_LAB_REDESIGN_PLAN.md` 的 Phase 1–4 及后续双层外围调校 + 5 标签页 UI 升级已全部落地并由 4 套无头测试（72 项断言）守护——ADS 下 `Viewkick`、`Recoil Gun Kick`（Pitch/Yaw）、`Firing Aim Stability`、`Aiming Idle Sway` 与 `Gunbob` 均真实影响弹道；腰射忽略 `Gun Kick`；`Visual Recoil`（Z/Roll）严格 0 弹道影响；右侧面板拆分为常驻顶栏 + 5 标签页（共 10 个 `Scripts/UI/*.gd` 模块，每文件严格 `<= 350` 行）并具备视口自适应防溢出布局；玩家出厂仅绑定 `JAK Headhunter` 与 `AssaultRifle` 2 把武器。
+- **已完成重构基线**：`docs/RECOIL_LAB_REDESIGN_PLAN.md` 的 Phase 1–4 及后续双层外围调校 + 5 标签页双语 UI 升级已全部落地并由 4 套无头测试（73 项断言）守护——ADS 下 `Viewkick`、`Recoil Gun Kick`（Pitch/Yaw）、`Firing Aim Stability`、`Aiming Idle Sway` 与 `Gunbob` 均真实影响弹道；腰射忽略 `Gun Kick`；`Visual Recoil`（Z/Roll）严格 0 弹道影响；右侧面板拆分为常驻顶栏 + 5 标签页（共 11 个 `Scripts/UI/*.gd` 模块，每文件严格 `<= 350` 行，默认英文并支持实时中英切换）并具备视口自适应防溢出布局；玩家出厂仅绑定 `JAK Headhunter` 与 `AssaultRifle` 2 把武器。
 - **默认首屏必须服务于实验**：默认保持简洁标靶靶场（`BULLSEYE_CLEAN`，假人与杂项隐藏且无碰撞）、默认武器 `JAK Headhunter`、2 行极简右上状态条与按需展开的 `Tab` 双停靠实验台（首标签页「外围调校」以 `100%` 为基准调节 6 维外围倍率，枪械实际基准值收纳在「后坐力值」页）。
 - **详尽产品目标、设计决策标尺与非目标列表**见 `docs/PRODUCT_SPEC.md`。
 
@@ -17,7 +17,7 @@
    - **区分现状与演进**：本文件第 4 节列出的是当前仓库已存在的文件；任何模块增删、默认参数或测试变更必须在同一轮同步更新本文件与 `docs/`。
 2. **模块边界与防膨胀**：
    - 新增实验能力一律放在根目录 `Scripts/`、`Scenes/`、`Resources/`、`Shaders/`、`Tests/`；`addons/JehenoSimpleFPSWeaponSystem/` 仅作为底层角色与射击底座，非必要不扩散修改。
-   - **UI 模块化红线**：`Scripts/UI/` 下全部 10 个脚本（`recoil_lab_hud.gd`、`recoil_lab_topbar.gd`、`recoil_core_panel.gd`、`recoil_values_panel.gd`、`recoil_physics_panel.gd`、`recoil_optic_panel.gd`、`recoil_range_panel.gd`、`recoil_compare_panel.gd`、`recoil_lab_theme.gd`、`recoil_compare_canvas.gd`）**单文件严格 `<= 350` 行**（已写入自动化测试门禁），严禁重新堆砌单文件千行 HUD。
+   - **UI 模块化红线**：`Scripts/UI/` 下全部 11 个脚本（`recoil_lab_hud.gd`、`recoil_lab_topbar.gd`、`recoil_core_panel.gd`、`recoil_values_panel.gd`、`recoil_physics_panel.gd`、`recoil_optic_panel.gd`、`recoil_range_panel.gd`、`recoil_compare_panel.gd`、`recoil_lab_theme.gd`、`recoil_compare_canvas.gd`、`recoil_lab_l10n.gd`）**单文件严格 `<= 350` 行**（已写入自动化测试门禁），严禁重新堆砌单文件千行 HUD。
    - **武器/配件资产规范**：新增 `.glb` 武器或配件遵循 `Scenes/Weapons/` + `Scenes/Attachments/` 模块化装配，并挂载 `ViewmodelLayerSetup` 递归强制 `layers = 2`、`cast_shadow = 0`。
 3. **改动后强制验证与文档同步**：
    - 修改脚本、场景或资源后，必须运行下方 **全部 4 套无头回归测试**（退出码均为 `0`），不得只跑单套或跳过。
@@ -28,12 +28,12 @@
 - **引擎**：Godot 4（`Forward Plus`、`Jolt Physics`、Windows `d3d12`）；无角色手臂模型（纯 3D ViewModel + 光学红点视差对齐）。
 - **语法**：严格使用 Godot 4.x GDScript 显式静态类型（变量、参数、返回值均加类型注解）。
 - **资产子模块**：`Assets/MW3` 为 Git Submodule（`https://github.com/Apophis3158/mw3-weapon-assets.git`），首次克隆后需执行 `git submodule update --init --recursive`。
-- **完整命令行验证清单**（全部退出码 `0` = 通过，共 72 项断言）：
+- **完整命令行验证清单**（全部退出码 `0` = 通过，共 73 项断言）：
   - 资源导入检查：`godot --headless --path . --import --quit`
   - 后坐力机制、外围倍率层与确定性自测（18 项）：`godot --headless --path . --script res://Tests/recoil_mode_selftest.gd`
   - 真实场景 6 维弹道耦合验证（6 项，覆盖 AC #1–#5）：`godot --headless --path . --script res://Tests/recoil_ballistics_integration.gd`
   - MW3 默认武器、2 武器槽位与 5 标签页验证（16 项，覆盖 AC #7）：`godot --headless --path . --script res://Tests/mw3_weapon_integration.gd`
-  - 简洁靶场、4 预设、外围 Solo/Mute、单滑块复原、防溢出与 350 行门禁验证（32 项，覆盖 AC #6 + 首发靶心/零外围散布/模拟实弹一致性）：`godot --headless --path . --script res://Tests/range_and_ui_integration.gd`
+  - 简洁靶场、4 预设、中英切换、外围 Solo/Mute、单滑块复原、防溢出与 350 行门禁验证（33 项，覆盖 AC #6 + 首发靶心/零外围散布/模拟实弹一致性）：`godot --headless --path . --script res://Tests/range_and_ui_integration.gd`
 
 ## 4. 当前仓库文件速查表（As-Is File Map）
 
@@ -64,17 +64,18 @@
 ### 4.3 靶场、模块化实验 UI 与自动化测试（`Scripts/{Range,UI}/`、`Scenes/Range/`、`Tests/`）
 - `Scenes/Range/bullseye_target_board.tscn` + `Scripts/Range/bullseye_target_board.gd` (`BullseyeTargetBoard`)：1024×1024 白底同心圆标靶。
 - `Scripts/Range/range_manager.gd` (`RangeManager`)：靶场模块管理器（`range_manager` 组），默认 `BULLSEYE_CLEAN` 隔离碰撞并支持按距离自适应高度的 `LiveTestTargetBoard`。
-- `Scripts/UI/recoil_lab_hud.gd` (`RecoilLabHUD`, 317 行)：总协调器（挂载于场景节点 `%GunplayTuningHUD`），负责 2 行极简右上状态条、`Tab`/`Esc`/`1-4` 热键、视口响应式防溢出双停靠布局（`GROW_DIRECTION_BEGIN` + `clip_contents` + `size_changed` 限宽）、常驻顶栏 + 5 标签页装配与 `LiveRecoilTester` 调度。
-- `Scripts/UI/recoil_lab_topbar.gd` (`RecoilLabTopbar`, 115 行)：右侧抽屉顶部常驻控制栏，包含 `WeaponSwitcherRow`（仅 `JAK Headhunter` / `AssaultRifle` 2 钮并排）、4 预设 + `重置` 按钮（复原至最近所选预设 + 外围 100%）与 `Lab RNG` 切换。
-- `Scripts/UI/recoil_core_panel.gd` (`RecoilCorePanel`, 336 行)：标签页 1「外围调校」，以 `100%` 为基准展示 6 维外围倍率滑块（`0% ~ 250%`，步进 `5%`，旁显括号内生效物理值）、纯外围层 `Solo`/`Mute` 隔离状态机、每行 `↺` 复原 + 右键复原与「全归100%」按钮。
-- `Scripts/UI/recoil_values_panel.gd` (`RecoilValuesPanel`, 120 行)：标签页 2「后坐力值」，收纳 12 项枪械实际后坐力基准参数（镜头抬升/随机、水平横跳/偏移、枪跳俯仰/水平、开火稳定性/最大偏离、待机晃动/高频微抖、视觉强度、射速/散布），每滑块支持 `↺`/右键复原至最近所选预设基准。
-- `Scripts/UI/recoil_physics_panel.gd` (`RecoilPhysicsPanel`, 125 行)：标签页 3「物理阶段」，收纳 17 项 IRM/SRM 阶段倍率、回正延迟/速度/比例与二阶弹簧刚度/阻尼参数，支持逐项 `↺`/右键复原至当前预设基准。
-- `Scripts/UI/recoil_optic_panel.gd` (`RecoilOpticPanel`, 198 行)：标签页 4「瞄具开镜」，提供开镜速度（复原至预设基准）与瞳距/倍率/灵敏度（捕获并复原至每把武器的出厂初始值）、「复原武器瞄具」按钮与单击切镜开关。
-- `Scripts/UI/recoil_range_panel.gd` (`RecoilRangePanel`, 146 行)：标签页 5「靶场对照」，收纳靶场模式切换、清弹孔 `[C]`、扶起假人、`SCREEN_CENTER [B]`、无限弹药、弹孔显示与角色底层运动 Debug HUD 开关。
-- `Scripts/UI/recoil_compare_panel.gd` (`RecoilComparePanel`, 266 行)：左侧 2D 对比面板，含距离/发数/姿态栏、30Hz 节流实时预览、实弹单梭/3 梭包络与模拟快照触发及 H/W/R90/Δ 指标栏。
+- `Scripts/UI/recoil_lab_hud.gd` (`RecoilLabHUD`, 341 行)：总协调器（挂载于场景节点 `%GunplayTuningHUD`），负责 2 行极简右上状态条、`Tab`/`Esc`/`1-4` 热键、视口响应式防溢出双停靠布局（`GROW_DIRECTION_BEGIN` + `clip_contents` + `size_changed` 限宽）、常驻顶栏 + 5 标签页装配、中英切换广播与 `LiveRecoilTester` 调度。
+- `Scripts/UI/recoil_lab_topbar.gd` (`RecoilLabTopbar`, 129 行)：右侧抽屉顶部常驻控制栏，包含 `WeaponSwitcherRow`（仅 `JAK Headhunter` / `AssaultRifle` 2 钮并排）、4 预设 + `重置` 按钮（复原至最近所选预设 + 外围 100%）与 `Lab RNG` 切换。
+- `Scripts/UI/recoil_core_panel.gd` (`RecoilCorePanel`, 342 行)：标签页 1「外围调校 / Outer」，以 `100%` 为基准展示 6 维外围倍率滑块（`0% ~ 250%`，步进 `5%`，旁显括号内生效物理值）、纯外围层 `Solo`/`Mute` 隔离状态机、每行 `↺` 复原 + 右键复原与「全归100%」按钮。
+- `Scripts/UI/recoil_values_panel.gd` (`RecoilValuesPanel`, 139 行)：标签页 2「后坐力值 / Values」，收纳 12 项枪械实际后坐力基准参数（镜头抬升/随机、水平横跳/偏移、枪跳俯仰/水平、开火稳定性/最大偏离、待机晃动/高频微抖、视觉强度、射速/散布），每滑块支持 `↺`/右键复原至最近所选预设基准。
+- `Scripts/UI/recoil_physics_panel.gd` (`RecoilPhysicsPanel`, 147 行)：标签页 3「物理阶段 / Physics」，收纳 17 项 IRM/SRM 阶段倍率、回正延迟/速度/比例与二阶弹簧刚度/阻尼参数，支持逐项 `↺`/右键复原至当前预设基准。
+- `Scripts/UI/recoil_optic_panel.gd` (`RecoilOpticPanel`, 226 行)：标签页 4「瞄具开镜 / Optics」，提供开镜速度（复原至预设基准）与瞳距/倍率/灵敏度（捕获并复原至每把武器的出厂初始值）、「复原武器瞄具」按钮与单击切镜开关。
+- `Scripts/UI/recoil_range_panel.gd` (`RecoilRangePanel`, 195 行)：标签页 5「靶场设置 / Settings」，收纳中英语言切换、靶场模式切换、清弹孔 `[C]`、扶起假人、`SCREEN_CENTER [B]`、无限弹药、弹孔显示与角色底层运动 Debug HUD 开关。
+- `Scripts/UI/recoil_compare_panel.gd` (`RecoilComparePanel`, 298 行)：左侧 2D 对比面板，含距离/发数/姿态栏、30Hz 节流实时预览、实弹单梭/3 梭包络与模拟快照触发及 H/W/R90/Δ 指标栏。
 - `Scripts/UI/recoil_lab_theme.gd` (`RecoilLabTheme`, 232 行)：深色高对比主题、中文与符号 `SystemFont` 回退、紧凑 5 标签样式以及内置 `↺` 复原钮与右键复原的统一滑块工厂。
 - `Scripts/UI/recoil_compare_canvas.gd` (`RecoilCompareCanvas`, 341 行)：2D 米制画布，支持实时理论虚线预览层、A/B 叠图与逐发偏差矢量、3 梭包络半透明离散带与均线。
-- `Tests/recoil_mode_selftest.gd`、`Tests/recoil_ballistics_integration.gd`、`Tests/mw3_weapon_integration.gd`、`Tests/range_and_ui_integration.gd`：4 套 headless 回归与集成测试（共 72 项断言）。
+- `Scripts/UI/recoil_lab_l10n.gd` (`RecoilLabL10n`, 178 行)：轻量双语本地化模块（默认英文 `en`，支持运行时无损切换简体中文 `zh`）。
+- `Tests/recoil_mode_selftest.gd`、`Tests/recoil_ballistics_integration.gd`、`Tests/mw3_weapon_integration.gd`、`Tests/range_and_ui_integration.gd`：4 套 headless 回归与集成测试（共 73 项断言）。
 
 ### 4.4 重点修改的底层模板文件（`addons/JehenoSimpleFPSWeaponSystem/`）
 - `PlayerCharacter/player_character_scene.tscn`：玩家、相机层级、武器挂载层级（`WeaponManager.start_weapons` 仅绑定 `JakHeadhunter` + `AssaultRifle` 2 把武器；其余 4 个旧模板武器节点静默保留以兼容内嵌动画轨）与 `RecoilLabHUD`（节点名 `%GunplayTuningHUD`）/SubViewport。
@@ -129,5 +130,5 @@ PlayerCharacter (CharacterBody3D)
 
 - **重构规格与验收矩阵（Phase 1–4 原始蓝图）** → `docs/RECOIL_LAB_REDESIGN_PLAN.md`
 - **产品定位、核心实验闭环、决策标尺与非目标红线** → `docs/PRODUCT_SPEC.md`
-- **系统架构、帧管线时序、6 维物理模型与 10 模块 UI 细节** → `docs/ARCHITECTURE.md`
+- **系统架构、帧管线时序、6 维物理模型与 11 模块 UI 细节** → `docs/ARCHITECTURE.md`
 - **参数词典、手感排障表、扩展武器/预设/弹道表步骤** → `docs/TUNING_GUIDE.md`

@@ -12,8 +12,8 @@ description: FPS Recoil Lab core product positioning, sym.gg redesign blueprint,
 3. **蓝图之外的模糊需求先对齐**：蓝图已锁定的不变量直接遵守；蓝图未覆盖的新需求或跨 3+ 文件改动，先简述方案与取舍点确认，再修改代码。
 4. **严守目录边界与模块化**：
    - 新实验模块落在根目录 `Scripts/`、`Scenes/`、`Resources/`、`Shaders/`、`Tests/`；避免向 `addons/JehenoSimpleFPSWeaponSystem/` 扩散非必要改动。
-   - **UI 单文件 `<= 350` 行红线**：所有 `Scripts/UI/*.gd` 模块（共 10 个：`recoil_lab_hud.gd`、`recoil_lab_topbar.gd`、`recoil_core_panel.gd`、`recoil_values_panel.gd`、`recoil_physics_panel.gd`、`recoil_optic_panel.gd`、`recoil_range_panel.gd`、`recoil_compare_panel.gd`、`recoil_lab_theme.gd`、`recoil_compare_canvas.gd`）必须严格保持 `<= 350` 行（受 `Tests/range_and_ui_integration.gd` 强制门禁检查）。
+   - **UI 单文件 `<= 350` 行红线**：所有 `Scripts/UI/*.gd` 模块（共 11 个：`recoil_lab_hud.gd`、`recoil_lab_topbar.gd`、`recoil_core_panel.gd`、`recoil_values_panel.gd`、`recoil_physics_panel.gd`、`recoil_optic_panel.gd`、`recoil_range_panel.gd`、`recoil_compare_panel.gd`、`recoil_lab_theme.gd`、`recoil_compare_canvas.gd`、`recoil_lab_l10n.gd`）必须严格保持 `<= 350` 行（受 `Tests/range_and_ui_integration.gd` 强制门禁检查）。
    - 忽略扫描 `Assets/MW3/` 与 `addons/JehenoSimpleFPSWeaponSystem/` 中的二进制模型/贴图/音频资产。
 5. **改动后全量验证与文档同步**：
-   - 必须使用 `godot --headless --path . --script <test>` 跑完 `Tests/` 下全部 4 套测试（72 项断言，均返回退出码 `0`）。
+   - 必须使用 `godot --headless --path . --script <test>` 跑完 `Tests/` 下全部 4 套测试（73 项断言，均返回退出码 `0`）。
    - 改动文件清单、默认参数、按键、预设或 UI 结构时，必须在同一轮同步更新 `AGENTS.md`、`GEMINI.md` 与 `docs/`。

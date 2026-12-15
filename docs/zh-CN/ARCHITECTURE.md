@@ -82,22 +82,23 @@ flowchart TD
 ### 3.3 光学红点视差 Shader（`Shaders/red_dot_parallax.gdshader`）
 镜片 `LensMesh` 在 `layers = 2` 独立视口中计算切空间视线角偏差 `p = ray_dir.xy / max(-ray_dir.z, 0.0001) + v_local_pos.xy / max(parallax_distance, 0.001)`，将发光准星投射至前方 `100m` 虚像平面。当 `GunKick` 或 `IdleSway` 旋转枪身时，红点在镜框内的位移与 ADS True POA 弹道严格一致。
 
-## 4. 模块化 UI 架构（10 模块 5 标签页 + 视口自适应防溢出，全员 `<= 350` 行）
+## 4. 模块化 UI 架构（11 模块 5 标签页 + 视口自适应防溢出，全员 `<= 350` 行）
 
 旧 1,395 行的单体 `gunplay_tuning_hud.gd` 与旧二级杂烩面板 `recoil_advanced_panel.gd` 均已移除。右侧实验台由 **常驻顶栏 + 5 个短标题分类标签页** 构成，并使用 `GROW_DIRECTION_BEGIN` + `clip_contents = true` + 监听 `get_viewport().size_changed` 动态限宽，杜绝窄屏下向右溢出视口；全部滑块统一配备尾部 `↺` 复原钮与鼠标右键复原。
 
 | 模块脚本 | 类名 | 行数 | 职责 |
 | --- | --- | --- | --- |
-| `Scripts/UI/recoil_lab_hud.gd` | `RecoilLabHUD` | 317 | 总协调器：2 行极简右上状态条、`Tab`/`Esc`/`1-4` 热键、视口响应防溢出双停靠布局、常驻顶栏 + 5 标签装配与 `LiveRecoilTester` 调度 |
-| `Scripts/UI/recoil_lab_topbar.gd` | `RecoilLabTopbar` | 115 | 顶部常驻控制栏：`WeaponSwitcherRow`（仅 2 把武器并排）、4 预设 + `重置` 钮、随机源切换 |
-| `Scripts/UI/recoil_core_panel.gd` | `RecoilCorePanel` | 336 | 标签页 1「外围调校」：6 维 `0%~250%` 外围倍率滑块（`100%` 基准，旁显生效值）、纯外围 `Solo`/`Mute` 状态机、逐行 `↺`/右键复原与「全归100%」 |
-| `Scripts/UI/recoil_values_panel.gd` | `RecoilValuesPanel` | 120 | 标签页 2「后坐力值」：12 项枪械实际后坐力基准值滑块（含 `Firing Aim Stability`、`Idle Sway`、`Visual Recoil` 基准），逐项复原至当前预设基准 |
-| `Scripts/UI/recoil_physics_panel.gd` | `RecoilPhysicsPanel` | 125 | 标签页 3「物理阶段」：17 项 IRM/SRM、回正与二阶弹簧刚度/阻尼滑块，逐项复原至当前预设基准 |
-| `Scripts/UI/recoil_optic_panel.gd` | `RecoilOpticPanel` | 198 | 标签页 4「瞄具开镜」：开镜速度（复原预设基准）与瞳距/倍率/灵敏度（捕获并复原各武器出厂初始值）、「复原武器瞄具」与 `ADS Toggle` |
-| `Scripts/UI/recoil_range_panel.gd` | `RecoilRangePanel` | 146 | 标签页 5「靶场对照」：靶场模式切换、清弹孔 `[C]`、扶起假人、`SCREEN_CENTER [B]`、弹药、弹孔显示与角色底层运动 HUD 开关 |
-| `Scripts/UI/recoil_compare_panel.gd` | `RecoilComparePanel` | 266 | 左侧 2D 对比面板：距离/发数/姿态栏、30Hz 节流实时预览、实弹单梭/3 梭包络与模拟快照按钮、H/W/R90/Δ 指标栏 |
+| `Scripts/UI/recoil_lab_hud.gd` | `RecoilLabHUD` | 341 | 总协调器：2 行极简右上状态条、`Tab`/`Esc`/`1-4` 热键、视口响应防溢出双停靠布局、常驻顶栏 + 5 标签装配、中英切换广播与 `LiveRecoilTester` 调度 |
+| `Scripts/UI/recoil_lab_topbar.gd` | `RecoilLabTopbar` | 129 | 顶部常驻控制栏：`WeaponSwitcherRow`（仅 2 把武器并排）、4 预设 + `重置` 钮、随机源切换 |
+| `Scripts/UI/recoil_core_panel.gd` | `RecoilCorePanel` | 342 | 标签页 1「外围调校 / Outer」：6 维 `0%~250%` 外围倍率滑块（`100%` 基准，旁显生效值）、纯外围 `Solo`/`Mute` 状态机、逐行 `↺`/右键复原与「全归100%」 |
+| `Scripts/UI/recoil_values_panel.gd` | `RecoilValuesPanel` | 139 | 标签页 2「后坐力值 / Values」：12 项枪械实际后坐力基准值滑块（含 `Firing Aim Stability`、`Idle Sway`、`Visual Recoil` 基准），逐项复原至当前预设基准 |
+| `Scripts/UI/recoil_physics_panel.gd` | `RecoilPhysicsPanel` | 147 | 标签页 3「物理阶段 / Physics」：17 项 IRM/SRM、回正与二阶弹簧刚度/阻尼滑块，逐项复原至当前预设基准 |
+| `Scripts/UI/recoil_optic_panel.gd` | `RecoilOpticPanel` | 226 | 标签页 4「瞄具开镜 / Optics」：开镜速度（复原预设基准）与瞳距/倍率/灵敏度（捕获并复原各武器出厂初始值）、「复原武器瞄具」与 `ADS Toggle` |
+| `Scripts/UI/recoil_range_panel.gd` | `RecoilRangePanel` | 195 | 标签页 5「靶场设置 / Settings」：中英语言切换、靶场模式切换、清弹孔 `[C]`、扶起假人、`SCREEN_CENTER [B]`、弹药、弹孔显示与角色底层运动 HUD 开关 |
+| `Scripts/UI/recoil_compare_panel.gd` | `RecoilComparePanel` | 298 | 左侧 2D 对比面板：距离/发数/姿态栏、30Hz 节流实时预览、实弹单梭/3 梭包络与模拟快照按钮、H/W/R90/Δ 指标栏 |
 | `Scripts/UI/recoil_lab_theme.gd` | `RecoilLabTheme` | 232 | 深色高对比实验室主题、中文与符号 `SystemFont` 回退、紧凑 5 标签样式与含 `↺` 复原/右键复原的统一控件工厂 |
 | `Scripts/UI/recoil_compare_canvas.gd` | `RecoilCompareCanvas` | 341 | 2D 米制画布：实时理论虚线预览层、A/B 实弹叠图与偏差矢量、3 梭包络半透明离散带与均线 |
+| `Scripts/UI/recoil_lab_l10n.gd` | `RecoilLabL10n` | 178 | 轻量双语本地化模块：默认英文 `en`，支持运行时无损切换简体中文 `zh` |
 
 ## 5. 靶场隔离、1:1 模拟器与实弹 3 梭包络
 
@@ -105,10 +106,10 @@ flowchart TD
 - **1:1 物理镜像模拟器（`Scripts/Gunplay/recoil_target_simulator.gd`）**：按固定 `1/120s` 步长复现 `CameraRecoilHolder`（外围倍率 + IRM/SRM + 回正）、`GunKickController`（外围倍率 + Pitch/Yaw + FAS + 回正）、`IdleSwayController`（外围倍率 + 8 字 + Idle Jitter）与 ADS/腰射判定规则；输出 `r90_m` 与 `simulate_envelope()` 3 梭离散包络，供滑块拖动时 30Hz 实时刷新 2D 预览。
 - **实弹对比测试（`Scripts/Gunplay/live_recoil_tester.gd`）**：每梭开火前调用 `WeaponManager.reset_burst_state()`，支持单梭 A/B 对比与 `start_multi_burst_test(3, ...)` 实弹 3 梭包络，完成后释放控制并自动重新展开双停靠实验台展示结果。
 
-## 6. 自动化验证矩阵（共 72 项断言）
+## 6. 自动化验证矩阵（共 73 项断言）
 
 每次改动后须确保以下 4 套无头测试全部以退出码 `0` 通过：
 1. `Tests/recoil_mode_selftest.gd`（**18 项断言**）：默认 `DETERMINISTIC_SEED` + `lab_seed = 1337`、`.tres` 与内置表一致、pattern 循环、tracker、Phase 1 字段往返与默认值、6 维外围倍率层 `get_effective_*()` 合成与预设复位、IRM/SRM 优先级、确定性 jitter、Viewkick Roll 隔离、GunKick 弹道/视觉解耦、FAS 偏离、IdleSway 相位复位与 Idle Jitter、`LIVE_RNG` 离散与静态链工具。
 2. `Tests/recoil_ballistics_integration.gd`（**6 项断言，AC #1–#5**）：真实主场景验证 Gun Kick 改变 ADS 弹道（15m 偏移 `1.406m`）、Visual Recoil `0.0` vs `2.0` 零弹道渗漏（`0.000000m`）、腰射忽略 Gun Kick（`0.000000m`）、Idle Sway 真实影响 ADS 射线、FAS `100% → 30%` 显著增大偏差，以及全 6 维开启下 30 发 `DETERMINISTIC_SEED` 复现误差 `0.000000m`。
-3. `Tests/mw3_weapon_integration.gd`（**16 项断言，AC #7**）：默认 `JAK Headhunter`（`id = 6`）装配、3 个配件坐标挂载、无框青色视差镜片、25 个 `MeshInstance3D` 全员 `layers = 2` & `cast_shadow = 0`、ADS 瞳距 `0.105m`、仅绑定 2 把武器（`id = 6` & `id = 2`）与运行时切枪，以及 `RecoilLabHUD` 常驻 `WeaponSwitcherRow` 与 5 标签页结构（`外围调校` / `后坐力值` / `物理阶段` / `瞄具开镜` / `靶场对照`）。
-4. `Tests/range_and_ui_integration.gd`（**32 项断言，AC #6**）：默认 `BULLSEYE_CLEAN` 与假人碰撞隔离、`ads_eye_distance = 0.105m`、4 套 COD 预设且不覆盖 `lab_rng_mode`、10 个 UI 模块存在且全员 `<= 350` 行 & 旧单体/旧高级面板已删除、右侧抽屉完全落在视口边界内不溢出、纯外围层 `Solo`/`Mute` 隔离与精确恢复、跨 4 面板（外围/后坐力值/物理阶段/瞄具）逐滑块一键复原与预设徽章回落、滑块拖动实时刷新 2D 预览（Visual `0m` / Gun Kick `> 0.25m`）、1:1 模拟器与 3 梭包络，以及 `LiveRecoilTester` 实弹 A/B 叠图、3 梭 `LIVE_RNG` 实弹包络、ADS 首发靶心（`< 0.001m`）、全外围倍率 0% 零散布（`< 0.001m`）及 20 发预设 1 模拟/实弹一致性（`max < 0.03m`）。
+3. `Tests/mw3_weapon_integration.gd`（**16 项断言，AC #7**）：默认 `JAK Headhunter`（`id = 6`）装配、3 个配件坐标挂载、无框青色视差镜片、25 个 `MeshInstance3D` 全员 `layers = 2` & `cast_shadow = 0`、ADS 瞳距 `0.105m`、仅绑定 2 把武器（`id = 6` & `id = 2`）与运行时切枪，以及 `RecoilLabHUD` 常驻 `WeaponSwitcherRow` 与 5 标签页英文默认结构（`Outer` / `Values` / `Physics` / `Optics` / `Settings`）。
+4. `Tests/range_and_ui_integration.gd`（**33 项断言，AC #6**）：默认 `BULLSEYE_CLEAN` 与假人碰撞隔离、`ads_eye_distance = 0.105m`、4 套 COD 预设且不覆盖 `lab_rng_mode`、11 个 UI 模块存在且全员 `<= 350` 行 & 旧单体/旧高级面板已删除、运行时中英切换（`en <-> zh`）、右侧抽屉完全落在视口边界内不溢出、纯外围层 `Solo`/`Mute` 隔离与精确恢复、跨 4 面板（外围/后坐力值/物理阶段/瞄具）逐滑块一键复原与预设徽章回落、滑块拖动实时刷新 2D 预览（Visual `0m` / Gun Kick `> 0.25m`）、1:1 模拟器与 3 梭包络，以及 `LiveRecoilTester` 实弹 A/B 叠图、3 梭 `LIVE_RNG` 实弹包络、ADS 首发靶心（`< 0.001m`）、全外围倍率 0% 零散布（`< 0.001m`）及 20 发预设 1 模拟/实弹一致性（`max < 0.03m`）。
