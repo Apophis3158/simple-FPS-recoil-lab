@@ -1,5 +1,7 @@
 # FPS Recoil Lab
 
+English | [简体中文](docs/zh-CN/README.md)
+
 FPS Recoil Lab is a Call of Duty style recoil and gunplay sandbox built in Godot 4.7.2 with Forward Plus and Jolt Physics. You load directly into a target range, adjust six recoil dimensions, and inspect how each parameter changes bullet impact and weapon movement.
 
 ## What you can test
@@ -35,36 +37,9 @@ git submodule update --init --recursive
 
 Open the project root in Godot 4.7.2 and run the main scene `addons/JehenoSimpleFPSWeaponSystem/Maps/Scenes/template_map_scene.tscn`.
 
-## Controls
-
-| Key | Action |
-| --- | --- |
-| `Left click` | Fire the equipped weapon. |
-| `Right click` | Aim down sights. Right-click any slider in the workbench to reset that slider. |
-| `Tab` or `Esc` | Open or close the workbench. |
-| `1`, `2`, `3`, or `4` | Load one of the four presets and reset the six outer multipliers to 100%. |
-| `V` | Switch between deterministic seed mode and live random mode. |
-| `B` | Switch hitscan origin between true optic muzzle alignment and screen center. |
-| `C` | Clear bullet decals from the range. |
-| `R` | Refill the magazine. |
-| `Left Shift` | Sprint while moving, or hold breath while aiming down sights. |
-| `Ctrl` | Crouch. |
-| `Mouse wheel` | Switch between the JAK Headhunter Carbine and the AssaultRifle. |
-
-## Headless tests
-
-Run the four Godot headless test scripts from the repository root. Each script exits with code `0` when all checks pass:
-
-```bash
-godot --headless --path . --script res://Tests/recoil_mode_selftest.gd
-godot --headless --path . --script res://Tests/recoil_ballistics_integration.gd
-godot --headless --path . --script res://Tests/mw3_weapon_integration.gd
-godot --headless --path . --script res://Tests/range_and_ui_integration.gd
-```
-
 ## Documentation
 
-The `docs` folder contains the design notes and tuning reference in Chinese:
+Read the English documentation in `docs/`, or view the Chinese versions in [`docs/zh-CN/`](docs/zh-CN/README.md):
 
 - [`docs/PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md) describes the scope and design goals of the lab.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) documents the frame pipeline, recoil simulation, UI modules, and weapon setup.

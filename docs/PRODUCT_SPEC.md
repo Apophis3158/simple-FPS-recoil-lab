@@ -1,42 +1,44 @@
-# 产品定位与范围边界（PRODUCT_SPEC）
+# Product specification
 
-本文档定义本项目的**北极星目标、核心实验闭环、后坐力维度体系与范围红线**。所有人类贡献者与 AI Agent 在拆解需求、设计功能或重构代码前，必须先对齐本文档，确保每一次改动都在强化「**FPS 后坐力实验室**」的核心价值，而不是向普通 FPS 游戏或杂乱调试工具跑偏。
+English | [简体中文](zh-CN/PRODUCT_SPEC.md)
 
-## 1. 一句话定位
+This document defines the scope, core workflow, recoil dimensions, and non-goals of FPS Recoil Lab. Contributors and coding agents should check every change against these rules so the project stays focused on recoil experiments rather than drifting into a full game or a cluttered debug tool.
 
-**FPS Recoil Lab (`fps-demo-v-0.1`)** 是一个基于 Godot 4.7.2 的 **COD（sym.gg 标准）风格 FPS 后坐力与枪械手感实验室**。
+## 1. Product summary
 
-它不是一款待补全的完整 FPS 射击游戏，而是一个**面向枪械后坐力机制拆解、真实弹道物理验证与参数对照实验的交互式工作台**——让使用者能够在首页以 `100%` 为基准直接按比例缩放 COD 6 大核心后坐力维度（垂直/水平后坐、枪身跳动、开火抖动、待机晃动、纯视觉后坐），按需在次级标签页细调枪械实际基准值，立刻在 3D 实弹连射与 2D 米制画布上感知并量化每一个维度对弹道的真实影响。
+FPS Recoil Lab (`fps-demo-v-0.1`) is a Call of Duty and sym.gg style recoil and gunplay sandbox built in Godot 4.7.2.
 
-## 2. 核心实验闭环（Core Lab Loop）
+It is not an unfinished FPS game. It is an interactive workbench for isolating recoil mechanics, verifying true point-of-aim ballistics, and comparing parameter changes. On the first tab, you scale six Call of Duty recoil dimensions around a 100% baseline. On secondary tabs, you tune base weapon parameters and immediately measure the result on a 3D target board and a 2D metric canvas.
 
-项目的所有场景、UI、武器与脚本都必须服务于以下 4 步核心闭环：
+## 2. Core lab loop
 
-1. **外围直控与隔离（Tune & Isolate）**：在首标签页「外围调校」直接以 **`100%` 为基准** 展示 **6 大 sym.gg / COD 核心维度外围倍率（`0% ~ 250%`，旁显括号内生效物理值）**，每个维度支持纯外围层 **`Solo`（仅看此维）**、**`Mute`（归零）** 与 **每滑块 `↺` / 右键一键复原**，枪械实际基准值、物理阶段、瞄具开镜与靶场对照按职收纳至独立标签页，避免满屏挤杂。
-2. **真实弹道体感（Feel True POA）**：ADS 下严格遵循 COD/sym.gg「瞄点即弹着点（Point of Aim）」机制——不仅镜头后坐（`Viewkick`），**枪身跳动（`Recoil Gun Kick` Pitch/Yaw）、开火瞄准稳定性（`Firing Aim Stability`）、待机晃动（`Aiming Idle Sway`）与移动晃动（`Gunbob`）都真实改变 ADS 弹着点**；唯有 `Visual Recoil`（Z 后撞/Roll/画面震动）作为纯视觉对照组、保持 0 弹道影响。
-3. **即时预览与客观对比（Preview & Compare）**：拖动滑块时 2D 米制画布以 30Hz 即时刷新理论弹道预览；一键触发真实 3D 实弹连射（`LiveRecoilTester`）生成 **A（上次）vs B（本次）** 实弹叠图与 `H / W / R90 / Δ` 量化差值；默认采用「统一确定性种子 + 相位重置」保证全物理耦合下依然 100% 可复现，并支持一键切 `Live RNG` 连测 3 梭查看随机离散包络。
-4. **验证沉淀（Verify）**：所有机制均由 4 套无头回归测试（72 项断言）守住物理、UI 与资产不变量，确保后续迭代不破坏核心因果关系。
+Every scene, UI module, weapon, and script supports four steps:
 
-## 3. 设计原则（Agent 决策标尺）
+1. **Tune and isolate.** The first tab shows six outer multipliers scaled from 0% to 250% around a 100% baseline, with the effective physical value displayed next to each slider. Each dimension has **Solo** and **Mute** toggles on the outer multiplier layer, and every slider supports one-click reset via its reset button or right-click. Base recoil values, burst-phase physics, optic settings, and range controls live in separate tabs.
+2. **Feel true point of aim.** While aiming down sights, viewkick, recoil gun kick pitch and yaw, firing aim stability, aiming idle sway, and gunbob all shift the actual bullet trajectory. Visual recoil, covering Z kickback, roll, and screen shake, stays strictly isolated as a zero-ballistics control group.
+3. **Preview and compare.** Dragging a slider refreshes a 2D metric trajectory preview at 30 Hz. One button triggers `LiveRecoilTester` to fire a real 3D burst and overlay the previous run against the current run with height, width, 90th percentile radius, and delta metrics. Deterministic seed mode with phase reset reproduces 30-round bursts with all physics active, and live random mode fires three consecutive bursts to show spread variance.
+4. **Verify.** Four headless regression test scripts with 72 assertions guard the physics, UI, and asset invariants so later changes do not break core behavior.
 
-当某个需求存在多种实现路径时，按以下优先级做权衡：
+## 3. Design principles
 
-1. **突出「实验室」而非「完整游戏」**：任何新功能先问——它是否让某个后坐力维度对弹道/手感的影响更直观、更可控、更易对比？如果不是，默认不做或下沉至次级开关。
-2. **真实物理优先于假解耦**：绝不允许为了追求弹孔重合而把枪身跳动或待机晃动从射线链中硬删掉，也不允许把本应影响弹道的 `Recoil Gun Kick` 做成只有模型动的纯动画；确定性复现必须通过「统一确定性种子 + 相位重置」实现。
-3. **首屏聚焦 100% 外围 6 维，实际值与次级配置清晰分类**：打开 `Tab` 后顶部常驻栏提供武器切换（仅 `JAK Headhunter` 与 `AssaultRifle`）、4 套 COD 教学预设与随机源切换；第 1 页「外围调校」仅聚焦 6 大维度的 `100%` 基准外围缩放与 `Solo`/`Mute`；枪械实际基准值（`后坐力值`）、IRM/SRM/回正/弹簧（`物理阶段`）、瞳距与倍率（`瞄具开镜`）、假人靶场与对比开关（`靶场对照`）严格分标签收纳，且全部滑块提供一键复原，抽屉自适应视口永不溢出屏幕。
-4. **UI 与逻辑模块化**：严禁堆砌千行单文件脚本；`Scripts/UI/` 下所有脚本（10 个模块）必须严格保持 `<= 350` 行，武器/配件/手感曲线走 `.tscn` / `.tres` 数据驱动。
-5. **严守 `addons/` 边界**：`addons/JehenoSimpleFPSWeaponSystem/` 仅作底层角色/射击底座，新实验能力一律落在根目录 `Scripts/`、`Scenes/`、`Resources/`、`Shaders/`、`Tests/`。
+When multiple designs are possible, use these priorities:
 
-## 4. 非目标与禁止跑偏红线（Non-Goals）
+1. **Prioritize the lab over full gameplay.** Before adding a feature, check whether it makes a recoil dimension easier to observe, control, or compare. If not, skip it or place it behind a secondary toggle.
+2. **Keep real physics instead of fake decoupling.** Do not strip gun kick or idle sway from the aim ray just to make bullet holes overlap. Do not turn `Recoil Gun Kick` into a visual-only model animation. Achieve repeatability through a shared deterministic seed and burst phase reset.
+3. **Keep the first screen focused on the six outer multipliers.** Opening the workbench with `Tab` shows a pinned top bar for weapon switching (`JAK Headhunter` and `AssaultRifle`), four presets, reset, and random mode selection. Tab 1 holds only the six 100% outer multipliers with **Solo** and **Mute**. Base recoil values, IRM and SRM phase physics, optic settings, and range toggles stay on dedicated tabs. Every slider supports one-click reset, and the drawer clamps to the viewport without overflowing.
+4. **Keep UI and logic modular.** Do not build monolithic scripts. All 10 scripts under `Scripts/UI/` must stay at or below 350 lines. Weapons, attachments, and recoil profiles must stay data-driven via `.tscn` and `.tres` files.
+5. **Respect the `addons/` boundary.** Keep `addons/JehenoSimpleFPSWeaponSystem/` as the base character and shooting layer. Place all lab features under root `Scripts/`, `Scenes/`, `Resources/`, `Shaders/`, and `Tests/`.
 
-除非用户在当前任务中**明确提出要求**，否则严禁主动引入或扩展以下内容：
+## 4. Non-goals
 
-- **不做完整 FPS 游戏玩法循环**：不新增敌人 AI、血量/受击循环、击杀计分、局内经济、关卡探索、大厅菜单或多人联机。
-- **不污染默认实验场景**：不把假人靶场、物理道具箱、弹药补给箱或角色状态机调试信息设为默认开启；不遮挡 15m/25m/40m 主标靶视线。
-- **不把真实枪跳做成纯视觉动画**：禁止把 `Recoil Gun Kick` 退化为不影响 ADS 射线的纯模型抽动，也禁止重新引入「射线链硬剔除晃动」的假解耦开关。
-- **不再膨胀单文件 UI**：已彻底移除旧 1,395 行的单体 `gunplay_tuning_hud.gd` 与旧混合高级页 `recoil_advanced_panel.gd`，完成 10 模块 5 标签页拆分，严禁任何 `Scripts/UI/*.gd` 超过 350 行红线。
-- **不擅自更改基础资产规范**：不扫描或篡改 `addons/` 无关模板资产与 `Assets/MW3/` 二进制模型；保持默认武器 `JAK Headhunter` + `AssaultRifle` 双武器实验栈与 `layers=2` 防穿墙不变量。
+Do not add or expand the following unless explicitly requested:
 
-## 5. 当前落地状态
+- **Full FPS gameplay loops.** No enemy AI, health and damage loops, scoring, match economy, level exploration, lobby menus, or multiplayer.
+- **Cluttered default range.** Do not enable dummy targets, physics props, ammo crates, or character state-machine debug overlays by default. Keep the sightlines to the 15 m, 25 m, and 40 m targets clear.
+- **Visual-only gun kick.** Do not downgrade `Recoil Gun Kick` into a model-only animation that ignores ADS ballistics, and do not reintroduce switches that strip sway from the aim ray.
+- **Monolithic UI scripts.** The legacy 1,395-line `gunplay_tuning_hud.gd` and mixed `recoil_advanced_panel.gd` are removed. Keep every script in `Scripts/UI/` at or below 350 lines.
+- **Unplanned changes to base assets.** Do not modify unrelated template files in `addons/` or binary models in `Assets/MW3/`. Preserve the two-weapon lab lineup (`JAK Headhunter` and `AssaultRifle`) and the `layers = 2` viewmodel anti-clipping invariant.
 
-- **Phase 1–4 及 5 标签双层调校改造已全部落地（72 项断言覆盖）**：具备 Godot 4.7.2 双相机 ViewModel 渲染、MW3 `JAK Headhunter` + 3 配件模块化场景、双层外围倍率 + sym.gg 6 维真实弹道耦合与 `Visual Recoil` 零渗漏隔离、4 套 COD 教学预设、1:1 物理镜像模拟器、3 梭实弹离散包络、`RecoilLabHUD` 10 模块 5 标签页 UI（视口防溢出 + 每滑块 `↺`/右键复原 + 外围 `Solo`/`Mute` + 30Hz 实时 2D 预览），以及完整的 4 套无头回归测试矩阵。
+## 5. Current status
+
+Phase 1 through Phase 4 and the five-tab outer-multiplier workbench are complete and covered by 72 headless assertions. Implemented systems include dual-camera viewmodel rendering in Godot 4.7.2, the modular MW3 `JAK Headhunter` with three attachments, the two-layer outer multiplier model, six-dimension sym.gg ballistic coupling with zero visual recoil leakage, four Call of Duty presets, the 1:1 physics simulator, three-burst live spread envelopes, the 10-module `RecoilLabHUD`, and four headless test suites.
