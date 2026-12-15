@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://difyxh81clvxp"]
 
-[ext_resource type="Script" uid="uid://0mu6mj41uch3" path="res://Godot-simple-FPS-weapon-system/addons/JehenoSimpleFPSWeaponSystem/Targets/Scripts/shooting_range_target_script.gd" id="1_t3p3u"]
-[ext_resource type="PackedScene" uid="uid://1dml1wu3k2i8" path="res://Godot-simple-FPS-weapon-system/addons/JehenoSimpleFPSWeaponSystem/Targets/Models/ShootingRangeTarget/shooting_range_target.glb" id="3_aeoot"]
-[ext_resource type="Script" uid="uid://cnw6x7g8unlvp" path="res://Godot-simple-FPS-weapon-system/addons/JehenoSimpleFPSWeaponSystem/Targets/Scripts/shooting_range_target_head_script.gd" id="3_khj2i"]
+[ext_resource type="Script" uid="uid://0mu6mj41uch3" path="res://addons/JehenoSimpleFPSWeaponSystem/Targets/Scripts/shooting_range_target_script.gd" id="1_t3p3u"]
+[ext_resource type="PackedScene" uid="uid://1dml1wu3k2i8" path="res://addons/JehenoSimpleFPSWeaponSystem/Targets/Models/ShootingRangeTarget/shooting_range_target.glb" id="3_aeoot"]
+[ext_resource type="Script" uid="uid://cnw6x7g8unlvp" path="res://addons/JehenoSimpleFPSWeaponSystem/Targets/Scripts/shooting_range_target_head_script.gd" id="3_khj2i"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_8s6rv"]
 radius = 0.38232422

@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://x8oniabn746q"]
 
-[ext_resource type="Texture2D" uid="uid://br3rf0u4bxs67" path="res://Godot-Simple-FPS-Weapon-System-Asset/addons/JehenoSimpleFPSWeaponSystem/Weapons/Images/muzzle_flash.png" id="1_f6nr6"]
+[ext_resource type="Texture2D" uid="uid://br3rf0u4bxs67" path="res://addons/JehenoSimpleFPSWeaponSystem/Weapons/Images/muzzle_flash.png" id="1_f6nr6"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_64eh8"]
 transparency = 1
@@ -30,9 +30,6 @@ emission_enabled = true
 emission = Color(0.811765, 0.313726, 0.0431373, 1)
 emission_energy_multiplier = 0.1
 billboard_mode = 3
-particles_anim_h_frames = 1
-particles_anim_v_frames = 1
-particles_anim_loop = false
 
 [sub_resource type="QuadMesh" id="QuadMesh_hkd1h"]
 material = SubResource("StandardMaterial3D_3q3wu")

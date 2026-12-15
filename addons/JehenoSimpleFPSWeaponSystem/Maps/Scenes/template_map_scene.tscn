@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://d27xhk2ygjsbr" path="res://addons/JehenoSimpleFPSWeaponSystem/Targets/Scenes/hitable_box_scene.tscn" id="6_nvyew"]
 [ext_resource type="PackedScene" uid="uid://bwggrf7sbmkcv" path="res://addons/JehenoSimpleFPSWeaponSystem/PlayerCharacter/player_character_scene.tscn" id="8_x5web"]
 [ext_resource type="PackedScene" path="res://Scenes/Range/bullseye_target_board.tscn" id="9_bullseye"]
-[ext_resource type="Script" path="res://Scripts/Range/range_manager.gd" id="10_range_mgr"]
+[ext_resource type="Script" uid="uid://dattqsixl3tqu" path="res://Scripts/Range/range_manager.gd" id="10_range_mgr"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_atpwd"]
 sky_horizon_color = Color(0.662243, 0.671743, 0.686743, 1)
@@ -298,7 +298,6 @@ shadow_enabled = true
 [node name="RangeFillLight" type="DirectionalLight3D" parent="Environment" unique_id=1900000401]
 transform = Transform3D(1, 0, 0, 0, 0.927184, 0.374607, 0, -0.374607, 0.927184, 0, 20, 0)
 light_energy = 0.45
-shadow_enabled = false
 
 [node name="PlayerCharacter" parent="." unique_id=931181366 instance=ExtResource("8_x5web")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -1.111524, 1.586561, -30.1397)
@@ -310,7 +309,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.475, -30)
 
 [node name="TargetBoard_A" parent="ComparisonTargets" unique_id=1900000411 instance=ExtResource("9_bullseye")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, 0.5, -45.5)
-header_text = "A · 15m"
 accent_color = Color(0.7, 0.16, 0.16, 1)
 
 [node name="TargetBoard_B" parent="ComparisonTargets" unique_id=1900000412 instance=ExtResource("9_bullseye")]

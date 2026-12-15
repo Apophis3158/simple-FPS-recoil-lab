@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dwjsyncuadx5t"]
 
-[ext_resource type="Script" path="res://Scripts/Range/bullseye_target_board.gd" id="1_board"]
+[ext_resource type="Script" uid="uid://dc820t6b6t1bj" path="res://Scripts/Range/bullseye_target_board.gd" id="1_board"]
 
-[node name="BullseyeTargetBoard" type="StaticBody3D"]
+[node name="BullseyeTargetBoard" type="StaticBody3D" unique_id=1070218372]
 script = ExtResource("1_board")

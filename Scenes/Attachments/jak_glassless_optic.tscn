@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dt6h32huk3ibf"]
 
-[ext_resource type="Script" path="res://Scripts/Optics/red_dot_optic.gd" id="1_optic"]
-[ext_resource type="Script" path="res://Scripts/Weapons/viewmodel_layer_setup.gd" id="2_vmlayer"]
-[ext_resource type="Shader" path="res://Shaders/red_dot_parallax.gdshader" id="3_shader"]
-[ext_resource type="PackedScene" path="res://Assets/MW3/Attachments/jak_glassless_optic/jak_glassless_optic.glb" id="4_model"]
+[ext_resource type="Script" uid="uid://c0sdsqbk3yosj" path="res://Scripts/Optics/red_dot_optic.gd" id="1_optic"]
+[ext_resource type="Script" uid="uid://dogl3f32cuaao" path="res://Scripts/Weapons/viewmodel_layer_setup.gd" id="2_vmlayer"]
+[ext_resource type="Shader" uid="uid://da4w7khqbwh7n" path="res://Shaders/red_dot_parallax.gdshader" id="3_shader"]
+[ext_resource type="PackedScene" uid="uid://bdkrwvodmo8dh" path="res://Assets/MW3/Attachments/jak_glassless_optic/jak_glassless_optic.glb" id="4_model"]
 
 [sub_resource type="ShaderMaterial" id="Mat_GlasslessLens"]
 render_priority = 0
@@ -21,13 +21,13 @@ shader_parameter/edge_vignette = 0.0
 [sub_resource type="QuadMesh" id="Mesh_GlasslessLens"]
 size = Vector2(0.03, 0.024)
 
-[node name="JakGlasslessOptic" type="Node3D"]
+[node name="JakGlasslessOptic" type="Node3D" unique_id=827346563]
 script = ExtResource("1_optic")
 
-[node name="OpticModel" parent="." instance=ExtResource("4_model")]
+[node name="OpticModel" parent="." unique_id=1020729880 instance=ExtResource("4_model")]
 script = ExtResource("2_vmlayer")
 
-[node name="LensMesh" type="MeshInstance3D" parent="."]
+[node name="LensMesh" type="MeshInstance3D" parent="." unique_id=1160906271]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.002)
 layers = 2
@@ -35,6 +35,6 @@ material_override = SubResource("Mat_GlasslessLens")
 cast_shadow = 0
 mesh = SubResource("Mesh_GlasslessLens")
 
-[node name="SightAimPoint" type="Marker3D" parent="."]
+[node name="SightAimPoint" type="Marker3D" parent="." unique_id=631695999]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.002)

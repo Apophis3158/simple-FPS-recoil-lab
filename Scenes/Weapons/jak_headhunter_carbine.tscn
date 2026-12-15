@@ -1,33 +1,33 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dou4gro1uaydj"]
 
-[ext_resource type="Script" path="res://Scripts/Weapons/viewmodel_layer_setup.gd" id="1_vmlayer"]
-[ext_resource type="PackedScene" path="res://Assets/MW3/Weapons/jak_headhunter/jak_headhunter_body.glb" id="2_body"]
-[ext_resource type="PackedScene" path="res://Scenes/Attachments/jak_glassless_optic.tscn" id="3_optic"]
-[ext_resource type="PackedScene" path="res://Scenes/Attachments/paracord_grip.tscn" id="4_grip"]
-[ext_resource type="PackedScene" path="res://Scenes/Attachments/quartermaster_suppressor.tscn" id="5_suppressor"]
+[ext_resource type="Script" uid="uid://dogl3f32cuaao" path="res://Scripts/Weapons/viewmodel_layer_setup.gd" id="1_vmlayer"]
+[ext_resource type="PackedScene" uid="uid://xe76gtp156pp" path="res://Assets/MW3/Weapons/jak_headhunter/jak_headhunter_body.glb" id="2_body"]
+[ext_resource type="PackedScene" uid="uid://dt6h32huk3ibf" path="res://Scenes/Attachments/jak_glassless_optic.tscn" id="3_optic"]
+[ext_resource type="PackedScene" uid="uid://d21qaudawgvky" path="res://Scenes/Attachments/paracord_grip.tscn" id="4_grip"]
+[ext_resource type="PackedScene" uid="uid://rogd3yfjtxp7" path="res://Scenes/Attachments/quartermaster_suppressor.tscn" id="5_suppressor"]
 
-[node name="JakHeadhunterModel" type="Node3D"]
+[node name="JakHeadhunterModel" type="Node3D" unique_id=1732411167]
 script = ExtResource("1_vmlayer")
 
-[node name="GunBody" parent="." instance=ExtResource("2_body")]
+[node name="GunBody" parent="." unique_id=816549621 instance=ExtResource("2_body")]
 
-[node name="TopRailMount" type="Node3D" parent="."]
+[node name="TopRailMount" type="Node3D" parent="." unique_id=911318007]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.036, 0.02)
 
-[node name="JakGlasslessOptic" parent="TopRailMount" instance=ExtResource("3_optic")]
+[node name="JakGlasslessOptic" parent="TopRailMount" unique_id=1544240703 instance=ExtResource("3_optic")]
 
-[node name="UnderbarrelMount" type="Node3D" parent="."]
+[node name="UnderbarrelMount" type="Node3D" parent="." unique_id=2136418663]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.024, -0.235)
 
-[node name="ParacordGrip" parent="UnderbarrelMount" instance=ExtResource("4_grip")]
+[node name="ParacordGrip" parent="UnderbarrelMount" unique_id=655335981 instance=ExtResource("4_grip")]
 
-[node name="MuzzleMount" type="Node3D" parent="."]
+[node name="MuzzleMount" type="Node3D" parent="." unique_id=1866609308]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.405)
 
-[node name="QuartermasterSuppressor" parent="MuzzleMount" instance=ExtResource("5_suppressor")]
+[node name="QuartermasterSuppressor" parent="MuzzleMount" unique_id=860962351 instance=ExtResource("5_suppressor")]
 
-[node name="JakHeadhunterAttackPoint" type="Marker3D" parent="."]
+[node name="JakHeadhunterAttackPoint" type="Marker3D" parent="." unique_id=421680796]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.58)
 
-[node name="JakHeadhunterMuzzleFlashSpawner" type="Marker3D" parent="."]
+[node name="JakHeadhunterMuzzleFlashSpawner" type="Marker3D" parent="." unique_id=1630093749]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.58)

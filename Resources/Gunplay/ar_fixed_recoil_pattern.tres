@@ -1,9 +1,6 @@
-[gd_resource type="Resource" script_class="RecoilPattern" format=3]
+[gd_resource type="Resource" script_class="RecoilPattern" format=3 uid="uid://kok605o3m6xj"]
 
-[ext_resource type="Script" path="res://Scripts/Gunplay/recoil_pattern.gd" id="1_pattern"]
+[ext_resource type="Script" uid="uid://6e6l2sagqrop" path="res://Scripts/Gunplay/recoil_pattern.gd" id="1_pattern"]
 
 [resource]
 script = ExtResource("1_pattern")
-pattern_name = "AR Fixed Pattern (30 rds)"
-steps = Array[Vector2]([Vector2(1, 0), Vector2(1, 0.05), Vector2(0.98, 0.1), Vector2(0.95, 0.16), Vector2(0.88, 0.24), Vector2(0.8, 0.32), Vector2(0.7, 0.4), Vector2(0.62, 0.48), Vector2(0.55, 0.55), Vector2(0.48, 0.6), Vector2(0.42, 0.2), Vector2(0.38, -0.25), Vector2(0.34, -0.6), Vector2(0.3, -0.85), Vector2(0.28, -1), Vector2(0.26, -1), Vector2(0.24, -0.8), Vector2(0.22, -0.45), Vector2(0.2, 0.05), Vector2(0.18, 0.45), Vector2(0.17, 0.8), Vector2(0.16, 1), Vector2(0.15, 1), Vector2(0.14, 0.8), Vector2(0.13, 0.45), Vector2(0.12, 0.05), Vector2(0.11, -0.4), Vector2(0.1, -0.75), Vector2(0.1, -0.9), Vector2(0.09, -0.6)])
-loop_start_index = 18

@@ -1,13 +1,13 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://rogd3yfjtxp7"]
 
-[ext_resource type="Script" path="res://Scripts/Weapons/viewmodel_layer_setup.gd" id="1_vmlayer"]
-[ext_resource type="PackedScene" path="res://Assets/MW3/Attachments/quartermaster_suppressor/quartermaster_suppressor.glb" id="2_model"]
+[ext_resource type="Script" uid="uid://dogl3f32cuaao" path="res://Scripts/Weapons/viewmodel_layer_setup.gd" id="1_vmlayer"]
+[ext_resource type="PackedScene" uid="uid://q1nk2ddoe87b" path="res://Assets/MW3/Attachments/quartermaster_suppressor/quartermaster_suppressor.glb" id="2_model"]
 
-[node name="QuartermasterSuppressor" type="Node3D"]
+[node name="QuartermasterSuppressor" type="Node3D" unique_id=1493956595]
 script = ExtResource("1_vmlayer")
 
-[node name="SuppressorModel" parent="." instance=ExtResource("2_model")]
+[node name="SuppressorModel" parent="." unique_id=170866775 instance=ExtResource("2_model")]
 
-[node name="MuzzlePoint" type="Marker3D" parent="."]
+[node name="MuzzlePoint" type="Marker3D" parent="." unique_id=1880628547]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.175)
