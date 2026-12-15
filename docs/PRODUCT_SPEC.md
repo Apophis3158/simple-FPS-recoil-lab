@@ -6,7 +6,7 @@ This document defines the scope, core workflow, recoil dimensions, and non-goals
 
 ## 1. Product summary
 
-FPS Recoil Lab (`fps-demo-v-0.1`) is a Call of Duty and sym.gg style recoil and gunplay sandbox built in Godot 4.7.2.
+FPS Recoil Lab is a Call of Duty and sym.gg style recoil and gunplay sandbox built in Godot 4.
 
 It is not an unfinished FPS game. It is an interactive workbench for isolating recoil mechanics, verifying true point-of-aim ballistics, and comparing parameter changes. On the first tab, you scale six Call of Duty recoil dimensions around a 100% baseline. On secondary tabs, you tune base weapon parameters and immediately measure the result on a 3D target board and a 2D metric canvas.
 
@@ -41,4 +41,4 @@ Do not add or expand the following unless explicitly requested:
 
 ## 5. Current status
 
-Phase 1 through Phase 4 and the five-tab outer-multiplier workbench are complete and covered by 72 headless assertions. Implemented systems include dual-camera viewmodel rendering in Godot 4.7.2, the modular MW3 `JAK Headhunter` with three attachments, the two-layer outer multiplier model, six-dimension sym.gg ballistic coupling with zero visual recoil leakage, four Call of Duty presets, the 1:1 physics simulator, three-burst live spread envelopes, the 10-module `RecoilLabHUD`, and four headless test suites.
+Phase 1 through Phase 4 and the five-tab outer-multiplier workbench are complete and covered by 72 headless assertions. Implemented systems include dual-camera viewmodel rendering in Godot 4, the modular MW3 `JAK Headhunter` with three attachments, the two-layer outer multiplier model, six-dimension sym.gg ballistic coupling with zero visual recoil leakage, four Call of Duty presets, the 1:1 physics simulator, three-burst live spread envelopes, the 10-module `RecoilLabHUD`, and four headless test suites.
