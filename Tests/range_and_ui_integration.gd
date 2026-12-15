@@ -114,6 +114,7 @@ func _run() -> void:
 		"res://Scripts/UI/recoil_compare_panel.gd",
 		"res://Scripts/UI/recoil_lab_theme.gd",
 		"res://Scripts/UI/recoil_compare_canvas.gd",
+		"res://Scripts/UI/recoil_lab_l10n.gd",
 	]
 	var all_ui_under_limit: bool = (
 		!FileAccess.file_exists("res://Scripts/UI/gunplay_tuning_hud.gd")
@@ -131,14 +132,22 @@ func _run() -> void:
 
 	var tabs: TabContainer = _find_tab_container(lab_hud) if lab_hud != null else null
 	_check(
-		"RecoilLabHUD has clean 5-tab layout (外围调校 / 后坐力值 / 物理阶段 / 瞄具开镜 / 靶场对照)",
+		"RecoilLabHUD has clean 5-tab layout (Outer / Values / Physics / Optics / Settings)",
 		tabs != null and tabs.get_tab_count() == 5
-		and tabs.get_tab_title(0) == "外围调校"
-		and tabs.get_tab_title(1) == "后坐力值"
-		and tabs.get_tab_title(2) == "物理阶段"
-		and tabs.get_tab_title(3) == "瞄具开镜"
-		and tabs.get_tab_title(4) == "靶场对照",
+		and tabs.get_tab_title(0) == "Outer"
+		and tabs.get_tab_title(1) == "Values"
+		and tabs.get_tab_title(2) == "Physics"
+		and tabs.get_tab_title(3) == "Optics"
+		and tabs.get_tab_title(4) == "Settings",
 	)
+	if lab_hud != null and tabs != null:
+		lab_hud.set_language("zh")
+		var zh_ok: bool = tabs.get_tab_title(0) == "外围调校" and tabs.get_tab_title(4) == "靶场设置"
+		lab_hud.set_language("en")
+		var en_ok: bool = tabs.get_tab_title(0) == "Outer" and tabs.get_tab_title(4) == "Settings"
+		_check("RecoilLabHUD runtime language switch (en <-> zh) updates tab titles cleanly", zh_ok and en_ok)
+	else:
+		_check("RecoilLabHUD runtime language switch (en <-> zh) updates tab titles cleanly", false)
 	if lab_hud != null:
 		lab_hud.set_panel_open(true)
 		await process_frame

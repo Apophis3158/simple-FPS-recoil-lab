@@ -279,10 +279,10 @@ static func simulate(
 		"shot_count": count,
 		"distance_m": dist,
 		"ads_alpha": ads,
-		"recoil_mode_label": "确定性种子" if deterministic else "Live RNG",
-		"aim_mode_label": "真实瞄具" if aim_ray_mode == ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE else "屏幕中心",
-		"source_label": "模拟",
-		"label": run_label if run_label != "" else ("确定性预览" if deterministic else "Live RNG 预览"),
+		"recoil_mode_label": RecoilLabL10n.pick("Seeded", "确定性种子") if deterministic else "Live RNG",
+		"aim_mode_label": RecoilLabL10n.pick("True Optic", "真实瞄具") if aim_ray_mode == ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE else RecoilLabL10n.pick("Screen Center", "屏幕中心"),
+		"source_label": RecoilLabL10n.pick("Sim", "模拟"),
+		"label": run_label if run_label != "" else (RecoilLabL10n.pick("Seeded Preview", "确定性预览") if deterministic else RecoilLabL10n.pick("Live RNG Preview", "Live RNG 预览")),
 		"timestamp": Time.get_time_string_from_system(),
 		"stats": stats,
 		"summary": summary,
@@ -307,7 +307,7 @@ static func simulate_envelope(
 	for b: int in range(n_bursts):
 		var burst_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 		burst_rng.randomize()
-		var sub_label: String = "%s #%d" % [run_label if run_label != "" else "连射", b + 1]
+		var sub_label: String = "%s #%d" % [run_label if run_label != "" else RecoilLabL10n.pick("Burst", "连射"), b + 1]
 		runs.append(simulate(profile, weapon_res, shot_count, distance_m, ads_alpha, aim_ray_mode, sub_label, burst_rng))
 	return compute_envelope_from_runs(runs, run_label)
 
@@ -379,8 +379,8 @@ static func compute_envelope_from_runs(runs: Array[Dictionary], run_label: Strin
 		"ads_alpha": float(first.get("ads_alpha", 1.0)),
 		"recoil_mode_label": String(first.get("recoil_mode_label", "")),
 		"aim_mode_label": String(first.get("aim_mode_label", "")),
-		"source_label": String(first.get("source_label", "模拟")),
-		"label": run_label if run_label != "" else ("%s (%d梭包络)" % [String(first.get("label", "")), b_count]),
+		"source_label": String(first.get("source_label", RecoilLabL10n.pick("Sim", "模拟"))),
+		"label": run_label if run_label != "" else (RecoilLabL10n.pick("%s (%d-burst band)", "%s (%d梭包络)") % [String(first.get("label", "")), b_count]),
 		"timestamp": Time.get_time_string_from_system(),
 		"stats": combined_stats,
 		"summary": String(first.get("summary", "")),

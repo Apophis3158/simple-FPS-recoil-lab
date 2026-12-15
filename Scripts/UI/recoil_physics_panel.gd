@@ -1,38 +1,36 @@
 class_name RecoilPhysicsPanel
 extends VBoxContainer
 
-## Tab 3 ("物理阶段"): Burst phase multipliers (IRM / SRM), View & Gun centering
+## Tab 3 ("Physics"): Burst phase multipliers (IRM / SRM), View & Gun centering
 ## speeds, and second-order spring stiffness/damping parameters. Every slider has
 ## one-click `↺` and right-click reset back to the last-selected preset baseline.
 
 signal profile_modified(param_key: String)
 
 const PHYSICS_SLIDERS: Array[Dictionary] = [
-	# IRM / SRM
-	{ "sec": "连射阶段倍率 (sym.gg IRM / SRM)", "prop": "irm_shots", "label": "IRM 前 N 发", "min": 0.0, "max": 12.0, "step": 1.0, "fmt": "%.0f 发", "is_int": true },
-	{ "prop": "irm_view_mult", "label": "IRM 镜头倍率", "min": 0.0, "max": 2.5, "step": 0.05, "fmt": "%.2fx" },
-	{ "prop": "irm_gun_mult", "label": "IRM 枪跳倍率", "min": 0.0, "max": 2.5, "step": 0.05, "fmt": "%.2fx" },
-	{ "prop": "srm_start_shot", "label": "SRM 起始发数", "min": 2.0, "max": 25.0, "step": 1.0, "fmt": "第 %.0f 发", "is_int": true },
-	{ "prop": "srm_view_mult", "label": "SRM 镜头倍率", "min": 0.0, "max": 2.5, "step": 0.05, "fmt": "%.2fx" },
-	{ "prop": "srm_gun_mult", "label": "SRM 枪跳倍率", "min": 0.0, "max": 2.5, "step": 0.05, "fmt": "%.2fx" },
-	# Centering Speed
-	{ "sec": "回正速率 (Centering Speed)", "prop": "view_recovery_delay", "label": "镜头回正延迟", "min": 0.0, "max": 0.4, "step": 0.01, "fmt": "%.2fs" },
-	{ "prop": "view_recovery_speed", "label": "镜头回正速度", "min": 1.0, "max": 25.0, "step": 0.5, "fmt": "%.1f" },
-	{ "prop": "view_recovery_ratio", "label": "镜头自动回正比", "min": 0.0, "max": 1.0, "step": 0.05, "fmt": "%.2f" },
-	{ "prop": "gun_centering_delay", "label": "枪跳回正延迟", "min": 0.0, "max": 0.3, "step": 0.01, "fmt": "%.2fs" },
-	{ "prop": "gun_centering_speed", "label": "枪跳回正速度", "min": 1.0, "max": 30.0, "step": 0.5, "fmt": "%.1f" },
-	# Springs
-	{ "sec": "弹簧刚度与阻尼 (Spring-Damper)", "prop": "view_stiffness", "label": "镜头弹簧刚度", "min": 40.0, "max": 500.0, "step": 10.0, "fmt": "%.0f" },
-	{ "prop": "view_damping", "label": "镜头弹簧阻尼", "min": 4.0, "max": 50.0, "step": 0.5, "fmt": "%.1f" },
-	{ "prop": "gun_rot_stiffness", "label": "枪跳弹簧刚度", "min": 40.0, "max": 600.0, "step": 10.0, "fmt": "%.0f" },
-	{ "prop": "gun_rot_damping", "label": "枪跳弹簧阻尼", "min": 4.0, "max": 50.0, "step": 0.5, "fmt": "%.1f" },
-	{ "prop": "gun_pos_stiffness", "label": "视觉后撞刚度", "min": 60.0, "max": 600.0, "step": 10.0, "fmt": "%.0f" },
-	{ "prop": "gun_pos_damping", "label": "视觉后撞阻尼", "min": 4.0, "max": 50.0, "step": 0.5, "fmt": "%.1f" },
+	{ "sec": "sec_irm_srm", "prop": "irm_shots", "min": 0.0, "max": 12.0, "step": 1.0, "fmt_key": "phy_irm_shots_fmt", "is_int": true },
+	{ "prop": "irm_view_mult", "min": 0.0, "max": 2.5, "step": 0.05, "fmt": "%.2fx" },
+	{ "prop": "irm_gun_mult", "min": 0.0, "max": 2.5, "step": 0.05, "fmt": "%.2fx" },
+	{ "prop": "srm_start_shot", "min": 2.0, "max": 25.0, "step": 1.0, "fmt_key": "phy_srm_start_shot_fmt", "is_int": true },
+	{ "prop": "srm_view_mult", "min": 0.0, "max": 2.5, "step": 0.05, "fmt": "%.2fx" },
+	{ "prop": "srm_gun_mult", "min": 0.0, "max": 2.5, "step": 0.05, "fmt": "%.2fx" },
+	{ "sec": "sec_centering", "prop": "view_recovery_delay", "min": 0.0, "max": 0.4, "step": 0.01, "fmt": "%.2fs" },
+	{ "prop": "view_recovery_speed", "min": 1.0, "max": 25.0, "step": 0.5, "fmt": "%.1f" },
+	{ "prop": "view_recovery_ratio", "min": 0.0, "max": 1.0, "step": 0.05, "fmt": "%.2f" },
+	{ "prop": "gun_centering_delay", "min": 0.0, "max": 0.3, "step": 0.01, "fmt": "%.2fs" },
+	{ "prop": "gun_centering_speed", "min": 1.0, "max": 30.0, "step": 0.5, "fmt": "%.1f" },
+	{ "sec": "sec_springs", "prop": "view_stiffness", "min": 40.0, "max": 500.0, "step": 10.0, "fmt": "%.0f" },
+	{ "prop": "view_damping", "min": 4.0, "max": 50.0, "step": 0.5, "fmt": "%.1f" },
+	{ "prop": "gun_rot_stiffness", "min": 40.0, "max": 600.0, "step": 10.0, "fmt": "%.0f" },
+	{ "prop": "gun_rot_damping", "min": 4.0, "max": 50.0, "step": 0.5, "fmt": "%.1f" },
+	{ "prop": "gun_pos_stiffness", "min": 60.0, "max": 600.0, "step": 10.0, "fmt": "%.0f" },
+	{ "prop": "gun_pos_damping", "min": 4.0, "max": 50.0, "step": 0.5, "fmt": "%.1f" },
 ]
 
 var _weapon_manager: WeaponManager = null
 var _syncing: bool = false
 var _controls: Dictionary = {}
+var _sec_labels: Dictionary = {}
 var _specs_by_prop: Dictionary = {}
 var _fallback_profile: GunplayProfile = GunplayProfile.new()
 
@@ -41,6 +39,27 @@ func setup(weapon_manager: WeaponManager) -> void:
 	_weapon_manager = weapon_manager
 	add_theme_constant_override("separation", 4)
 	_build_content()
+	apply_locale()
+	sync_from_state()
+
+
+func apply_locale() -> void:
+	for sec_key_v: Variant in _sec_labels.keys():
+		var sec_key: String = String(sec_key_v)
+		(_sec_labels[sec_key] as Label).text = RecoilLabL10n.t(sec_key)
+	var tip: String = RecoilLabL10n.t("tip_reset_preset")
+	for prop_v: Variant in _controls.keys():
+		var prop: String = String(prop_v)
+		var ctl: Dictionary = _controls[prop]
+		var spec: Dictionary = _specs_by_prop[prop]
+		(ctl["name_label"] as Label).text = RecoilLabL10n.t("phy_%s" % prop)
+		(ctl["name_label"] as Label).tooltip_text = tip
+		(ctl["row"] as HBoxContainer).tooltip_text = tip
+		(ctl["slider"] as HSlider).tooltip_text = tip
+		if ctl["reset_btn"] != null:
+			(ctl["reset_btn"] as Button).tooltip_text = RecoilLabL10n.t("theme_reset_tip")
+		if spec.has("fmt_key"):
+			ctl["fmt"] = RecoilLabL10n.t(String(spec["fmt_key"]))
 	sync_from_state()
 
 
@@ -57,19 +76,21 @@ func _build_content() -> void:
 		if spec.has("sec"):
 			if !_controls.is_empty():
 				RecoilLabTheme.make_separator(box)
-			RecoilLabTheme.make_section_header(box, String(spec["sec"]))
+			var sec_key: String = String(spec["sec"])
+			_sec_labels[sec_key] = RecoilLabTheme.make_section_header(box, RecoilLabL10n.t(sec_key))
 		var prop: String = String(spec["prop"])
 		var is_int: bool = bool(spec.get("is_int", false))
+		var fmt: String = RecoilLabL10n.t(String(spec["fmt_key"])) if spec.has("fmt_key") else String(spec["fmt"])
 		_specs_by_prop[prop] = spec
 		var ctl: Dictionary = RecoilLabTheme.make_slider_row(
 			box,
-			String(spec["label"]),
+			RecoilLabL10n.t("phy_%s" % prop),
 			float(spec["min"]),
 			float(spec["max"]),
 			float(spec["step"]),
-			String(spec["fmt"]),
+			fmt,
 			func(v: float) -> void: _on_slider_changed(prop, v, is_int),
-			"右键或点 ↺ 复原至当前基准预设值",
+			RecoilLabL10n.t("tip_reset_preset"),
 			func() -> void: reset_param(prop),
 		)
 		_controls[prop] = ctl
@@ -115,6 +136,7 @@ func _on_slider_changed(prop: String, val: float, is_int: bool) -> void:
 		return
 	p.set(StringName(prop), int(roundf(val)) if is_int else val)
 	var ctl: Dictionary = _controls[prop]
+	(ctl["value_label"] as Label).text = String(ctl["fmt"]) % val
 	RecoilLabTheme.style_reset_button(ctl["reset_btn"] as Button, absf(val - _baseline_val(prop)) > 0.001)
 	profile_modified.emit(prop)
 

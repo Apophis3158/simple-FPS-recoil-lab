@@ -27,6 +27,12 @@ var _run_seq: int = 0
 var _preview_dirty: bool = false
 var _preview_cooldown: float = 0.0
 
+var _title_lbl: Label = null
+var _clear_btn: Button = null
+var _live_btn: Button = null
+var _snap_btn: Button = null
+var _preview_chk: CheckBox = null
+var _clear_chk: CheckBox = null
 var _dist_btns: Dictionary = {}
 var _shot_btns: Dictionary = {}
 var _stance_btns: Dictionary = {}
@@ -43,8 +49,32 @@ func setup(weapon_manager: WeaponManager, shoot_manager: ShootManager, range_man
 	_shoot_manager = shoot_manager
 	_range_manager = range_manager
 	_build_ui(font)
+	apply_locale()
 	refresh_preview_now()
 	refresh_view()
+
+
+func apply_locale() -> void:
+	if _title_lbl != null: _title_lbl.text = RecoilLabL10n.t("cmp_title")
+	if _restore_range_btn != null: _restore_range_btn.text = RecoilLabL10n.t("cmp_exit_board")
+	if _clear_btn != null: _clear_btn.text = RecoilLabL10n.t("cmp_clear")
+	for s_v: Variant in _shot_btns.keys():
+		(_shot_btns[s_v] as Button).text = RecoilLabL10n.fmt("cmp_shots_fmt", [int(s_v)])
+	if _stance_btns.has(0.0): (_stance_btns[0.0] as Button).text = RecoilLabL10n.t("cmp_hipfire")
+	if _live_btn != null: _live_btn.text = RecoilLabL10n.t("cmp_live_fire")
+	if _envelope_btn != null: _envelope_btn.text = RecoilLabL10n.t("cmp_envelope")
+	if _snap_btn != null: _snap_btn.text = RecoilLabL10n.t("cmp_snapshot")
+	var vkeys: Dictionary = {
+		RecoilCompareCanvas.ViewMode.OVERLAY: "cmp_view_overlay",
+		RecoilCompareCanvas.ViewMode.LATEST_ONLY: "cmp_view_latest",
+		RecoilCompareCanvas.ViewMode.PREV_ONLY: "cmp_view_prev",
+	}
+	for m_v: Variant in vkeys.keys():
+		if _view_btns.has(m_v): (_view_btns[m_v] as Button).text = RecoilLabL10n.t(String(vkeys[m_v]))
+	if _preview_chk != null: _preview_chk.text = RecoilLabL10n.t("cmp_chk_preview")
+	if _clear_chk != null: _clear_chk.text = RecoilLabL10n.t("cmp_chk_clear")
+	if _canvas != null: _canvas.queue_redraw()
+	_update_metrics_labels()
 
 
 func set_range_manager(range_manager: RangeManager) -> void:
@@ -62,7 +92,7 @@ func _process(delta: float) -> void:
 func request_preview_refresh() -> void: _preview_dirty = true
 func next_run_label() -> String:
 	_run_seq += 1
-	return "#%d %s" % [_run_seq, _weapon_manager.active_preset_name if _weapon_manager != null else "当前"]
+	return "#%d %s" % [_run_seq, _weapon_manager.active_preset_name if _weapon_manager != null else RecoilLabL10n.pick("Current", "当前")]
 func rollback_run_seq() -> void: _run_seq = maxi(_run_seq - 1, 0)
 func get_runs() -> Array[Dictionary]: return [_prev_run, _curr_run]
 func get_preview_run() -> Dictionary: return _preview_run
@@ -76,10 +106,11 @@ func refresh_preview_now() -> void:
 	var p: GunplayProfile = _weapon_manager.get_active_gunplay_profile()
 	var res: WeaponResource = _weapon_manager.current_weapon.resources if _weapon_manager.current_weapon != null else null
 	var aim_mode: ShootManager.AimRayMode = _shoot_manager.aim_ray_mode if _shoot_manager != null else ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE
+	var preview_tag: String = RecoilLabL10n.t("cmp_chk_preview")
 	_preview_run = (
-		RecoilTargetSimulator.simulate_envelope(p, res, shot_count, distance_m, ads_alpha, aim_mode, 3, "实时预览")
+		RecoilTargetSimulator.simulate_envelope(p, res, shot_count, distance_m, ads_alpha, aim_mode, 3, preview_tag)
 		if (p != null and !p.is_deterministic_seed())
-		else RecoilTargetSimulator.simulate(p, res, shot_count, distance_m, ads_alpha, aim_mode, "实时预览")
+		else RecoilTargetSimulator.simulate(p, res, shot_count, distance_m, ads_alpha, aim_mode, preview_tag)
 	)
 	if _canvas != null:
 		_canvas.set_preview_run(_preview_run)
@@ -134,16 +165,16 @@ func _build_ui(font: Font) -> void:
 
 	var header: HBoxContainer = HBoxContainer.new()
 	header.add_theme_constant_override("separation", 4)
-	var title: Label = RecoilLabTheme.make_label("2D 落点对比画布", 12, Color.WHITE)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title)
-	_restore_range_btn = RecoilLabTheme.make_button("退测试靶", 21.0)
+	_title_lbl = RecoilLabTheme.make_label(RecoilLabL10n.t("cmp_title"), 12, Color.WHITE)
+	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_title_lbl)
+	_restore_range_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("cmp_exit_board"), 21.0)
 	_restore_range_btn.visible = false
 	_restore_range_btn.pressed.connect(func() -> void: exit_live_board_requested.emit())
 	header.add_child(_restore_range_btn)
-	var clear_btn: Button = RecoilLabTheme.make_button("清空", 21.0)
-	clear_btn.pressed.connect(clear_runs)
-	header.add_child(clear_btn)
+	_clear_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("cmp_clear"), 21.0)
+	_clear_btn.pressed.connect(clear_runs)
+	header.add_child(_clear_btn)
 	root_box.add_child(header)
 
 	var cfg_row: HBoxContainer = HBoxContainer.new()
@@ -154,11 +185,11 @@ func _build_ui(font: Font) -> void:
 		cfg_row.add_child(btn)
 		_dist_btns[d] = btn
 	for s: int in [10, 20, 30]:
-		var btn: Button = RecoilLabTheme.make_button("%d发" % s, 21.0)
+		var btn: Button = RecoilLabTheme.make_button(RecoilLabL10n.fmt("cmp_shots_fmt", [s]), 21.0)
 		btn.pressed.connect(func() -> void: set_params(s, distance_m, ads_alpha))
 		cfg_row.add_child(btn)
 		_shot_btns[s] = btn
-	for st: Dictionary in [{ "a": 1.0, "t": "ADS" }, { "a": 0.0, "t": "腰射" }]:
+	for st: Dictionary in [{ "a": 1.0, "t": "ADS" }, { "a": 0.0, "t": RecoilLabL10n.t("cmp_hipfire") }]:
 		var a_val: float = float(st["a"])
 		var btn: Button = RecoilLabTheme.make_button(String(st["t"]), 21.0)
 		btn.pressed.connect(func() -> void: set_params(shot_count, distance_m, a_val))
@@ -168,42 +199,42 @@ func _build_ui(font: Font) -> void:
 
 	var act_row: HBoxContainer = HBoxContainer.new()
 	act_row.add_theme_constant_override("separation", 5)
-	var live_btn: Button = RecoilLabTheme.make_button("▶ 实弹对比打靶", 26.0)
-	live_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	RecoilLabTheme.style_toggle(live_btn, true, RecoilLabTheme.COLOR_ACCENT)
-	live_btn.pressed.connect(func() -> void: live_single_requested.emit())
-	act_row.add_child(live_btn)
-	_envelope_btn = RecoilLabTheme.make_button("⚡ 连测3梭包络", 26.0)
+	_live_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("cmp_live_fire"), 26.0)
+	_live_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	RecoilLabTheme.style_toggle(_live_btn, true, RecoilLabTheme.COLOR_ACCENT)
+	_live_btn.pressed.connect(func() -> void: live_single_requested.emit())
+	act_row.add_child(_live_btn)
+	_envelope_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("cmp_envelope"), 26.0)
 	_envelope_btn.pressed.connect(func() -> void: live_envelope_requested.emit())
 	act_row.add_child(_envelope_btn)
-	var snap_btn: Button = RecoilLabTheme.make_button("模拟快照", 26.0)
-	snap_btn.pressed.connect(trigger_simulated_snapshot)
-	act_row.add_child(snap_btn)
+	_snap_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("cmp_snapshot"), 26.0)
+	_snap_btn.pressed.connect(trigger_simulated_snapshot)
+	act_row.add_child(_snap_btn)
 	root_box.add_child(act_row)
 
 	var view_row: HBoxContainer = HBoxContainer.new()
 	view_row.add_theme_constant_override("separation", 4)
 	for vm: Dictionary in [
-		{ "m": RecoilCompareCanvas.ViewMode.OVERLAY, "t": "重叠" },
-		{ "m": RecoilCompareCanvas.ViewMode.LATEST_ONLY, "t": "仅最新" },
-		{ "m": RecoilCompareCanvas.ViewMode.PREV_ONLY, "t": "仅上次" },
+		{ "m": RecoilCompareCanvas.ViewMode.OVERLAY, "k": "cmp_view_overlay" },
+		{ "m": RecoilCompareCanvas.ViewMode.LATEST_ONLY, "k": "cmp_view_latest" },
+		{ "m": RecoilCompareCanvas.ViewMode.PREV_ONLY, "k": "cmp_view_prev" },
 	]:
 		var mode_val: RecoilCompareCanvas.ViewMode = vm["m"] as RecoilCompareCanvas.ViewMode
-		var btn: Button = RecoilLabTheme.make_button(String(vm["t"]), 20.0)
+		var btn: Button = RecoilLabTheme.make_button(RecoilLabL10n.t(String(vm["k"])), 20.0)
 		btn.pressed.connect(func() -> void: _canvas.set_view_mode(mode_val); _sync_controls())
 		view_row.add_child(btn)
 		_view_btns[mode_val] = btn
-	var preview_chk: CheckBox = CheckBox.new()
-	preview_chk.text = "实时预览"
-	preview_chk.button_pressed = true
-	preview_chk.focus_mode = Control.FOCUS_NONE
-	preview_chk.toggled.connect(func(on: bool) -> void: _canvas.set_show_preview(on))
-	view_row.add_child(preview_chk)
-	var clear_chk: CheckBox = CheckBox.new()
-	clear_chk.text = "打前清孔"
-	clear_chk.focus_mode = Control.FOCUS_NONE
-	clear_chk.toggled.connect(func(on: bool) -> void: clear_decals_first = on)
-	view_row.add_child(clear_chk)
+	_preview_chk = CheckBox.new()
+	_preview_chk.text = RecoilLabL10n.t("cmp_chk_preview")
+	_preview_chk.button_pressed = true
+	_preview_chk.focus_mode = Control.FOCUS_NONE
+	_preview_chk.toggled.connect(func(on: bool) -> void: _canvas.set_show_preview(on))
+	view_row.add_child(_preview_chk)
+	_clear_chk = CheckBox.new()
+	_clear_chk.text = RecoilLabL10n.t("cmp_chk_clear")
+	_clear_chk.focus_mode = Control.FOCUS_NONE
+	_clear_chk.toggled.connect(func(on: bool) -> void: clear_decals_first = on)
+	view_row.add_child(_clear_chk)
 	root_box.add_child(view_row)
 
 	_canvas = RecoilCompareCanvas.new()
@@ -240,27 +271,28 @@ func _sync_controls() -> void:
 func _update_metrics_labels() -> void:
 	if _curr_lbl == null:
 		return
+	var def_src: String = RecoilLabL10n.pick("Live", "真实")
 	if _curr_run.is_empty():
 		var ps: Dictionary = _preview_run.get("stats", {})
-		_curr_lbl.text = "● 实时理论预览 | %d发@%.0fm(%s) | H %.2fm · W %.2fm · R90 %.2fm" % [shot_count, distance_m, "ADS" if ads_alpha >= 0.5 else "腰射", float(ps.get("height_span_m", 0.0)), float(ps.get("width_span_m", 0.0)), float(ps.get("r90_m", 0.0))]
+		_curr_lbl.text = RecoilLabL10n.fmt("cmp_curr_preview", [shot_count, distance_m, "ADS" if ads_alpha >= 0.5 else RecoilLabL10n.t("cmp_hipfire"), float(ps.get("height_span_m", 0.0)), float(ps.get("width_span_m", 0.0)), float(ps.get("r90_m", 0.0))])
 	else:
 		var cs: Dictionary = _curr_run["stats"]
-		_curr_lbl.text = "● 最新[%s] %s | H %.2fm · W %.2fm · R90 %.2fm" % [String(_curr_run.get("source_label", "真实")), String(_curr_run.get("label", "")), float(cs.get("height_span_m", 0.0)), float(cs.get("width_span_m", 0.0)), float(cs.get("r90_m", 0.0))]
+		_curr_lbl.text = RecoilLabL10n.fmt("cmp_curr_run", [String(_curr_run.get("source_label", def_src)), String(_curr_run.get("label", "")), float(cs.get("height_span_m", 0.0)), float(cs.get("width_span_m", 0.0)), float(cs.get("r90_m", 0.0))])
 
 	if _prev_run.is_empty():
-		_prev_lbl.text = "● 上次: 无（实弹连射两次自动叠图对比）"
+		_prev_lbl.text = RecoilLabL10n.t("cmp_prev_none")
 	else:
 		var prev_s: Dictionary = _prev_run["stats"]
-		_prev_lbl.text = "● 上次[%s] %s | H %.2fm · W %.2fm · R90 %.2fm" % [String(_prev_run.get("source_label", "真实")), String(_prev_run.get("label", "")), float(prev_s.get("height_span_m", 0.0)), float(prev_s.get("width_span_m", 0.0)), float(prev_s.get("r90_m", 0.0))]
+		_prev_lbl.text = RecoilLabL10n.fmt("cmp_prev_run", [String(_prev_run.get("source_label", def_src)), String(_prev_run.get("label", "")), float(prev_s.get("height_span_m", 0.0)), float(prev_s.get("width_span_m", 0.0)), float(prev_s.get("r90_m", 0.0))])
 
 	if !_curr_run.is_empty() and bool(_curr_run.get("is_envelope", false)):
 		var es: Dictionary = _curr_run.get("envelope_stats", {})
-		_delta_lbl.text = "包络(%d梭): 均值 H %.2fm / W %.2fm · 逐发均扩散 %.3fm (最大 %.3fm)" % [int(es.get("burst_count", 3)), float(es.get("mean_height_m", 0.0)), float(es.get("mean_width_m", 0.0)), float(es.get("mean_shot_spread_m", 0.0)), float(es.get("max_shot_spread_m", 0.0))]
+		_delta_lbl.text = RecoilLabL10n.fmt("cmp_delta_env", [int(es.get("burst_count", 3)), float(es.get("mean_height_m", 0.0)), float(es.get("mean_width_m", 0.0)), float(es.get("mean_shot_spread_m", 0.0)), float(es.get("max_shot_spread_m", 0.0))])
 	elif !_prev_run.is_empty() and !_curr_run.is_empty():
 		var diff: Dictionary = RecoilTargetSimulator.compute_comparison(_prev_run, _curr_run)
-		_delta_lbl.text = "A/B 差异: ΔH %+.2fm · ΔW %+.2fm · 逐发均偏 %.3fm (最大 %.3fm)" % [float(diff.get("delta_height_m", 0.0)), float(diff.get("delta_width_m", 0.0)), float(diff.get("mean_point_delta_m", 0.0)), float(diff.get("max_point_delta_m", 0.0))]
+		_delta_lbl.text = RecoilLabL10n.fmt("cmp_delta_ab", [float(diff.get("delta_height_m", 0.0)), float(diff.get("delta_width_m", 0.0)), float(diff.get("mean_point_delta_m", 0.0)), float(diff.get("max_point_delta_m", 0.0))])
 	elif !_preview_run.is_empty() and bool(_preview_run.get("is_envelope", false)):
 		var pes: Dictionary = _preview_run.get("envelope_stats", {})
-		_delta_lbl.text = "Live RNG 3梭理论包络: 逐发均扩散 %.3fm · 最大 %.3fm" % [float(pes.get("mean_shot_spread_m", 0.0)), float(pes.get("max_shot_spread_m", 0.0))]
+		_delta_lbl.text = RecoilLabL10n.fmt("cmp_delta_live_prev", [float(pes.get("mean_shot_spread_m", 0.0)), float(pes.get("max_shot_spread_m", 0.0))])
 	else:
-		_delta_lbl.text = "虚线层随滑块 30Hz 联动刷新 · 拖动 Visual Recoil 验证零弹道漂移"
+		_delta_lbl.text = RecoilLabL10n.t("cmp_delta_hint")

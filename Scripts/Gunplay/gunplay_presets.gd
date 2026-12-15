@@ -1,7 +1,7 @@
 class_name GunplayPresets
 extends RefCounted
 
-## 4 COD / sym.gg-aligned teaching presets and decal tint palette for live A/B comparison.
+## 4 modern FPS recoil presets and decal tint palette for live A/B comparison.
 ## Applying a preset updates recoil & gunplay feel parameters ONLY, resets the 6 outer
 ## multipliers back to 1.0 (100%), and never overwrites `lab_rng_mode` or `lab_seed`.
 
@@ -12,9 +12,9 @@ static func get_presets() -> Array[Dictionary]:
 	return [
 		{
 			"id": 0,
-			"name": "1. MWIII 均衡基准",
-			"short_name": "1. MWIII 均衡",
-			"color_name": "蓝",
+			"name": RecoilLabL10n.pick("1. Balanced Baseline", "1. 均衡基准"),
+			"short_name": RecoilLabL10n.pick("1. Balanced", "1. 均衡"),
+			"color_name": RecoilLabL10n.pick("Blue", "蓝"),
 			"decal_color": Color(0.12, 0.44, 0.96, 1.0),
 			"values": {
 				"fire_rate_rpm": 720.0,
@@ -61,9 +61,9 @@ static func get_presets() -> Array[Dictionary]:
 		},
 		{
 			"id": 1,
-			"name": "2. MWII 强视觉+强枪跳",
-			"short_name": "2. MWII 强枪跳",
-			"color_name": "绿",
+			"name": RecoilLabL10n.pick("2. Heavy Visual + Gun Kick", "2. 强视觉+强枪跳"),
+			"short_name": RecoilLabL10n.pick("2. Heavy Kick", "2. 强枪跳"),
+			"color_name": RecoilLabL10n.pick("Green", "绿"),
 			"decal_color": Color(0.08, 0.74, 0.26, 1.0),
 			"values": {
 				"fire_rate_rpm": 760.0,
@@ -110,9 +110,9 @@ static func get_presets() -> Array[Dictionary]:
 		},
 		{
 			"id": 2,
-			"name": "3. 激光稳枪流",
-			"short_name": "3. 激光稳枪",
-			"color_name": "青",
+			"name": RecoilLabL10n.pick("3. High Stability", "3. 激光稳枪"),
+			"short_name": RecoilLabL10n.pick("3. Laser", "3. 激光稳"),
+			"color_name": RecoilLabL10n.pick("Cyan", "青"),
 			"decal_color": Color(0.04, 0.76, 0.84, 1.0),
 			"values": {
 				"fire_rate_rpm": 750.0,
@@ -159,9 +159,9 @@ static func get_presets() -> Array[Dictionary]:
 		},
 		{
 			"id": 3,
-			"name": "4. 高水平横跳型",
-			"short_name": "4. 高水平横跳",
-			"color_name": "紫",
+			"name": RecoilLabL10n.pick("4. High Horizontal Bounce", "4. 高水平横跳"),
+			"short_name": RecoilLabL10n.pick("4. Horiz Bounce", "4. 高横跳"),
+			"color_name": RecoilLabL10n.pick("Purple", "紫"),
 			"decal_color": Color(0.58, 0.18, 0.92, 1.0),
 			"values": {
 				"fire_rate_rpm": 680.0,

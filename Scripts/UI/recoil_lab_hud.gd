@@ -4,7 +4,7 @@ extends CanvasLayer
 ## Top-level coordinator for the FPS Recoil Laboratory HUD:
 ## compact 2-line corner status bar, Tab-toggled viewport-clamped dual-dock
 ## workbench (Left RecoilComparePanel + Right pinned RecoilLabTopbar & 5 tabs:
-## 外围调校 / 后坐力值 / 物理阶段 / 瞄具开镜 / 靶场对照), global hotkeys, and
+## Outer / Values / Physics / Optics / Settings), global hotkeys, and
 ## LiveRecoilTester lifecycle.
 
 var is_panel_open: bool = false
@@ -129,11 +129,12 @@ func _build_workbench_panels() -> void:
 	if _tabs.get_tab_bar() != null:
 		_tabs.get_tab_bar().focus_mode = Control.FOCUS_NONE
 
-	_core_panel = RecoilCorePanel.new(); _core_panel.name = "外围调校"; _core_panel.setup(_weapon_manager); _tabs.add_child(_core_panel)
-	_values_panel = RecoilValuesPanel.new(); _values_panel.name = "后坐力值"; _values_panel.setup(_weapon_manager); _tabs.add_child(_values_panel)
-	_physics_panel = RecoilPhysicsPanel.new(); _physics_panel.name = "物理阶段"; _physics_panel.setup(_weapon_manager); _tabs.add_child(_physics_panel)
-	_optic_panel = RecoilOpticPanel.new(); _optic_panel.name = "瞄具开镜"; _optic_panel.setup(_weapon_manager); _tabs.add_child(_optic_panel)
-	_range_panel = RecoilRangePanel.new(); _range_panel.name = "靶场对照"; _range_panel.setup(_weapon_manager, _shoot_manager, _hud, _range_manager); _tabs.add_child(_range_panel)
+	_core_panel = RecoilCorePanel.new(); _core_panel.name = "Outer"; _core_panel.setup(_weapon_manager); _tabs.add_child(_core_panel)
+	_values_panel = RecoilValuesPanel.new(); _values_panel.name = "Values"; _values_panel.setup(_weapon_manager); _tabs.add_child(_values_panel)
+	_physics_panel = RecoilPhysicsPanel.new(); _physics_panel.name = "Physics"; _physics_panel.setup(_weapon_manager); _tabs.add_child(_physics_panel)
+	_optic_panel = RecoilOpticPanel.new(); _optic_panel.name = "Optics"; _optic_panel.setup(_weapon_manager); _tabs.add_child(_optic_panel)
+	_range_panel = RecoilRangePanel.new(); _range_panel.name = "Settings"; _range_panel.setup(_weapon_manager, _shoot_manager, _hud, _range_manager); _tabs.add_child(_range_panel)
+	_apply_tab_titles()
 
 	drawer_root.add_child(_tabs); _drawer.add_child(drawer_root); add_child(_drawer)
 
@@ -186,6 +187,7 @@ func _connect_signals() -> void:
 	_optic_panel.optic_modified.connect(func(_k: String) -> void: _compare_panel.request_preview_refresh(); _refresh_badge())
 	_range_panel.aim_mode_changed.connect(func() -> void: _compare_panel.request_preview_refresh(); _refresh_badge())
 	_range_panel.environment_changed.connect(_refresh_badge)
+	_range_panel.language_changed.connect(set_language)
 	_compare_panel.live_single_requested.connect(func() -> void: start_live_compare_shot())
 	_compare_panel.live_envelope_requested.connect(func() -> void: start_live_envelope_shot(3))
 	_compare_panel.exit_live_board_requested.connect(func() -> void:
@@ -233,6 +235,28 @@ func set_panel_open(open: bool) -> void:
 	if _camera_holder != null: _camera_holder.set_ui_panel_open(open)
 	if open:
 		_update_responsive_layout(); _sync_all_panels(); _compare_panel.refresh_preview_now()
+
+
+func set_language(lang: String) -> void:
+	RecoilLabL10n.set_lang(lang)
+	if _weapon_manager != null:
+		_weapon_manager.refresh_preset_name_for_locale()
+	_apply_tab_titles()
+	if _topbar != null: _topbar.apply_locale()
+	if _core_panel != null: _core_panel.apply_locale()
+	if _values_panel != null: _values_panel.apply_locale()
+	if _physics_panel != null: _physics_panel.apply_locale()
+	if _optic_panel != null: _optic_panel.apply_locale()
+	if _range_panel != null: _range_panel.apply_locale()
+	if _compare_panel != null: _compare_panel.apply_locale(); _compare_panel.refresh_preview_now()
+	_refresh_badge()
+
+
+func _apply_tab_titles() -> void:
+	if _tabs == null or _tabs.get_tab_count() < 5: return
+	var keys: Array[String] = ["tab_outer", "tab_values", "tab_physics", "tab_optics", "tab_settings"]
+	for i: int in range(keys.size()):
+		_tabs.set_tab_title(i, RecoilLabL10n.t(keys[i]))
 
 
 func set_compare_params(shot_count: int, distance_m: float, ads_alpha: float = 1.0) -> void: _compare_panel.set_params(shot_count, distance_m, ads_alpha)
@@ -307,11 +331,11 @@ func _refresh_badge() -> void:
 	if _live_tester != null and _live_tester.is_running():
 		_badge_accent.color = RecoilCompareCanvas.COLOR_LATEST
 		_badge_line1.text = _live_tester.get_progress_text()
-		_badge_line2.text = "预设: %s · 打完自动返回 2D 落点叠图" % _weapon_manager.active_preset_name
+		_badge_line2.text = RecoilLabL10n.fmt("badge_live_line2", [_weapon_manager.active_preset_name])
 		return
-	var wname: String = _weapon_manager.current_weapon.resources.weapon_name if (_weapon_manager.current_weapon != null and _weapon_manager.current_weapon.resources != null) else "无武器"
-	var rng_tag: String = "确定性种子" if _weapon_manager.is_deterministic_seed() else "Live RNG"
+	var wname: String = _weapon_manager.current_weapon.resources.weapon_name if (_weapon_manager.current_weapon != null and _weapon_manager.current_weapon.resources != null) else RecoilLabL10n.t("no_weapon")
+	var rng_tag: String = RecoilLabL10n.t("rng_badge_det") if _weapon_manager.is_deterministic_seed() else RecoilLabL10n.t("rng_badge_live")
 	var iso_tag: String = _core_panel.get_isolation_badge_text()
 	_badge_accent.color = RecoilLabTheme.COLOR_SOLO if iso_tag.begins_with("SOLO") else (RecoilLabTheme.COLOR_MUTE if iso_tag.begins_with("MUTE") else _weapon_manager.active_decal_color)
 	_badge_line1.text = "%s  |  %s  |  %s%s" % [wname, _weapon_manager.active_preset_name, rng_tag, ("  |  [%s]" % iso_tag) if iso_tag != "" else ""]
-	_badge_line2.text = "[Tab]实验台  [1-4]预设  [V]随机源  [B]瞄准射线  [C]清孔"
+	_badge_line2.text = RecoilLabL10n.t("badge_hotkeys")

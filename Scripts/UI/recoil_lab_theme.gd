@@ -109,12 +109,12 @@ static func make_button(text: String, min_h: float = 24.0) -> Button:
 	return btn
 
 
-static func make_reset_button(on_reset: Callable, tooltip: String = "复原默认基准 (也可右键滑块)") -> Button:
+static func make_reset_button(on_reset: Callable, tooltip: String = "") -> Button:
 	var btn: Button = Button.new()
 	btn.text = "↺"
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = Vector2(22.0, 20.0)
-	btn.tooltip_text = tooltip
+	btn.tooltip_text = tooltip if tooltip != "" else RecoilLabL10n.t("theme_reset_tip")
 	btn.add_theme_font_size_override("font_size", 11)
 	if on_reset.is_valid():
 		btn.pressed.connect(func() -> void: on_reset.call())
@@ -210,7 +210,7 @@ static func make_slider_row(
 	slider.focus_mode = Control.FOCUS_NONE
 	slider.custom_minimum_size = Vector2(68.0, 0.0)
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.tooltip_text = tooltip if tooltip != "" else "右键滑块可快速复原基准"
+	slider.tooltip_text = tooltip if tooltip != "" else RecoilLabL10n.t("theme_slider_tip")
 	row.add_child(slider)
 
 	var val_lbl: Label = make_label(fmt % min_val, 10, COLOR_MUTED)
@@ -229,4 +229,4 @@ static func make_slider_row(
 		on_changed.call(v)
 	)
 	parent.add_child(row)
-	return { "row": row, "slider": slider, "value_label": val_lbl, "reset_btn": reset_btn, "fmt": fmt }
+	return { "row": row, "name_label": name_lbl, "slider": slider, "value_label": val_lbl, "reset_btn": reset_btn, "fmt": fmt }

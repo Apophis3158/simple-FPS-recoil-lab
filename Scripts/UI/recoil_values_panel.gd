@@ -1,30 +1,31 @@
 class_name RecoilValuesPanel
 extends VBoxContainer
 
-## Tab 2 ("后坐力值"): Underlying gun recoil actual/base values tucked away from
+## Tab 2 ("Values"): Underlying gun recoil actual/base values tucked away from
 ## the 100%-baseline outer multiplier page. Every slider has one-click `↺` and
 ## right-click reset back to the last-selected preset baseline.
 
 signal profile_modified(param_key: String)
 
 const VALUE_SLIDERS: Array[Dictionary] = [
-	{ "sec": "基础镜头与枪跳实际值 (Gun Base Recoil)", "prop": "view_pitch_deg", "label": "垂直基础抬升", "min": 0.0, "max": 4.0, "step": 0.05, "fmt": "%.2f°" },
-	{ "prop": "view_pitch_random_deg", "label": "垂直随机波动", "min": 0.0, "max": 1.5, "step": 0.02, "fmt": "%.2f°" },
-	{ "prop": "view_yaw_random_deg", "label": "水平横跳幅度", "min": 0.0, "max": 2.5, "step": 0.05, "fmt": "%.2f°" },
-	{ "prop": "view_yaw_bias_deg", "label": "水平偏向 (Bias)", "min": -2.0, "max": 2.0, "step": 0.05, "fmt": "%.2f°" },
-	{ "prop": "gun_kick_pitch_deg", "label": "枪跳垂直 Pitch", "min": 0.0, "max": 4.5, "step": 0.05, "fmt": "%.2f°" },
-	{ "prop": "gun_kick_yaw_deg", "label": "枪跳水平 Yaw", "min": 0.0, "max": 5.0, "step": 0.05, "fmt": "%.2f°" },
-	{ "sec": "稳定性、晃动、视觉基础与射速", "prop": "firing_aim_stability", "label": "开火基础稳定性", "min": 0.0, "max": 100.0, "step": 1.0, "fmt": "%.0f%%", "scale": 100.0 },
-	{ "prop": "firing_aim_max_dev_deg", "label": "最大不稳偏离角", "min": 0.0, "max": 2.0, "step": 0.05, "fmt": "%.2f°" },
-	{ "prop": "idle_sway_scale", "label": "待机晃动基础", "min": 0.0, "max": 2.5, "step": 0.05, "fmt": "%.2fx" },
-	{ "prop": "idle_jitter_amplitude_deg", "label": "高频 Idle Jitter", "min": 0.0, "max": 0.6, "step": 0.01, "fmt": "%.2f°" },
-	{ "prop": "visual_recoil_scale", "label": "纯视觉基础倍率", "min": 0.0, "max": 250.0, "step": 5.0, "fmt": "%.0f%%", "scale": 100.0 },
-	{ "prop": "fire_rate_rpm", "label": "射速 (RPM)", "min": 300.0, "max": 1200.0, "step": 10.0, "fmt": "%.0f" },
+	{ "sec": "sec_base_recoil", "prop": "view_pitch_deg", "min": 0.0, "max": 4.0, "step": 0.05, "fmt": "%.2f°" },
+	{ "prop": "view_pitch_random_deg", "min": 0.0, "max": 1.5, "step": 0.02, "fmt": "%.2f°" },
+	{ "prop": "view_yaw_random_deg", "min": 0.0, "max": 2.5, "step": 0.05, "fmt": "%.2f°" },
+	{ "prop": "view_yaw_bias_deg", "min": -2.0, "max": 2.0, "step": 0.05, "fmt": "%.2f°" },
+	{ "prop": "gun_kick_pitch_deg", "min": 0.0, "max": 4.5, "step": 0.05, "fmt": "%.2f°" },
+	{ "prop": "gun_kick_yaw_deg", "min": 0.0, "max": 5.0, "step": 0.05, "fmt": "%.2f°" },
+	{ "sec": "sec_stability_rpm", "prop": "firing_aim_stability", "min": 0.0, "max": 100.0, "step": 1.0, "fmt": "%.0f%%", "scale": 100.0 },
+	{ "prop": "firing_aim_max_dev_deg", "min": 0.0, "max": 2.0, "step": 0.05, "fmt": "%.2f°" },
+	{ "prop": "idle_sway_scale", "min": 0.0, "max": 2.5, "step": 0.05, "fmt": "%.2fx" },
+	{ "prop": "idle_jitter_amplitude_deg", "min": 0.0, "max": 0.6, "step": 0.01, "fmt": "%.2f°" },
+	{ "prop": "visual_recoil_scale", "min": 0.0, "max": 250.0, "step": 5.0, "fmt": "%.0f%%", "scale": 100.0 },
+	{ "prop": "fire_rate_rpm", "min": 300.0, "max": 1200.0, "step": 10.0, "fmt": "%.0f" },
 ]
 
 var _weapon_manager: WeaponManager = null
 var _syncing: bool = false
 var _controls: Dictionary = {}
+var _sec_labels: Dictionary = {}
 var _specs_by_prop: Dictionary = {}
 var _fallback_profile: GunplayProfile = GunplayProfile.new()
 
@@ -33,7 +34,24 @@ func setup(weapon_manager: WeaponManager) -> void:
 	_weapon_manager = weapon_manager
 	add_theme_constant_override("separation", 4)
 	_build_content()
+	apply_locale()
 	sync_from_state()
+
+
+func apply_locale() -> void:
+	for sec_key_v: Variant in _sec_labels.keys():
+		var sec_key: String = String(sec_key_v)
+		(_sec_labels[sec_key] as Label).text = RecoilLabL10n.t(sec_key)
+	var tip: String = RecoilLabL10n.t("tip_reset_preset")
+	for prop_v: Variant in _controls.keys():
+		var prop: String = String(prop_v)
+		var ctl: Dictionary = _controls[prop]
+		(ctl["name_label"] as Label).text = RecoilLabL10n.t("val_%s" % prop)
+		(ctl["name_label"] as Label).tooltip_text = tip
+		(ctl["row"] as HBoxContainer).tooltip_text = tip
+		(ctl["slider"] as HSlider).tooltip_text = tip
+		if ctl["reset_btn"] != null:
+			(ctl["reset_btn"] as Button).tooltip_text = RecoilLabL10n.t("theme_reset_tip")
 
 
 func _build_content() -> void:
@@ -49,19 +67,20 @@ func _build_content() -> void:
 		if spec.has("sec"):
 			if !_controls.is_empty():
 				RecoilLabTheme.make_separator(box)
-			RecoilLabTheme.make_section_header(box, String(spec["sec"]))
+			var sec_key: String = String(spec["sec"])
+			_sec_labels[sec_key] = RecoilLabTheme.make_section_header(box, RecoilLabL10n.t(sec_key))
 		var prop: String = String(spec["prop"])
 		var scale: float = float(spec.get("scale", 1.0))
 		_specs_by_prop[prop] = spec
 		var ctl: Dictionary = RecoilLabTheme.make_slider_row(
 			box,
-			String(spec["label"]),
+			RecoilLabL10n.t("val_%s" % prop),
 			float(spec["min"]),
 			float(spec["max"]),
 			float(spec["step"]),
 			String(spec["fmt"]),
 			func(v: float) -> void: _on_slider_changed(prop, v, scale),
-			"右键或点 ↺ 复原至当前基准预设值",
+			RecoilLabL10n.t("tip_reset_preset"),
 			func() -> void: reset_param(prop),
 		)
 		_controls[prop] = ctl

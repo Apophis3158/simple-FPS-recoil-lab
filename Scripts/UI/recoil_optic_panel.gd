@@ -1,7 +1,7 @@
 class_name RecoilOpticPanel
 extends VBoxContainer
 
-## Tab 4 ("瞄具开镜"): Optic eye relief, ADS zoom, ADS speed, ADS sensitivity
+## Tab 4 ("Optics"): Optic eye relief, ADS zoom, ADS speed, ADS sensitivity
 ## multiplier, and ADS toggle mode. Captures each weapon's factory WeaponResource
 ## defaults so per-slider `↺` and right-click reset restore factory optic values
 ## (and preset baseline for ads_speed) without being overwritten by recoil resets.
@@ -19,6 +19,8 @@ var _weapon_manager: WeaponManager = null
 var _syncing: bool = false
 var _controls: Dictionary = {}
 var _factory_defaults: Dictionary = {}
+var _sec_lbl: Label = null
+var _note_lbl: Label = null
 var _ads_toggle_chk: CheckBox = null
 var _reset_all_btn: Button = null
 
@@ -28,7 +30,35 @@ func setup(weapon_manager: WeaponManager) -> void:
 	add_theme_constant_override("separation", 5)
 	_capture_weapon_factory_defaults()
 	_build_content()
+	apply_locale()
 	sync_from_state()
+
+
+func apply_locale() -> void:
+	if _sec_lbl != null: _sec_lbl.text = RecoilLabL10n.t("sec_optics")
+	if _reset_all_btn != null:
+		_reset_all_btn.text = RecoilLabL10n.t("reset_weapon_optics")
+		_reset_all_btn.tooltip_text = RecoilLabL10n.t("reset_weapon_optics_tip")
+	var map: Dictionary = {
+		"ads_eye_distance": ["opt_eye_dist", "opt_eye_dist_tip"],
+		"ads_zoom_multiplier": ["opt_zoom", "opt_zoom_tip"],
+		"ads_speed": ["opt_speed", "opt_speed_tip"],
+		"ads_sensitivity_multiplier": ["opt_sens", "opt_sens_tip"],
+	}
+	for key_v: Variant in map.keys():
+		var key: String = String(key_v)
+		if !_controls.has(key): continue
+		var pair: Array = map[key] as Array
+		var ctl: Dictionary = _controls[key]
+		var tip: String = RecoilLabL10n.t(String(pair[1]))
+		(ctl["name_label"] as Label).text = RecoilLabL10n.t(String(pair[0]))
+		(ctl["name_label"] as Label).tooltip_text = tip
+		(ctl["row"] as HBoxContainer).tooltip_text = tip
+		(ctl["slider"] as HSlider).tooltip_text = tip
+		if ctl["reset_btn"] != null:
+			(ctl["reset_btn"] as Button).tooltip_text = RecoilLabL10n.t("theme_reset_tip")
+	if _ads_toggle_chk != null: _ads_toggle_chk.text = RecoilLabL10n.t("opt_ads_toggle")
+	if _note_lbl != null: _note_lbl.text = RecoilLabL10n.t("opt_note")
 
 
 func _capture_weapon_factory_defaults() -> void:
@@ -60,43 +90,43 @@ func _build_content() -> void:
 
 	var head: HBoxContainer = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
-	var sec_lbl: Label = RecoilLabTheme.make_label("瞄具光学与开镜手感", 11, RecoilLabTheme.COLOR_ACCENT)
-	sec_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(sec_lbl)
-	_reset_all_btn = RecoilLabTheme.make_button("复原武器瞄具", 20.0)
-	_reset_all_btn.tooltip_text = "将当前武器的瞳距、缩放倍率与开镜灵敏度恢复至出厂值"
+	_sec_lbl = RecoilLabTheme.make_label(RecoilLabL10n.t("sec_optics"), 11, RecoilLabTheme.COLOR_ACCENT)
+	_sec_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_sec_lbl)
+	_reset_all_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("reset_weapon_optics"), 20.0)
+	_reset_all_btn.tooltip_text = RecoilLabL10n.t("reset_weapon_optics_tip")
 	_reset_all_btn.pressed.connect(reset_weapon_optics)
 	head.add_child(_reset_all_btn)
 	box.add_child(head)
 
 	_controls["ads_eye_distance"] = RecoilLabTheme.make_slider_row(
-		box, "开镜瞳距 (m)", 0.06, 0.28, 0.005, "%.3fm",
+		box, RecoilLabL10n.t("opt_eye_dist"), 0.06, 0.28, 0.005, "%.3fm",
 		func(v: float) -> void: _on_weapon_res_slider("ads_eye_distance", v),
-		"右键或点 ↺ 复原至当前武器出厂瞳距",
+		RecoilLabL10n.t("opt_eye_dist_tip"),
 		func() -> void: reset_param("ads_eye_distance"),
 	)
 	_controls["ads_zoom_multiplier"] = RecoilLabTheme.make_slider_row(
-		box, "开镜缩放倍率", 1.0, 2.5, 0.05, "%.2fx",
+		box, RecoilLabL10n.t("opt_zoom"), 1.0, 2.5, 0.05, "%.2fx",
 		func(v: float) -> void: _on_weapon_res_slider("ads_zoom_multiplier", v),
-		"右键或点 ↺ 复原至当前武器出厂缩放",
+		RecoilLabL10n.t("opt_zoom_tip"),
 		func() -> void: reset_param("ads_zoom_multiplier"),
 	)
 	_controls["ads_speed"] = RecoilLabTheme.make_slider_row(
-		box, "开镜速度", 4.0, 25.0, 0.5, "%.1f",
+		box, RecoilLabL10n.t("opt_speed"), 4.0, 25.0, 0.5, "%.1f",
 		func(v: float) -> void: _on_ads_speed_slider(v),
-		"右键或点 ↺ 复原至当前基准预设开镜速度",
+		RecoilLabL10n.t("opt_speed_tip"),
 		func() -> void: reset_param("ads_speed"),
 	)
 	_controls["ads_sensitivity_multiplier"] = RecoilLabTheme.make_slider_row(
-		box, "开镜灵敏度比", 0.25, 1.25, 0.05, "%.2fx",
+		box, RecoilLabL10n.t("opt_sens"), 0.25, 1.25, 0.05, "%.2fx",
 		func(v: float) -> void: _on_weapon_res_slider("ads_sensitivity_multiplier", v),
-		"右键或点 ↺ 复原至当前武器出厂开镜灵敏度比",
+		RecoilLabL10n.t("opt_sens_tip"),
 		func() -> void: reset_param("ads_sensitivity_multiplier"),
 	)
 
 	RecoilLabTheme.make_separator(box)
 	_ads_toggle_chk = CheckBox.new()
-	_ads_toggle_chk.text = "右键切换开镜 (ADS Toggle)"
+	_ads_toggle_chk.text = RecoilLabL10n.t("opt_ads_toggle")
 	_ads_toggle_chk.focus_mode = Control.FOCUS_NONE
 	_ads_toggle_chk.toggled.connect(func(on: bool) -> void:
 		if !_syncing and _weapon_manager != null:
@@ -104,9 +134,9 @@ func _build_content() -> void:
 	)
 	box.add_child(_ads_toggle_chk)
 
-	var note: Label = RecoilLabTheme.make_label("顶部「重置」仅恢复后坐力预设，不会覆盖武器瞳距与缩放设定。", 10, RecoilLabTheme.COLOR_MUTED)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(note)
+	_note_lbl = RecoilLabTheme.make_label(RecoilLabL10n.t("opt_note"), 10, RecoilLabTheme.COLOR_MUTED)
+	_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_note_lbl)
 
 	scroll.add_child(box)
 	add_child(scroll)
@@ -144,8 +174,7 @@ func reset_param(key: String) -> void:
 	var base_v: float = _baseline_val(key, res)
 	if key == "ads_speed":
 		var p: GunplayProfile = _weapon_manager.get_active_gunplay_profile()
-		if p != null:
-			p.ads_speed = base_v
+		if p != null: p.ads_speed = base_v
 		res.ads_speed = base_v
 		sync_from_state()
 		profile_modified.emit("ads_speed")
@@ -179,8 +208,7 @@ func _on_ads_speed_slider(val: float) -> void:
 	if _syncing or _weapon_manager == null:
 		return
 	var p: GunplayProfile = _weapon_manager.get_active_gunplay_profile()
-	if p != null:
-		p.ads_speed = val
+	if p != null: p.ads_speed = val
 	if _weapon_manager.current_weapon != null and _weapon_manager.current_weapon.resources != null:
 		_weapon_manager.current_weapon.resources.ads_speed = val
 	sync_from_state()

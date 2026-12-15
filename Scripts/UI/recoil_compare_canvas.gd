@@ -156,11 +156,11 @@ func _draw() -> void:
 
 	# 4. Corner overlays
 	if _font != null:
-		draw_string(_font, Vector2(8.0, 14.0), "格距 %.2fm" % grid_step, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10, COLOR_TEXT_MUTED)
-		var mode_txt: String = "重叠对比" if view_mode == ViewMode.OVERLAY else ("仅最新" if view_mode == ViewMode.LATEST_ONLY else "仅上次")
+		draw_string(_font, Vector2(8.0, 14.0), RecoilLabL10n.fmt("cmp_canvas_grid", [grid_step]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10, COLOR_TEXT_MUTED)
+		var mode_txt: String = RecoilLabL10n.t("cmp_view_overlay") if view_mode == ViewMode.OVERLAY else (RecoilLabL10n.t("cmp_view_latest") if view_mode == ViewMode.LATEST_ONLY else RecoilLabL10n.t("cmp_view_prev"))
 		draw_string(_font, Vector2(size.x - 74.0, 14.0), mode_txt, HORIZONTAL_ALIGNMENT_RIGHT, 66.0, 10, COLOR_TEXT_MUTED)
 		if !draw_prev and !draw_curr and !draw_preview:
-			draw_string(_font, Vector2(0.0, size.y * 0.5 + 4.0), "拖动右侧滑块即时预览，或点击「实弹对比打靶」", HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, COLOR_TEXT_MUTED)
+			draw_string(_font, Vector2(0.0, size.y * 0.5 + 4.0), RecoilLabL10n.t("cmp_canvas_empty"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, COLOR_TEXT_MUTED)
 
 
 func _compute_bounds(draw_preview: bool, draw_prev: bool, draw_curr: bool) -> Dictionary:

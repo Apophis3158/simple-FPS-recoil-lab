@@ -184,13 +184,13 @@ func _run() -> void:
 	var switcher_row: Node = lab_hud.find_child("WeaponSwitcherRow", true, false) if lab_hud != null else null
 	var tabs: TabContainer = _find_tab_container(lab_hud) if lab_hud != null else null
 	_check(
-		"RecoilLabHUD has WeaponSwitcherRow & 5 tabs (外围调校 / 后坐力值 / 物理阶段 / 瞄具开镜 / 靶场对照)",
+		"RecoilLabHUD has WeaponSwitcherRow & 5 English tabs (Outer / Values / Physics / Optics / Settings)",
 		switcher_row != null and tabs != null and tabs.get_tab_count() == 5
-		and tabs.get_tab_title(0) == "外围调校"
-		and tabs.get_tab_title(1) == "后坐力值"
-		and tabs.get_tab_title(2) == "物理阶段"
-		and tabs.get_tab_title(3) == "瞄具开镜"
-		and tabs.get_tab_title(4) == "靶场对照",
+		and tabs.get_tab_title(0) == "Outer"
+		and tabs.get_tab_title(1) == "Values"
+		and tabs.get_tab_title(2) == "Physics"
+		and tabs.get_tab_title(3) == "Optics"
+		and tabs.get_tab_title(4) == "Settings",
 	)
 
 	print("MW3 WEAPON INTEGRATION: %s (failures=%d)" % ["PASS" if _failures == 0 else "FAIL", _failures])

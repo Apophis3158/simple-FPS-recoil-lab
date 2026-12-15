@@ -72,19 +72,19 @@ func get_state() -> TestState:
 
 
 func get_progress_text() -> String:
-	var stance: String = "开镜" if _target_ads_alpha >= 0.5 else "腰射"
+	var stance: String = RecoilLabL10n.pick("ADS", "开镜") if _target_ads_alpha >= 0.5 else RecoilLabL10n.pick("Hip", "腰射")
 	var burst_prefix: String = (
-		("梭 %d/%d · " % [_current_burst_index + 1, _target_burst_count])
+		(RecoilLabL10n.pick("Burst %d/%d · ", "梭 %d/%d · ") % [_current_burst_index + 1, _target_burst_count])
 		if _target_burst_count > 1
 		else ""
 	)
 	match _state:
 		TestState.ALIGNING_ADS:
-			return "[真实打靶] %s正在对准 %.0fm 靶心 (%s)..." % [burst_prefix, _distance_m, stance]
+			return RecoilLabL10n.pick("[Live Fire] %sAligning %.0fm target (%s)...", "[真实打靶] %s正在对准 %.0fm 靶心 (%s)...") % [burst_prefix, _distance_m, stance]
 		TestState.FIRING:
-			return "[真实打靶] %s%d / %d 发 · %.0fm · %s   [Esc] 中止" % [burst_prefix, _recorded_impacts.size(), _target_shot_count, _distance_m, stance]
+			return RecoilLabL10n.pick("[Live Fire] %s%d / %d rds · %.0fm · %s   [Esc] Abort", "[真实打靶] %s%d / %d 发 · %.0fm · %s   [Esc] 中止") % [burst_prefix, _recorded_impacts.size(), _target_shot_count, _distance_m, stance]
 		TestState.RECOVERING:
-			return "[真实打靶] %s%d / %d 发完成 · 观察回正中..." % [burst_prefix, _recorded_impacts.size(), _target_shot_count]
+			return RecoilLabL10n.pick("[Live Fire] %s%d / %d done · Settling...", "[真实打靶] %s%d / %d 发完成 · 观察回正中...") % [burst_prefix, _recorded_impacts.size(), _target_shot_count]
 		_:
 			return ""
 
@@ -291,9 +291,9 @@ func _build_burst_result(burst_label: String) -> Dictionary:
 		"shot_count": impacts_copy.size(),
 		"distance_m": _distance_m,
 		"ads_alpha": _target_ads_alpha,
-		"recoil_mode_label": "确定性种子" if deterministic else "Live RNG",
-		"aim_mode_label": "真实瞄具" if aim_mode == ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE else "屏幕中心",
-		"source_label": "真实",
+		"recoil_mode_label": RecoilLabL10n.pick("Seeded", "确定性种子") if deterministic else "Live RNG",
+		"aim_mode_label": RecoilLabL10n.pick("True Optic", "真实瞄具") if aim_mode == ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE else RecoilLabL10n.pick("Screen Center", "屏幕中心"),
+		"source_label": RecoilLabL10n.pick("Live", "真实"),
 		"label": burst_label,
 		"timestamp": Time.get_time_string_from_system(),
 		"stats": stats,

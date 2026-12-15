@@ -1,7 +1,7 @@
 class_name RecoilCorePanel
 extends VBoxContainer
 
-## Primary tab ("外围调校"): 6 sym.gg Core Recoil Dimensions exposed as uniform
+## Primary tab ("Outer"): 6 Core Recoil Dimensions exposed as uniform
 ## 100%-baseline outer multipliers (0% ~ 250%, step 5%) with Solo / Mute isolation
 ## operating purely on the outer multiplier layer, live effective-value readouts,
 ## and per-slider + batch one-click reset to 100%.
@@ -15,17 +15,18 @@ const OUTER_STEP_PCT: float = 5.0
 const OUTER_DEFAULT_PCT: float = 100.0
 
 const CORE_DIMS: Array[Dictionary] = [
-	{ "key": "vertical", "prop": "outer_vertical_mult", "short": "垂直", "title": "Vertical Recoil / 垂直后坐力", "tip": "外围缩放垂直镜头抬升与垂直波动（100% = 枪械基础值，基础参数见「后坐力值」页）" },
-	{ "key": "horizontal", "prop": "outer_horizontal_mult", "short": "水平", "title": "Horizontal Recoil / 水平后坐力", "tip": "外围缩放镜头水平横跳与偏向（100% = 枪械基础值）" },
-	{ "key": "gun_kick", "prop": "outer_gun_kick_mult", "short": "枪跳", "title": "Recoil Gun Kick / 枪身跳动", "tip": "外围缩放枪口 Pitch/Yaw 偏离幅度（ADS 真实影响弹道，腰射忽略）" },
-	{ "key": "fas", "prop": "outer_fas_mult", "short": "开火抖动", "title": "Firing Instability / 开火抖动倍率", "tip": "外围缩放开火不稳定偏离（0% = 零随机偏离，100% = 枪械基础稳定性）" },
-	{ "key": "idle_sway", "prop": "outer_idle_sway_mult", "short": "待机晃动", "title": "Aiming Idle Sway / 待机晃动", "tip": "外围缩放 8 字呼吸漂移与高频 Idle Jitter（开火持续生效，Shift 屏息压制）" },
-	{ "key": "visual", "prop": "outer_visual_mult", "short": "纯视觉", "title": "Visual Recoil / 纯视觉后坐力", "tip": "外围缩放 Z 轴后撞与 Roll 滚转（严格 0 弹道影响对照组）" },
+	{ "key": "vertical", "prop": "outer_vertical_mult" },
+	{ "key": "horizontal", "prop": "outer_horizontal_mult" },
+	{ "key": "gun_kick", "prop": "outer_gun_kick_mult" },
+	{ "key": "fas", "prop": "outer_fas_mult" },
+	{ "key": "idle_sway", "prop": "outer_idle_sway_mult" },
+	{ "key": "visual", "prop": "outer_visual_mult" },
 ]
 
 var _weapon_manager: WeaponManager = null
 var _syncing: bool = false
 var _dim_rows: Dictionary = {}
+var _hint_lbl: Label = null
 var _reset_all_btn: Button = null
 var _solo_key: String = ""
 var _muted_keys: Dictionary = {}
@@ -37,19 +38,38 @@ func setup(weapon_manager: WeaponManager) -> void:
 	add_theme_constant_override("separation", 5)
 	_build_header()
 	_build_core_dimensions()
+	apply_locale()
+	sync_from_profile()
+
+
+func apply_locale() -> void:
+	if _hint_lbl != null:
+		_hint_lbl.text = RecoilLabL10n.t("outer_hint")
+	if _reset_all_btn != null:
+		_reset_all_btn.text = RecoilLabL10n.t("reset_all_100")
+		_reset_all_btn.tooltip_text = RecoilLabL10n.t("reset_all_100_tip")
+	for spec: Dictionary in CORE_DIMS:
+		var key: String = String(spec["key"])
+		if !_dim_rows.has(key):
+			continue
+		var row: Dictionary = _dim_rows[key]
+		(row["card"] as PanelContainer).tooltip_text = RecoilLabL10n.t("dim_%s_tip" % key)
+		(row["title_label"] as Label).text = RecoilLabL10n.t("dim_%s_title" % key)
+		(row["slider"] as HSlider).tooltip_text = RecoilLabL10n.t("slider_reset_100_tip")
+		(row["reset_btn"] as Button).tooltip_text = RecoilLabL10n.t("btn_reset_100_tip")
 	sync_from_profile()
 
 
 func _build_header() -> void:
 	var bar: HBoxContainer = HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 6)
-	var hint: Label = RecoilLabTheme.make_label("外围倍率 (100% 基准 · 右键/点↺复原)", 10, RecoilLabTheme.COLOR_MUTED)
-	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hint.clip_text = true
-	bar.add_child(hint)
-	_reset_all_btn = RecoilLabTheme.make_button("全归100%", 20.0)
+	_hint_lbl = RecoilLabTheme.make_label(RecoilLabL10n.t("outer_hint"), 10, RecoilLabTheme.COLOR_MUTED)
+	_hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hint_lbl.clip_text = true
+	bar.add_child(_hint_lbl)
+	_reset_all_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("reset_all_100"), 20.0)
 	_reset_all_btn.custom_minimum_size = Vector2(64.0, 20.0)
-	_reset_all_btn.tooltip_text = "将 6 维外围倍率全部复原至 100% 并清除 Solo / Mute（保留底层后坐力实际值）"
+	_reset_all_btn.tooltip_text = RecoilLabL10n.t("reset_all_100_tip")
 	_reset_all_btn.pressed.connect(reset_all_outer)
 	bar.add_child(_reset_all_btn)
 	add_child(bar)
@@ -66,13 +86,12 @@ func _build_core_dimensions() -> void:
 	for spec: Dictionary in CORE_DIMS:
 		var key: String = String(spec["key"])
 		var card: PanelContainer = PanelContainer.new()
-		card.tooltip_text = String(spec["tip"])
 		var vbox: VBoxContainer = VBoxContainer.new()
 		vbox.add_theme_constant_override("separation", 4)
 
 		var head: HBoxContainer = HBoxContainer.new()
 		head.add_theme_constant_override("separation", 4)
-		var title_lbl: Label = RecoilLabTheme.make_label(String(spec["title"]), 11, RecoilLabTheme.COLOR_TEXT)
+		var title_lbl: Label = RecoilLabTheme.make_label("", 11, RecoilLabTheme.COLOR_TEXT)
 		title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		title_lbl.clip_text = true
 		head.add_child(title_lbl)
@@ -97,7 +116,6 @@ func _build_core_dimensions() -> void:
 		slider.focus_mode = Control.FOCUS_NONE
 		slider.custom_minimum_size = Vector2(70.0, 0.0)
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slider.tooltip_text = "右键滑块快速复原为 100%"
 		slider.value_changed.connect(func(v: float) -> void: _on_slider_changed(key, v))
 		RecoilLabTheme.attach_slider_right_click_reset(slider, func() -> void: reset_dimension(key))
 		ctl.add_child(slider)
@@ -107,10 +125,7 @@ func _build_core_dimensions() -> void:
 		val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		ctl.add_child(val_lbl)
 
-		var reset_btn: Button = RecoilLabTheme.make_reset_button(
-			func() -> void: reset_dimension(key),
-			"复原该维外围倍率为 100%",
-		)
+		var reset_btn: Button = RecoilLabTheme.make_reset_button(func() -> void: reset_dimension(key))
 		ctl.add_child(reset_btn)
 
 		vbox.add_child(ctl)
@@ -118,6 +133,7 @@ func _build_core_dimensions() -> void:
 		list_box.add_child(card)
 		_dim_rows[key] = {
 			"card": card,
+			"title_label": title_lbl,
 			"slider": slider,
 			"value_label": val_lbl,
 			"solo_btn": solo_btn,
@@ -261,12 +277,13 @@ func _active_profile() -> GunplayProfile: return _weapon_manager.get_active_gunp
 
 func get_isolation_badge_text() -> String:
 	if _solo_key != "":
-		return "SOLO: %s" % _short_name(_solo_key)
+		return "SOLO: %s" % RecoilLabL10n.t("dim_%s_short" % _solo_key)
 	if !_muted_keys.is_empty():
 		var names: PackedStringArray = PackedStringArray()
 		for spec: Dictionary in CORE_DIMS:
-			if bool(_muted_keys.get(String(spec["key"]), false)):
-				names.append(String(spec["short"]))
+			var k: String = String(spec["key"])
+			if bool(_muted_keys.get(k, false)):
+				names.append(RecoilLabL10n.t("dim_%s_short" % k))
 		return "MUTE: %s" % ", ".join(names)
 	return ""
 
@@ -305,12 +322,8 @@ func _write_outer_mult(p: GunplayProfile, key: String, mult: float) -> void:
 		p.set(prop, maxf(mult, 0.0))
 
 
-func _read_outer_pct(p: GunplayProfile, key: String) -> float:
-	return _read_outer_mult(p, key) * 100.0
-
-
-func _write_outer_pct(p: GunplayProfile, key: String, pct: float) -> void:
-	_write_outer_mult(p, key, maxf(pct / 100.0, 0.0))
+func _read_outer_pct(p: GunplayProfile, key: String) -> float: return _read_outer_mult(p, key) * 100.0
+func _write_outer_pct(p: GunplayProfile, key: String, pct: float) -> void: _write_outer_mult(p, key, maxf(pct / 100.0, 0.0))
 
 
 func _format_dim(p: GunplayProfile, key: String, pct: float) -> String:
@@ -320,17 +333,10 @@ func _format_dim(p: GunplayProfile, key: String, pct: float) -> String:
 		"gun_kick": return "%.0f%% (%.2f°)" % [pct, p.get_effective_gun_kick_pitch_deg()]
 		"fas": return "%.0f%% (±%.2f°)" % [pct, p.get_firing_aim_deviation_deg()]
 		"idle_sway": return "%.0f%% (%.2fx)" % [pct, p.get_effective_idle_sway_scale()]
-		"visual": return "%.0f%% (0弹道)" % pct
+		"visual": return RecoilLabL10n.fmt("visual_zero_ballistics", [pct])
 	return "%.0f%%" % pct
 
 
 func _restore_all_saved(p: GunplayProfile) -> void:
 	for k_v: Variant in _saved_mults.keys():
 		_write_outer_mult(p, String(k_v), float(_saved_mults[k_v]))
-
-
-func _short_name(key: String) -> String:
-	for spec: Dictionary in CORE_DIMS:
-		if String(spec["key"]) == key:
-			return String(spec["short"])
-	return key

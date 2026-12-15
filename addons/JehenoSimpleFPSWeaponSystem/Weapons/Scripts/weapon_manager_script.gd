@@ -46,7 +46,7 @@ var auto_test_lock_manual_input: bool = false
 var decal_pool: BulletDecalPool = null
 var active_preset_index: int = 0
 var last_preset_index: int = 0
-var active_preset_name: String = "1. MWIII 均衡基准"
+var active_preset_name: String = "1. Balanced Baseline"
 var active_decal_color: Color = Color(0.12, 0.44, 0.96, 1.0)
 
 var _default_gunplay_profile: GunplayProfile = GunplayProfile.new()
@@ -173,7 +173,7 @@ func is_fixed_pattern() -> bool:
 
 
 func get_recoil_mode_label() -> String:
-	return "确定性种子 (Seed)" if is_deterministic_seed() else "真随机 (Live RNG)"
+	return RecoilLabL10n.pick("Seeded (Deterministic)", "确定性种子 (Seed)") if is_deterministic_seed() else RecoilLabL10n.pick("Live RNG", "真随机 (Live RNG)")
 
 
 func toggle_recoil_mode() -> void:
@@ -526,9 +526,16 @@ func mark_custom_preset() -> void:
 	if active_preset_index == -1:
 		return
 	active_preset_index = -1
-	active_preset_name = "自定义 (Custom)"
+	active_preset_name = RecoilLabL10n.t("custom_preset")
 	active_decal_color = GunplayPresets.CUSTOM_DECAL_COLOR
 	preset_changed.emit(active_preset_index, active_preset_name, active_decal_color)
+
+
+func refresh_preset_name_for_locale() -> void:
+	if active_preset_index >= 0:
+		active_preset_name = String(GunplayPresets.get_preset(active_preset_index)["name"])
+	else:
+		active_preset_name = RecoilLabL10n.t("custom_preset")
 
 
 func refresh_preset_custom_state(force_custom: bool = false) -> void:

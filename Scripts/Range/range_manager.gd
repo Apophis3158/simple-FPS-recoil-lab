@@ -133,14 +133,14 @@ func reset_fallen_dummies() -> void:
 
 func get_range_mode_short_label() -> String:
 	if _live_test_active:
-		return "定点测试靶"
+		return RecoilLabL10n.pick("Live Test Board", "定点测试靶")
 	if bullseye_enabled and !dummies_enabled:
-		return "简洁标靶"
+		return RecoilLabL10n.t("range_bullseye")
 	if !bullseye_enabled and dummies_enabled:
-		return "假人靶场"
+		return RecoilLabL10n.t("range_dummy")
 	if bullseye_enabled and dummies_enabled:
-		return "标靶+假人"
-	return "空靶场"
+		return RecoilLabL10n.t("range_combined")
+	return RecoilLabL10n.pick("Empty Range", "空靶场")
 
 
 func is_live_test_target_active() -> bool:

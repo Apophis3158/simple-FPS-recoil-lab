@@ -8,7 +8,7 @@ extends Resource
 ## No RNG is involved: the same shot index always returns the same step, so a burst
 ## fired from the same aim point always traces the same trajectory on the target board.
 
-@export var pattern_name: String = "AR 固定弹道 30 发"
+@export var pattern_name: String = "AR Fixed Pattern (30 rds)"
 
 @export var steps: Array[Vector2] = [
 	Vector2(1.00, 0.00),
@@ -68,4 +68,4 @@ func get_step(index: int) -> Vector2:
 
 
 func get_description() -> String:
-	return "%s | %d 发 | 循环起点 %d" % [pattern_name, steps.size(), loop_start_index]
+	return RecoilLabL10n.pick("%s | %d rds | Loop %d", "%s | %d 发 | 循环起点 %d") % [pattern_name, steps.size(), loop_start_index]

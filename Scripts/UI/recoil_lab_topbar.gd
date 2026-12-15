@@ -3,8 +3,8 @@ extends VBoxContainer
 
 ## Pinned drawer header above the 5-tab workbench:
 ##   - WeaponSwitcherRow (2 side-by-side buttons: JAK Headhunter / AssaultRifle)
-##   - 4 COD presets + baseline Reset button
-##   - Unified Lab RNG toggle (Deterministic Seed / Live RNG [V])
+##   - 4 presets + baseline Reset button
+##   - Unified Lab RNG toggle (Seeded / Live RNG [V])
 
 signal preset_requested(index: int)
 signal reset_baseline_requested
@@ -13,9 +13,11 @@ signal rng_mode_toggle_requested
 
 var _weapon_manager: WeaponManager = null
 var _weapon_row: HBoxContainer = null
+var _weapon_lbl: Label = null
 var _weapon_buttons: Dictionary = {}
 var _preset_buttons: Array[Button] = []
 var _preset_colors: Array[Color] = []
+var _reset_btn: Button = null
 var _rng_btn: Button = null
 var _seed_lbl: Label = null
 
@@ -30,6 +32,21 @@ func setup(weapon_manager: WeaponManager) -> void:
 	_rebuild_weapon_buttons()
 	_build_preset_row()
 	_build_rng_row()
+	apply_locale()
+	sync_from_state()
+
+
+func apply_locale() -> void:
+	if _weapon_lbl != null:
+		_weapon_lbl.text = RecoilLabL10n.t("weapon")
+	var presets: Array[Dictionary] = GunplayPresets.get_presets()
+	for i: int in range(mini(_preset_buttons.size(), presets.size())):
+		var preset: Dictionary = presets[i]
+		_preset_buttons[i].text = RecoilLabL10n.t("preset_short_%d" % i)
+		_preset_buttons[i].tooltip_text = RecoilLabL10n.fmt("preset_tip_fmt", [preset["name"], preset["color_name"]])
+	if _reset_btn != null:
+		_reset_btn.text = RecoilLabL10n.t("reset")
+		_reset_btn.tooltip_text = RecoilLabL10n.t("reset_tip")
 	sync_from_state()
 
 
@@ -39,7 +56,8 @@ func _rebuild_weapon_buttons() -> void:
 	for child: Node in _weapon_row.get_children():
 		child.queue_free()
 	_weapon_buttons.clear()
-	_weapon_row.add_child(RecoilLabTheme.make_label("武器", 10, RecoilLabTheme.COLOR_MUTED))
+	_weapon_lbl = RecoilLabTheme.make_label(RecoilLabL10n.t("weapon"), 10, RecoilLabTheme.COLOR_MUTED)
+	_weapon_row.add_child(_weapon_lbl)
 	if _weapon_manager == null:
 		return
 	for wid: int in _weapon_manager.weapon_stack:
@@ -58,32 +76,28 @@ func _build_preset_row() -> void:
 	preset_row.add_theme_constant_override("separation", 4)
 	_preset_buttons.clear()
 	_preset_colors.clear()
-	var short_labels: Array[String] = ["[1]均衡", "[2]强枪跳", "[3]激光稳", "[4]高横跳"]
 	for preset: Dictionary in GunplayPresets.get_presets():
 		var idx: int = int(preset["id"])
-		var btn: Button = RecoilLabTheme.make_button(
-			short_labels[idx] if idx < short_labels.size() else String(preset["short_name"]),
-			22.0,
-		)
+		var btn: Button = RecoilLabTheme.make_button(RecoilLabL10n.t("preset_short_%d" % idx), 22.0)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.clip_text = true
-		btn.tooltip_text = "%s (%s弹孔)" % [preset["name"], preset["color_name"]]
+		btn.tooltip_text = RecoilLabL10n.fmt("preset_tip_fmt", [preset["name"], preset["color_name"]])
 		btn.pressed.connect(func() -> void: preset_requested.emit(idx))
 		preset_row.add_child(btn)
 		_preset_buttons.append(btn)
 		_preset_colors.append(preset["decal_color"])
-	var reset_btn: Button = RecoilLabTheme.make_button("重置", 22.0)
-	reset_btn.custom_minimum_size = Vector2(44.0, 22.0)
-	reset_btn.tooltip_text = "恢复当前基准预设、将 6 维外围倍率归回 100% 并清除 Solo / Mute（不动瞄具与靶场）"
-	reset_btn.pressed.connect(func() -> void: reset_baseline_requested.emit())
-	preset_row.add_child(reset_btn)
+	_reset_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("reset"), 22.0)
+	_reset_btn.custom_minimum_size = Vector2(44.0, 22.0)
+	_reset_btn.tooltip_text = RecoilLabL10n.t("reset_tip")
+	_reset_btn.pressed.connect(func() -> void: reset_baseline_requested.emit())
+	preset_row.add_child(_reset_btn)
 	add_child(preset_row)
 
 
 func _build_rng_row() -> void:
 	var rng_row: HBoxContainer = HBoxContainer.new()
 	rng_row.add_theme_constant_override("separation", 6)
-	_rng_btn = RecoilLabTheme.make_button("确定性种子 [V]", 22.0)
+	_rng_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("rng_mode_det"), 22.0)
 	_rng_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rng_btn.clip_text = true
 	_rng_btn.pressed.connect(func() -> void: rng_mode_toggle_requested.emit())
@@ -110,6 +124,6 @@ func sync_from_state() -> void:
 		RecoilLabTheme.style_toggle(_preset_buttons[i], i == _weapon_manager.active_preset_index, _preset_colors[i])
 	if p != null:
 		var is_det: bool = p.is_deterministic_seed()
-		_rng_btn.text = "模式: 确定性种子 [V]" if is_det else "模式: Live RNG [V]"
+		_rng_btn.text = RecoilLabL10n.t("rng_mode_det") if is_det else RecoilLabL10n.t("rng_mode_live")
 		RecoilLabTheme.style_toggle(_rng_btn, true, RecoilLabTheme.COLOR_ACCENT if is_det else RecoilLabTheme.COLOR_LIVE_RNG)
-		_seed_lbl.text = ("Seed %d" % p.lab_seed) if is_det else "真随机"
+		_seed_lbl.text = ("Seed %d" % p.lab_seed) if is_det else RecoilLabL10n.t("seed_live")
