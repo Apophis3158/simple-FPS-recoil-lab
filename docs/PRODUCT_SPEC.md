@@ -37,7 +37,7 @@ Do not add or expand the following unless explicitly requested:
 - **Cluttered default range.** Do not enable dummy targets, physics props, ammo crates, or character state-machine debug overlays by default. Keep the sightlines to the 15 m, 25 m, and 40 m targets clear.
 - **Visual-only gun kick.** Do not downgrade `Recoil Gun Kick` into a model-only animation that ignores ADS ballistics, and do not reintroduce switches that strip sway from the aim ray.
 - **Monolithic UI scripts.** The legacy 1,395-line `gunplay_tuning_hud.gd` and mixed `recoil_advanced_panel.gd` are removed. Keep every script in `Scripts/UI/` at or below 350 lines.
-- **Unplanned changes to base assets.** Do not modify unrelated template files in `addons/` or binary models in `Assets/MW3/`. Preserve the two-weapon lab lineup (`JAK Headhunter` and `AssaultRifle`) and the `layers = 2` viewmodel anti-clipping invariant.
+- **Unplanned changes to base assets.** Do not modify unrelated template files in `addons/` or binary models in `Assets/JAK/`. Preserve the two-weapon lab lineup (`JAK Headhunter` and `AssaultRifle`) and the `layers = 2` viewmodel anti-clipping invariant.
 
 ## 5. Current status
 

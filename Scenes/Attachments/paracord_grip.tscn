@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://d21qaudawgvky"]
 
 [ext_resource type="Script" uid="uid://dogl3f32cuaao" path="res://Scripts/Weapons/viewmodel_layer_setup.gd" id="1_vmlayer"]
-[ext_resource type="PackedScene" uid="uid://daceocyoexhw5" path="res://Assets/MW3/Attachments/paracord_grip/paracord_grip.glb" id="2_model"]
+[ext_resource type="PackedScene" uid="uid://daceocyoexhw5" path="res://Assets/JAK/Attachments/paracord_grip/paracord_grip.glb" id="2_model"]
 
 [node name="ParacordGrip" type="Node3D" unique_id=358536146]
 script = ExtResource("1_vmlayer")

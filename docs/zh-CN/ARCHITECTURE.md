@@ -12,7 +12,7 @@
 | 相机与视角 | `CameraHolder` 鼠标输入、Z 键缩放与状态 FOV | 拆出 `MousePitchPivot`；增加 `ads_alpha` 光学放大与灵敏度缩放；关闭旧版 `enable_headbob` / `enable_forward_tilt` / `enable_side_tilt` |
 | 镜头后坐力 | 保留节点名 `CameraRecoilHolder`（`%CameraRecoilHolder`） | 升级为支持外围倍率合成、IRM/SRM、帧率无关延迟回正、`view_recovery_ratio` 与压枪抵消的 `ViewKickPivot`，并将 Roll 隔离为纯视觉（提供 `get_ballistics_camera_transform()`） |
 | 武器挂载与防穿墙 | `SubViewportContainer` + `SubViewport` + `ViewportCam`（`cull_mask=2`） | `WeaponManager` 同步主相机位姿，`WeaponBase` 承载腰射到 ADS 插值，`ViewportCam` 帧末同步 `global_transform` / `fov` / `v_offset` |
-| 模块化武器与配件 | 仅绑定 `AssaultRifle`（`id=2`）作对照武器，其余 4 个模板武器节点静默保留防动画轨报错 | 新增 `Assets/MW3` 子模块、`Scenes/Weapons/jak_headhunter_carbine.tscn`（默认主武器 `id=6`）与 3 个必装配件场景，通过 `ViewmodelLayerSetup` 递归设置 `layers=2`、`cast_shadow=0` |
+| 模块化武器与配件 | 仅绑定 `AssaultRifle`（`id=2`）作对照武器，其余 4 个模板武器节点静默保留防动画轨报错 | 新增 `Assets/JAK` 子模块、`Scenes/Weapons/jak_headhunter_carbine.tscn`（默认主武器 `id=6`）与 3 个必装配件场景，通过 `ViewmodelLayerSetup` 递归设置 `layers=2`、`cast_shadow=0` |
 | 程序化武器运动 | 保留 `AnimationPlayer` 播放装备/收枪/换弹动画 | 剥离 `AnimationManager` 旧版 sway/bob/tilt；拆分为 `IdleSwayController`（8 字 + Idle Jitter + `reset_phase()`）、`GunBobController`、`GunKickController`（物理拆出弹道 Pitch/Yaw+FAS 与纯视觉 Z/Roll） |
 | 光学瞄具 | — | `Shaders/red_dot_parallax.gdshader` 100m 视差发光准星，供 `JakGlasslessOptic`（青色无框）与 `RedDotOptic`（旧步枪红点）共用 |
 | 射击与弹孔 | `WeaponResource` / `WeaponSlot` 数据结构、`AmmunitionManager` | `ShootManager` 落地 ADS True POA（完整含 `IdleSway`+`GunBob`+`GunKick.get_aim_only_transform()`）与腰射忽略 `Gun Kick`；保留 `SCREEN_CENTER [B]` 对照模式；用 `BulletDecalPool`（800 发 `MultiMeshInstance3D`）替换逐节点 `Decal` |

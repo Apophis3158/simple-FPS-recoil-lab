@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dou4gro1uaydj"]
 
 [ext_resource type="Script" uid="uid://dogl3f32cuaao" path="res://Scripts/Weapons/viewmodel_layer_setup.gd" id="1_vmlayer"]
-[ext_resource type="PackedScene" uid="uid://xe76gtp156pp" path="res://Assets/MW3/Weapons/jak_headhunter/jak_headhunter_body.glb" id="2_body"]
+[ext_resource type="PackedScene" uid="uid://xe76gtp156pp" path="res://Assets/JAK/Weapons/jak_headhunter/jak_headhunter_body.glb" id="2_body"]
 [ext_resource type="PackedScene" uid="uid://dt6h32huk3ibf" path="res://Scenes/Attachments/jak_glassless_optic.tscn" id="3_optic"]
 [ext_resource type="PackedScene" uid="uid://d21qaudawgvky" path="res://Scenes/Attachments/paracord_grip.tscn" id="4_grip"]
 [ext_resource type="PackedScene" uid="uid://rogd3yfjtxp7" path="res://Scenes/Attachments/quartermaster_suppressor.tscn" id="5_suppressor"]

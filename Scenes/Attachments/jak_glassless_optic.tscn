@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://c0sdsqbk3yosj" path="res://Scripts/Optics/red_dot_optic.gd" id="1_optic"]
 [ext_resource type="Script" uid="uid://dogl3f32cuaao" path="res://Scripts/Weapons/viewmodel_layer_setup.gd" id="2_vmlayer"]
 [ext_resource type="Shader" uid="uid://da4w7khqbwh7n" path="res://Shaders/red_dot_parallax.gdshader" id="3_shader"]
-[ext_resource type="PackedScene" uid="uid://bdkrwvodmo8dh" path="res://Assets/MW3/Attachments/jak_glassless_optic/jak_glassless_optic.glb" id="4_model"]
+[ext_resource type="PackedScene" uid="uid://bdkrwvodmo8dh" path="res://Assets/JAK/Attachments/jak_glassless_optic/jak_glassless_optic.glb" id="4_model"]
 
 [sub_resource type="ShaderMaterial" id="Mat_GlasslessLens"]
 render_priority = 0

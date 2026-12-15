@@ -4,7 +4,7 @@
 - **Core purpose**: COD (`sym.gg`-style) FPS recoil and gunplay workbench (6 outer multipliers → ADS true optic point-of-aim ballistics → live 2D preview + 3D live-fire overlay).
 - **Non-goals**: Not a general FPS game. Do not add enemy AI, health/damage loops, scoring, economy, full levels, or multiplayer. Keep the clean target range and the `JAK Headhunter` / `AssaultRifle` two-weapon baseline.
 - **Directory boundary**: Place new lab code in root `Scripts/`, `Scenes/`, `Resources/`, `Shaders/`, `Tests/`. Avoid unnecessary edits to `addons/JehenoSimpleFPSWeaponSystem/`.
-- **Skip scanning**: For non-art/audio tasks, skip `Assets/MW3/`, `addons/JehenoSimpleFPSWeaponSystem/{Arts,Weapons/Models,Weapons/Images,Weapons/Scenes,Targets,Misc,Maps/Materials}/`, and `.godot/`. Skip L1–1465 (mesh/animation data) when reading `player_character_scene.tscn`.
+- **Skip scanning**: For non-art/audio tasks, skip `Assets/JAK/`, `addons/JehenoSimpleFPSWeaponSystem/{Arts,Weapons/Models,Weapons/Images,Weapons/Scenes,Targets,Misc,Maps/Materials}/`, and `.godot/`. Skip L1–1465 (mesh/animation data) when reading `player_character_scene.tscn`.
 
 ## 2. Hard Invariants
 - **GDScript**: Godot 4 (`Forward Plus` / `Jolt Physics` / `d3d12`), strict explicit static typing.
