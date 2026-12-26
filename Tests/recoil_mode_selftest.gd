@@ -402,16 +402,27 @@ func _outer_multipliers_layer() -> bool:
 	var base_vis: float = profile.visual_recoil_scale
 
 	profile.outer_vertical_mult = 1.5
-	profile.outer_gun_kick_mult = 0.0
+	profile.outer_horizontal_mult = 0.8
+	profile.outer_gun_kick_vertical_mult = 0.0
+	profile.outer_gun_kick_horizontal_mult = 1.25
 	profile.outer_fas_mult = 2.0
 	profile.outer_idle_sway_mult = 0.5
+	profile.outer_bob_mult = 0.6
 	profile.outer_visual_mult = 1.8
 
+	var base_bias: float = profile.view_yaw_bias_deg
+	var base_bounce: float = profile.view_yaw_random_deg
+	var base_gk_y: float = profile.gun_kick_yaw_deg
 	var scaled_ok: bool = (
 		is_equal_approx(profile.get_effective_view_pitch_deg(), base_v * 1.5)
+		and is_equal_approx(profile.get_effective_view_yaw_random_deg(), base_bounce * 0.8)
+		and is_equal_approx(profile.get_effective_view_yaw_bias_deg(), base_bias * 0.8)
 		and is_zero_approx(profile.get_effective_gun_kick_pitch_deg())
+		and is_equal_approx(profile.get_effective_gun_kick_yaw_deg(), base_gk_y * 1.25)
 		and is_equal_approx(profile.get_firing_aim_deviation_deg(), base_fas_dev * 2.0)
 		and is_equal_approx(profile.get_effective_idle_sway_scale(), base_sway * 0.5)
+		and is_equal_approx(profile.get_effective_gun_bob_scale(), profile.gun_bob_scale * 0.6)
+		and is_equal_approx(profile.get_effective_view_bob_scale(), profile.view_bob_scale * 0.6)
 		and is_equal_approx(profile.get_effective_visual_recoil_scale(), base_vis * 1.8)
 		and is_equal_approx(profile.view_pitch_deg, base_v)
 		and is_equal_approx(profile.gun_kick_pitch_deg, base_gk)

@@ -30,9 +30,11 @@ enum RecoilMode {
 ## Effective recoil = base parameter * outer_*_mult.
 @export_range(0.0, 2.5, 0.05) var outer_vertical_mult: float = 1.0
 @export_range(0.0, 2.5, 0.05) var outer_horizontal_mult: float = 1.0
-@export_range(0.0, 2.5, 0.05) var outer_gun_kick_mult: float = 1.0
+@export_range(0.0, 2.5, 0.05) var outer_gun_kick_vertical_mult: float = 1.0
+@export_range(0.0, 2.5, 0.05) var outer_gun_kick_horizontal_mult: float = 1.0
 @export_range(0.0, 2.5, 0.05) var outer_fas_mult: float = 1.0
 @export_range(0.0, 2.5, 0.05) var outer_idle_sway_mult: float = 1.0
+@export_range(0.0, 2.5, 0.05) var outer_bob_mult: float = 1.0
 @export_range(0.0, 2.5, 0.05) var outer_visual_mult: float = 1.0
 
 @export_group("Lab RNG & Recoil Pattern")
@@ -72,6 +74,7 @@ enum RecoilMode {
 @export_range(1.0, 80.0, 0.5) var view_damping: float = 21.0
 @export_range(0.0, 30.0, 0.25) var view_kick_velocity_boost: float = 5.5
 @export var view_recovery_enabled: bool = true
+@export var recoil_compensation_enabled: bool = true
 @export_range(0.0, 1.0, 0.01) var view_recovery_delay: float = 0.08
 @export_range(0.5, 30.0, 0.5) var view_recovery_speed: float = 7.5
 @export_range(0.0, 1.0, 0.05) var view_recovery_ratio: float = 1.0
@@ -121,7 +124,8 @@ enum RecoilMode {
 @export_range(0.0, 0.5, 0.01) var hold_breath_multiplier: float = 0.02
 @export_range(1.0, 30.0, 0.5) var hold_breath_lerp_speed: float = 9.0
 
-@export_group("Gun Bob & Look Sway")
+@export_group("Viewbob / Gunbob & Look Sway")
+@export_range(0.0, 2.5, 0.05) var view_bob_scale: float = 1.0
 @export var gun_bob_enabled: bool = true
 @export_range(0.0, 2.5, 0.05) var gun_bob_scale: float = 1.0
 @export_range(1.0, 25.0, 0.5) var bob_walk_freq: float = 9.5
@@ -166,12 +170,22 @@ var gun_yaw_random_deg: float:
 		gun_kick_yaw_deg = value
 
 
+var outer_gun_kick_mult: float:
+	get:
+		return (outer_gun_kick_vertical_mult + outer_gun_kick_horizontal_mult) * 0.5
+	set(value):
+		outer_gun_kick_vertical_mult = value
+		outer_gun_kick_horizontal_mult = value
+
+
 func reset_outer_multipliers() -> void:
 	outer_vertical_mult = 1.0
 	outer_horizontal_mult = 1.0
-	outer_gun_kick_mult = 1.0
+	outer_gun_kick_vertical_mult = 1.0
+	outer_gun_kick_horizontal_mult = 1.0
 	outer_fas_mult = 1.0
 	outer_idle_sway_mult = 1.0
+	outer_bob_mult = 1.0
 	outer_visual_mult = 1.0
 
 
@@ -179,9 +193,11 @@ func has_default_outer_multipliers() -> bool:
 	return (
 		is_equal_approx(outer_vertical_mult, 1.0)
 		and is_equal_approx(outer_horizontal_mult, 1.0)
-		and is_equal_approx(outer_gun_kick_mult, 1.0)
+		and is_equal_approx(outer_gun_kick_vertical_mult, 1.0)
+		and is_equal_approx(outer_gun_kick_horizontal_mult, 1.0)
 		and is_equal_approx(outer_fas_mult, 1.0)
 		and is_equal_approx(outer_idle_sway_mult, 1.0)
+		and is_equal_approx(outer_bob_mult, 1.0)
 		and is_equal_approx(outer_visual_mult, 1.0)
 	)
 
@@ -203,11 +219,19 @@ func get_effective_view_yaw_random_deg() -> float:
 
 
 func get_effective_gun_kick_pitch_deg() -> float:
-	return gun_kick_pitch_deg * maxf(outer_gun_kick_mult, 0.0)
+	return gun_kick_pitch_deg * maxf(outer_gun_kick_vertical_mult, 0.0)
 
 
 func get_effective_gun_kick_yaw_deg() -> float:
-	return gun_kick_yaw_deg * maxf(outer_gun_kick_mult, 0.0)
+	return gun_kick_yaw_deg * maxf(outer_gun_kick_horizontal_mult, 0.0)
+
+
+func get_effective_gun_bob_scale() -> float:
+	return maxf(gun_bob_scale, 0.0) * maxf(outer_bob_mult, 0.0)
+
+
+func get_effective_view_bob_scale() -> float:
+	return maxf(view_bob_scale, 0.0) * maxf(outer_bob_mult, 0.0)
 
 
 func get_effective_idle_sway_scale() -> float:

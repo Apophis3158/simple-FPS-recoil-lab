@@ -34,6 +34,7 @@ var _range_manager: RangeManager = null
 var _target_shot_count: int = 30
 var _distance_m: float = 15.0
 var _target_ads_alpha: float = 1.0
+var _simulate_move_bob: bool = false
 var _run_label: String = ""
 var _state_timer: float = 0.0
 
@@ -85,6 +86,7 @@ func start_test(
 	run_label: String,
 	clear_decals_first: bool = false,
 	range_manager_override: RangeManager = null,
+	simulate_move_bob: bool = false,
 ) -> bool:
 	if range_manager_override != null:
 		_range_manager = range_manager_override
@@ -98,6 +100,7 @@ func start_test(
 	_target_shot_count = clampi(shot_count, 1, 60)
 	_distance_m = clampf(distance_m, 5.0, 54.0)
 	_target_ads_alpha = 1.0 if ads_alpha >= 0.5 else 0.0
+	_simulate_move_bob = simulate_move_bob
 	_run_label = run_label
 	_recorded_impacts.clear()
 	_state_timer = 0.0
@@ -196,6 +199,10 @@ func _begin_firing() -> void:
 	_weapon_manager.update_ads(0.0)
 	if _weapon_manager.gun_bob_node != null:
 		_weapon_manager.gun_bob_node.reset()
+		_weapon_manager.gun_bob_node.simulated_move_speed = 4.0 if _simulate_move_bob else 0.0
+	if _camera_holder != null:
+		_camera_holder.reset_view_bob()
+		_camera_holder.simulated_bob_speed = 4.0 if _simulate_move_bob else 0.0
 	_weapon_manager.reset_burst_state()
 	_weapon_manager.instant_refill_ammo()
 	_weapon_manager.sync_to_camera()
@@ -262,6 +269,7 @@ func _build_burst_result(burst_label: String) -> Dictionary:
 		"timestamp": Time.get_time_string_from_system(),
 		"stats": stats,
 		"summary": summary,
+		"move_bob": _simulate_move_bob,
 	}
 
 
@@ -278,8 +286,12 @@ func _release_controls() -> void:
 			_shoot_manager.shot_fired_hit.disconnect(_on_shot_fired_hit)
 		_shoot_manager.reset_fire_cooldown()
 	if _weapon_manager != null:
+		if _weapon_manager.gun_bob_node != null:
+			_weapon_manager.gun_bob_node.simulated_move_speed = 0.0
 		_weapon_manager.auto_fire_override = false
 		_weapon_manager.auto_ads_override = -1
 		_weapon_manager.auto_test_lock_manual_input = false
 	if _camera_holder != null:
+		_camera_holder.simulated_bob_speed = 0.0
+		_camera_holder.reset_view_bob()
 		_camera_holder.look_input_locked = false

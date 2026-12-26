@@ -22,6 +22,7 @@ static func simulate(
 	aim_ray_mode: ShootManager.AimRayMode = ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE,
 	run_label: String = "",
 	rng_override: RandomNumberGenerator = null,
+	simulate_move_bob: bool = false,
 ) -> Dictionary:
 	var count: int = clampi(shot_count, 1, 120)
 	var dist: float = clampf(distance_m, 1.0, 200.0)
@@ -76,8 +77,9 @@ static func simulate(
 
 		# 1. Compute ballistic aim ray matching CameraRecoilHolder.get_ballistics_camera_transform()
 		#    + ShootManager.get_aim_ray() (roll-free camera anchor, zero visual recoil leakage).
+		var view_bob_pitch: float = _eval_view_bob_pitch_rad(p, ads, elapsed_time) if simulate_move_bob else 0.0
 		var cam_basis: Basis = (
-			Basis.from_euler(Vector3(perm_pitch, perm_yaw, 0.0))
+			Basis.from_euler(Vector3(perm_pitch + view_bob_pitch, perm_yaw, 0.0))
 			* Basis.from_euler(Vector3(view_spring.value.x, view_spring.value.y, 0.0))
 		)
 		var hip_dir: Vector3 = (-cam_basis.z).normalized()
@@ -85,11 +87,12 @@ static func simulate(
 
 		if aim_ray_mode == ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE and ads > 0.01:
 			var sway_xform: Transform3D = _eval_idle_sway(p, ads, sway_phase_offset, elapsed_time, sway_noise)
+			var bob_xform: Transform3D = _eval_gun_bob(p, ads, elapsed_time) if simulate_move_bob else Transform3D.IDENTITY
 			var gun_aim_xform: Transform3D = Transform3D(
 				Basis.from_euler(Vector3(gun_aim_spring.value.x, gun_aim_spring.value.y, 0.0)),
 				Vector3.ZERO,
 			)
-			var optic_local: Transform3D = sway_xform * gun_aim_xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -eye_dist))
+			var optic_local: Transform3D = sway_xform * bob_xform * gun_aim_xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -eye_dist))
 			var optic_pos: Vector3 = cam_basis * optic_local.origin
 			var optic_forward: Vector3 = (-(cam_basis * optic_local.basis).z).normalized()
 			var virtual_point: Vector3 = optic_pos + optic_forward * VIRTUAL_CONVERGENCE_DIST
@@ -285,6 +288,7 @@ static func simulate(
 		"timestamp": Time.get_time_string_from_system(),
 		"stats": stats,
 		"summary": summary,
+		"move_bob": simulate_move_bob,
 	}
 
 
@@ -369,6 +373,37 @@ static func _eval_idle_sway(
 		rot.x += jy * jitter_rad * total_scale
 		rot.y += jx * jitter_rad * total_scale
 
+	return Transform3D(Basis.from_euler(rot), pos)
+
+
+static func _eval_view_bob_pitch_rad(p: GunplayProfile, ads_alpha: float, elapsed_time: float) -> float:
+	var scale: float = p.get_effective_view_bob_scale()
+	if scale <= 0.0001:
+		return 0.0
+	const SIM_WALK_SPEED: float = 4.0
+	const BOB_FREQ: float = 7.0
+	const BOB_PITCH_DEG: float = 0.05
+	var ads_motion_scale: float = lerpf(1.0, 0.15, ads_alpha) * scale
+	var bob_sinus: float = sin(fmod(elapsed_time * (SIM_WALK_SPEED / BOB_FREQ), 1.0) * TAU) * 0.5
+	return -bob_sinus * deg_to_rad(BOB_PITCH_DEG) * SIM_WALK_SPEED * ads_motion_scale
+
+
+static func _eval_gun_bob(p: GunplayProfile, ads_alpha: float, elapsed_time: float) -> Transform3D:
+	var scale: float = p.get_effective_gun_bob_scale()
+	if !p.gun_bob_enabled or scale <= 0.0001:
+		return Transform3D.IDENTITY
+	const SIM_WALK_SPEED: float = 4.0
+	var weight: float = clampf(SIM_WALK_SPEED / 6.0, 0.0, 1.35) * (1.0 - exp(-10.0 * maxf(elapsed_time, 0.0)))
+	var freq: float = lerpf(p.bob_walk_freq, p.bob_ads_freq, ads_alpha)
+	var phase: float = elapsed_time * freq
+	var bob_ads_scale: float = lerpf(1.0, p.bob_ads_multiplier, ads_alpha) * scale
+	var pos_amp: Vector3 = p.bob_walk_pos_amp * bob_ads_scale * weight
+	var rot_amp_deg: Vector3 = p.bob_walk_rot_amp_deg * bob_ads_scale * weight
+	var s1: float = sin(phase)
+	var c1: float = cos(phase)
+	var s2: float = sin(phase * 2.0)
+	var pos: Vector3 = Vector3(c1 * pos_amp.x, -absf(s1) * pos_amp.y, s2 * pos_amp.z)
+	var rot: Vector3 = Vector3(deg_to_rad(s2 * rot_amp_deg.x), deg_to_rad(c1 * rot_amp_deg.y), deg_to_rad(s1 * rot_amp_deg.z))
 	return Transform3D(Basis.from_euler(rot), pos)
 
 

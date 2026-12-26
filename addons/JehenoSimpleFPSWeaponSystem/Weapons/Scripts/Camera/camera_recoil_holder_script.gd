@@ -149,6 +149,10 @@ func get_ballistics_camera_transform(main_camera: Camera3D) -> Transform3D:
 func consume_manual_input(pitch_delta: float, yaw_delta: float) -> Vector2:
 	# Pulling down / counter-aiming first cancels active recoverable recoil so the camera
 	# does not dip below the player's compensated aim point after firing stops.
+	var profile: GunplayProfile = _get_active_profile()
+	if profile != null and !profile.recoil_compensation_enabled:
+		return Vector2(pitch_delta, yaw_delta)
+
 	if pitch_delta < 0.0 and recoil_target.x > 0.0:
 		var cancel_pitch: float = minf(-pitch_delta, recoil_target.x)
 		recoil_target.x -= cancel_pitch

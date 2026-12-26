@@ -10,6 +10,7 @@ extends Node3D
 @onready var weapon_manager: WeaponManager = %WeaponManager
 
 var _play_char: PlayerCharacter = null
+var simulated_move_speed: float = 0.0
 var _bob_phase: float = 0.0
 var _bob_weight: float = 0.0
 var _strafe_value: float = 0.0
@@ -32,21 +33,26 @@ func _process(delta: float) -> void:
 	if profile == null:
 		return
 
-	var motion_scale: float = profile.gun_bob_scale
+	var motion_scale: float = profile.get_effective_gun_bob_scale()
 	var ads_alpha: float = weapon_manager.ads_alpha
 
 	# 1. Walk / Sprint / ADS rhythmic bob
 	var bob_pos: Vector3 = Vector3.ZERO
 	var bob_rot: Vector3 = Vector3.ZERO
-	if _play_char != null and profile.gun_bob_enabled:
-		var horiz_speed: float = Vector2(_play_char.velocity.x, _play_char.velocity.z).length()
-		var is_moving_on_floor: bool = _play_char.is_on_floor() and horiz_speed > 0.25
+	if profile.gun_bob_enabled and (_play_char != null or simulated_move_speed > 0.25):
+		var horiz_speed: float = (
+			Vector2(_play_char.velocity.x, _play_char.velocity.z).length()
+			if _play_char != null
+			else 0.0
+		)
+		var eff_speed: float = maxf(horiz_speed, simulated_move_speed)
+		var is_moving_on_floor: bool = (simulated_move_speed > 0.25) or (_play_char != null and _play_char.is_on_floor() and horiz_speed > 0.25)
 		var state_name: String = ""
-		if _play_char.state_machine != null:
+		if _play_char != null and _play_char.state_machine != null:
 			state_name = _play_char.state_machine.curr_state_name
-		var sprint_alpha: float = 1.0 if (state_name == "Run" and ads_alpha < 0.25) else 0.0
-
-		var target_weight: float = clampf(horiz_speed / maxf(_play_char.walk_speed, 1.0), 0.0, 1.35) if is_moving_on_floor else 0.0
+		var sprint_alpha: float = 1.0 if (simulated_move_speed <= 0.25 and state_name == "Run" and ads_alpha < 0.25) else 0.0
+		var walk_ref: float = _play_char.walk_speed if _play_char != null else 6.0
+		var target_weight: float = clampf(eff_speed / maxf(walk_ref, 1.0), 0.0, 1.35) if is_moving_on_floor else 0.0
 		_bob_weight = lerpf(_bob_weight, target_weight, 1.0 - exp(-10.0 * delta))
 
 		var base_freq: float = lerpf(profile.bob_walk_freq, profile.bob_sprint_freq, sprint_alpha)
@@ -124,6 +130,8 @@ func _process(delta: float) -> void:
 
 
 func reset() -> void:
+	simulated_move_speed = 0.0
+	_bob_phase = 0.0
 	_bob_weight = 0.0
 	_strafe_value = 0.0
 	_look_pos_spring.reset()

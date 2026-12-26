@@ -55,11 +55,14 @@ var last_input_y : float
 
 #no need to apply different variables for each state for this one
 @export_group("Bob variables")
-@export var enable_headbob : bool = false
+@export var enable_headbob : bool = true
 @export_range(0.0, 0.15, 0.001) var bob_pitch : float = 0.05 #in degrees
 @export_range(0.0, 0.15, 0.001) var bob_roll : float = 0.025 #in degrees
 @export_range(0.0, 1000.0, 1.0) var bob_height_divider : float = 750.0
 @export_range(2.0, 10.0, 0.1) var bob_frequency : float = 7.0
+var simulated_bob_speed : float = 0.0
+var _view_bob_pitch_rad : float = 0.0
+var _view_bob_roll_rad : float = 0.0
 @export_range(0.0, 1.0, 0.001) var cam_max_v_offset : float = 0.3
 @export_range(0.0, 15.0, 0.1) var cam_v_offset_to_0_speed : float = 1.0
 var step_timer : float = 0.0
@@ -212,40 +215,51 @@ func reset_tween() -> void:
 	tilt_tween = create_tween()
 	
 	
+func reset_view_bob() -> void:
+	step_timer = 0.0
+	_view_bob_pitch_rad = 0.0
+	_view_bob_roll_rad = 0.0
+	if camera != null:
+		camera.rotation = Vector3.ZERO
+		camera.v_offset = 0.0
+
+
 func bob(delta : float) -> void:
-	if !enable_headbob:
-		if camera.v_offset != 0.0:
-			camera.v_offset = move_toward(camera.v_offset, 0.0, maxf(cam_v_offset_to_0_speed, 6.0) * delta)
+	var profile : GunplayProfile = null
+	var wm : WeaponManager = get_node_or_null("%WeaponManager") as WeaponManager
+	if wm != null:
+		profile = wm.get_active_gunplay_profile()
+	var view_bob_scale : float = profile.get_effective_view_bob_scale() if profile != null else 1.0
+	var horiz_speed : float = Vector2(play_char.velocity.x, play_char.velocity.z).length() if play_char != null else 0.0
+	var bob_speed : float = maxf(horiz_speed, simulated_bob_speed)
+	var sim_moving : bool = simulated_bob_speed > 0.1
+	var state_allows : bool = sim_moving or (state != "Idle" and state != "Jump" and state != "Slide" and state != "Dash" and state != "Fly" and state != "Wallrun" and !play_char.ceiling_check.is_colliding())
+
+	if !enable_headbob or view_bob_scale <= 0.0001 or bob_speed <= 0.1 or !state_allows:
+		step_timer = 0.0 if bob_speed <= 0.1 else step_timer
+		var settle : float = 1.0 - exp(-12.0 * delta)
+		_view_bob_pitch_rad = lerpf(_view_bob_pitch_rad, 0.0, settle)
+		_view_bob_roll_rad = lerpf(_view_bob_roll_rad, 0.0, settle)
+		if absf(_view_bob_pitch_rad) < 0.00001: _view_bob_pitch_rad = 0.0
+		if absf(_view_bob_roll_rad) < 0.00001: _view_bob_roll_rad = 0.0
+		if camera != null:
+			camera.rotation = Vector3(_view_bob_pitch_rad, 0.0, _view_bob_roll_rad)
+			if camera.v_offset != 0.0:
+				camera.v_offset = move_toward(camera.v_offset, 0.0, maxf(cam_v_offset_to_0_speed, 6.0) * delta)
 		return
 
-	var ads_motion_scale : float = get_ads_motion_scale()
-	var bob_speed : float = Vector2(play_char.velocity.x, play_char.velocity.z).length()
-	if bob_speed > 0.1:
-		step_timer += delta * (bob_speed / bob_frequency)
-		step_timer = fmod(step_timer, 1.0)
-	else:
-		step_timer = 0.0
-	var bob_sinus : float = sin(step_timer * 2.0 * PI) * 0.5
-	
-	if state != "Idle" and state != "Jump" and state != "Slide" and state != "Dash" and state != "Fly" and state != "Wallrun" and !play_char.ceiling_check.is_colliding():
-		var pitch_delta : float = bob_sinus * deg_to_rad(bob_pitch) * bob_speed * ads_motion_scale
-		var pitch_delta_apply : float = clamp(rotation_degrees.x - pitch_delta, max_up_angle_view, max_down_angle_view)
-		rotation_degrees.x = pitch_delta_apply
-		
-		var roll_delta : float = bob_sinus * deg_to_rad(bob_roll) * bob_speed * ads_motion_scale
-		var roll_delta_apply : float = clamp(rotation_degrees.z - roll_delta, max_up_angle_view, max_down_angle_view)
-		rotation_degrees.z = roll_delta_apply
-		
+	var ads_motion_scale : float = get_ads_motion_scale() * view_bob_scale
+	step_timer = fmod(step_timer + delta * (bob_speed / maxf(bob_frequency, 0.1)), 1.0)
+	var bob_sinus : float = sin(step_timer * TAU) * 0.5
+	_view_bob_pitch_rad = -bob_sinus * deg_to_rad(bob_pitch) * bob_speed * ads_motion_scale
+	_view_bob_roll_rad = -bob_sinus * deg_to_rad(bob_roll) * bob_speed * ads_motion_scale
+	if camera != null:
+		camera.rotation = Vector3(_view_bob_pitch_rad, 0.0, _view_bob_roll_rad)
 		if ads_alpha <= 0.01:
-			var bob_height : float = (bob_sinus * bob_speed) / bob_height_divider
-			camera.v_offset += bob_height
-			camera.v_offset = clamp(camera.v_offset, 0.0, cam_max_v_offset)
-		
-	elif state == "Idle" or state == "Jump" or state == "Slide" or state == "Dash" or state == "Fly" or state == "Wallrun" or play_char.ceiling_check.is_colliding():
-		if camera.v_offset != 0.0: camera.v_offset = move_toward(camera.v_offset, 0.0, cam_v_offset_to_0_speed * delta)
-		
-	if ads_alpha > 0.01 and camera.v_offset != 0.0:
-		camera.v_offset = move_toward(camera.v_offset, 0.0, maxf(cam_v_offset_to_0_speed, 6.0) * delta)
+			var bob_height : float = (bob_sinus * bob_speed * view_bob_scale) / maxf(bob_height_divider, 1.0)
+			camera.v_offset = clampf(bob_height, 0.0, cam_max_v_offset)
+		elif camera.v_offset != 0.0:
+			camera.v_offset = move_toward(camera.v_offset, 0.0, maxf(cam_v_offset_to_0_speed, 6.0) * delta)
 		
 		
 func zoom() -> void:
