@@ -8,7 +8,6 @@ extends RefCounted
 ##   - Aiming Idle Sway + layered Idle Jitter (t=0 steady onset + deterministic seed phase reset)
 ##   - Pure Visual Recoil strictly excluded (0.0m ballistic leakage)
 ##   - ADS True POA (zero hidden bloom) vs Hipfire ignoring Gun Kick
-##   - Multi-burst (e.g. 3-burst) Live RNG dispersion envelope aggregation
 
 const SIM_STEP_DT: float = 1.0 / 120.0
 const VIRTUAL_CONVERGENCE_DIST: float = 100.0
@@ -286,105 +285,6 @@ static func simulate(
 		"timestamp": Time.get_time_string_from_system(),
 		"stats": stats,
 		"summary": summary,
-		"is_envelope": false,
-	}
-
-
-## Runs `burst_count` bursts (default 3) and aggregates their mean path + per-shot spread envelope.
-## Useful in LIVE_RNG mode to visualize Firing Aim Stability and Idle Sway dispersion bands.
-static func simulate_envelope(
-	profile: GunplayProfile,
-	weapon_res: WeaponResource,
-	shot_count: int,
-	distance_m: float,
-	ads_alpha: float = 1.0,
-	aim_ray_mode: ShootManager.AimRayMode = ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE,
-	burst_count: int = 3,
-	run_label: String = "",
-) -> Dictionary:
-	var n_bursts: int = clampi(burst_count, 1, 8)
-	var runs: Array[Dictionary] = []
-	for b: int in range(n_bursts):
-		var burst_rng: RandomNumberGenerator = RandomNumberGenerator.new()
-		burst_rng.randomize()
-		var sub_label: String = "%s #%d" % [run_label if run_label != "" else RecoilLabL10n.pick("Burst", "连射"), b + 1]
-		runs.append(simulate(profile, weapon_res, shot_count, distance_m, ads_alpha, aim_ray_mode, sub_label, burst_rng))
-	return compute_envelope_from_runs(runs, run_label)
-
-
-## Aggregates an array of single-burst run dictionaries (simulated OR live-fire) into a
-## unified multi-burst envelope dictionary compatible with RecoilCompareCanvas.
-static func compute_envelope_from_runs(runs: Array[Dictionary], run_label: String = "") -> Dictionary:
-	if runs.is_empty():
-		return {}
-	var first: Dictionary = runs[0]
-	var burst_impacts: Array[Array] = []
-	var all_points: Array[Vector2] = []
-	var min_shots: int = int(first.get("shot_count", 0))
-	var sum_w: float = 0.0
-	var sum_h: float = 0.0
-	var sum_r90: float = 0.0
-
-	for r: Dictionary in runs:
-		var pts: Array[Vector2] = r.get("impacts", [])
-		burst_impacts.append(pts)
-		min_shots = mini(min_shots, pts.size())
-		for pt: Vector2 in pts:
-			all_points.append(pt)
-		var st: Dictionary = r.get("stats", {})
-		sum_w += float(st.get("width_span_m", 0.0))
-		sum_h += float(st.get("height_span_m", 0.0))
-		sum_r90 += float(st.get("r90_m", 0.0))
-
-	var mean_path: Array[Vector2] = []
-	var per_shot_spread: Array[float] = []
-	var max_shot_spread: float = 0.0
-	var sum_shot_spread: float = 0.0
-	var b_count: int = runs.size()
-
-	for s: int in range(min_shots):
-		var avg: Vector2 = Vector2.ZERO
-		for b: int in range(b_count):
-			avg += (burst_impacts[b][s] as Vector2)
-		avg /= float(b_count)
-		mean_path.append(avg)
-
-		var max_r: float = 0.0
-		for b: int in range(b_count):
-			max_r = maxf(max_r, (burst_impacts[b][s] as Vector2).distance_to(avg))
-		per_shot_spread.append(max_r)
-		max_shot_spread = maxf(max_shot_spread, max_r)
-		sum_shot_spread += max_r
-
-	var combined_stats: Dictionary = compute_stats(all_points)
-	var envelope_stats: Dictionary = {
-		"burst_count": b_count,
-		"mean_width_m": sum_w / float(b_count),
-		"mean_height_m": sum_h / float(b_count),
-		"mean_r90_m": sum_r90 / float(b_count),
-		"envelope_width_m": float(combined_stats["width_span_m"]),
-		"envelope_height_m": float(combined_stats["height_span_m"]),
-		"max_shot_spread_m": max_shot_spread,
-		"mean_shot_spread_m": (sum_shot_spread / float(min_shots)) if min_shots > 0 else 0.0,
-	}
-
-	return {
-		"impacts": mean_path,
-		"bursts": runs,
-		"mean_path": mean_path,
-		"per_shot_spread_m": per_shot_spread,
-		"envelope_stats": envelope_stats,
-		"shot_count": min_shots,
-		"distance_m": float(first.get("distance_m", 15.0)),
-		"ads_alpha": float(first.get("ads_alpha", 1.0)),
-		"recoil_mode_label": String(first.get("recoil_mode_label", "")),
-		"aim_mode_label": String(first.get("aim_mode_label", "")),
-		"source_label": String(first.get("source_label", RecoilLabL10n.pick("Sim", "模拟"))),
-		"label": run_label if run_label != "" else (RecoilLabL10n.pick("%s (%d-burst band)", "%s (%d梭包络)") % [String(first.get("label", "")), b_count]),
-		"timestamp": Time.get_time_string_from_system(),
-		"stats": combined_stats,
-		"summary": String(first.get("summary", "")),
-		"is_envelope": true,
 	}
 
 

@@ -1,10 +1,9 @@
 class_name RecoilCompareCanvas
 extends Control
 
-## 2D metric impact canvas supporting 3 layered views on a shared 1:1 meter grid:
+## 2D metric impact canvas supporting 2 layered views on a shared 1:1 meter grid:
 ##   1. Live Theory Preview layer (dashed translucent curve refreshed while dragging sliders)
 ##   2. Actual A (Prev) vs B (Latest) overlay with per-shot delta vectors
-##   3. Multi-burst (3-burst) Live RNG dispersion envelope + individual translucent bursts
 
 enum ViewMode {
 	OVERLAY,
@@ -26,15 +25,6 @@ const COLOR_LATEST_LINE: Color = Color(0.24, 0.82, 1.0, 0.34)
 const COLOR_PREV: Color = Color(0.98, 0.60, 0.16, 0.92)
 const COLOR_PREV_LINE: Color = Color(0.98, 0.60, 0.16, 0.30)
 const COLOR_DELTA_VEC: Color = Color(0.95, 0.32, 0.42, 0.42)
-const COLOR_ENVELOPE_FILL: Color = Color(0.72, 0.44, 0.98, 0.11)
-const COLOR_ENVELOPE_RING: Color = Color(0.76, 0.52, 1.0, 0.32)
-
-const ENVELOPE_BURST_COLORS: Array[Color] = [
-	Color(0.32, 0.84, 1.0, 0.46),
-	Color(0.84, 0.48, 1.0, 0.46),
-	Color(0.98, 0.74, 0.28, 0.46),
-	Color(0.42, 0.94, 0.66, 0.46),
-]
 
 var view_mode: ViewMode = ViewMode.OVERLAY
 var show_preview: bool = true
@@ -125,10 +115,7 @@ func _draw() -> void:
 
 	# 1. Live Theory Preview layer (underneath actual runs so causal shifts read immediately)
 	if draw_preview:
-		if bool(_preview_run.get("is_envelope", false)):
-			_draw_envelope(_preview_run, world_mid, screen_center, ppm, true)
-		else:
-			_draw_preview_points(_preview_run["impacts"], world_mid, screen_center, ppm)
+		_draw_preview_points(_preview_run["impacts"], world_mid, screen_center, ppm)
 
 	# 2. Per-shot delta vectors between actual Prev & Latest runs
 	if view_mode == ViewMode.OVERLAY and show_delta_vectors and draw_prev and draw_curr:
@@ -141,18 +128,12 @@ func _draw() -> void:
 			if p0.distance_to(p1) > 1.5:
 				draw_line(p0, p1, COLOR_DELTA_VEC, 1.0, true)
 
-	# 3. Actual runs (Prev underneath, Latest on top; envelope-aware)
+	# 3. Actual runs (Prev underneath, Latest on top)
 	if draw_prev:
-		if bool(_prev_run.get("is_envelope", false)):
-			_draw_envelope(_prev_run, world_mid, screen_center, ppm, false)
-		else:
-			_draw_run_points(_prev_run["impacts"], world_mid, screen_center, ppm, COLOR_PREV, COLOR_PREV_LINE, false)
+		_draw_run_points(_prev_run["impacts"], world_mid, screen_center, ppm, COLOR_PREV, COLOR_PREV_LINE, false)
 
 	if draw_curr:
-		if bool(_curr_run.get("is_envelope", false)):
-			_draw_envelope(_curr_run, world_mid, screen_center, ppm, false)
-		else:
-			_draw_run_points(_curr_run["impacts"], world_mid, screen_center, ppm, COLOR_LATEST, COLOR_LATEST_LINE, true)
+		_draw_run_points(_curr_run["impacts"], world_mid, screen_center, ppm, COLOR_LATEST, COLOR_LATEST_LINE, true)
 
 	# 4. Corner overlays
 	if _font != null:
@@ -198,11 +179,7 @@ func _compute_bounds(draw_preview: bool, draw_prev: bool, draw_curr: bool) -> Di
 
 
 func _collect_run_points(run: Dictionary, out_sets: Array[Array]) -> void:
-	if bool(run.get("is_envelope", false)):
-		for b: Variant in (run.get("bursts", []) as Array):
-			if b is Dictionary and (b as Dictionary).has("impacts"):
-				out_sets.append((b as Dictionary)["impacts"])
-	elif run.has("impacts"):
+	if run.has("impacts"):
 		out_sets.append(run["impacts"])
 
 
@@ -257,38 +234,6 @@ func _draw_preview_points(impacts: Array[Vector2], world_mid: Vector2, screen_ce
 	for i: int in range(pts.size()):
 		var p: Vector2 = pts[i]
 		draw_arc(p, 2.8 if i == pts.size() - 1 else 2.1, 0.0, TAU, 12, COLOR_PREVIEW, 1.1, true)
-
-
-func _draw_envelope(run: Dictionary, world_mid: Vector2, screen_center: Vector2, ppm: float, is_preview: bool) -> void:
-	var mean_path: Array[Vector2] = run.get("mean_path", [])
-	var spreads: Array[float] = run.get("per_shot_spread_m", [])
-	var bursts: Array = run.get("bursts", [])
-
-	# 1. Per-shot dispersion circles forming the visual dispersion envelope
-	var fill_col: Color = Color(COLOR_PREVIEW.r, COLOR_PREVIEW.g, COLOR_PREVIEW.b, 0.09) if is_preview else COLOR_ENVELOPE_FILL
-	var ring_col: Color = Color(COLOR_PREVIEW.r, COLOR_PREVIEW.g, COLOR_PREVIEW.b, 0.28) if is_preview else COLOR_ENVELOPE_RING
-	for i: int in range(mini(mean_path.size(), spreads.size())):
-		var r_px: float = spreads[i] * ppm
-		if r_px > 1.5:
-			var center_px: Vector2 = _world_to_px(mean_path[i], world_mid, screen_center, ppm)
-			draw_circle(center_px, r_px, fill_col)
-			draw_arc(center_px, r_px, 0.0, TAU, 18, ring_col, 0.9, true)
-
-	# 2. Individual burst trajectories with distinct translucent colors
-	for b_idx: int in range(bursts.size()):
-		var b_dict: Dictionary = bursts[b_idx] as Dictionary
-		var b_pts: Array[Vector2] = b_dict.get("impacts", [])
-		var col: Color = ENVELOPE_BURST_COLORS[b_idx % ENVELOPE_BURST_COLORS.size()]
-		if is_preview:
-			col.a *= 0.65
-		var line_col: Color = Color(col.r, col.g, col.b, col.a * 0.55)
-		_draw_run_points(b_pts, world_mid, screen_center, ppm, col, line_col, false)
-
-	# 3. Mean trajectory line on top
-	if !mean_path.is_empty():
-		var mean_col: Color = COLOR_PREVIEW if is_preview else COLOR_LATEST
-		var mean_line: Color = COLOR_PREVIEW_LINE if is_preview else COLOR_LATEST_LINE
-		_draw_run_points(mean_path, world_mid, screen_center, ppm, mean_col, mean_line, !is_preview)
 
 
 func _draw_run_points(

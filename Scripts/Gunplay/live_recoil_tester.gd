@@ -1,7 +1,7 @@
 class_name LiveRecoilTester
 extends Node
 
-## Orchestrates REAL in-world live-fire recoil tests (single burst or multi-burst envelope):
+## Orchestrates REAL in-world live-fire single-burst recoil tests:
 ## aligns player & camera to a dedicated target board at exact distance_m, resets burst state
 ## (Viewkick, GunKick, pattern tracker, GunBob, fire cooldown, AND IdleSway deterministic phase),
 ## fires real shots via ShootManager (with real recoil, gun kick, FAS jitter, muzzle flash, audio,
@@ -17,8 +17,6 @@ enum TestState {
 
 signal test_started(total_shots: int, distance_m: float, is_ads: bool)
 signal shot_progress(fired_shots: int, total_shots: int)
-signal burst_completed(burst_index: int, total_bursts: int, result: Dictionary)
-signal envelope_completed(envelope_result: Dictionary)
 signal test_completed(result: Dictionary)
 signal test_aborted
 
@@ -32,10 +30,6 @@ var _weapon_manager: WeaponManager = null
 var _shoot_manager: ShootManager = null
 var _camera_holder: CameraHolder = null
 var _range_manager: RangeManager = null
-
-var _target_burst_count: int = 1
-var _current_burst_index: int = 0
-var _completed_bursts: Array[Dictionary] = []
 
 var _target_shot_count: int = 30
 var _distance_m: float = 15.0
@@ -73,43 +67,18 @@ func get_state() -> TestState:
 
 func get_progress_text() -> String:
 	var stance: String = RecoilLabL10n.pick("ADS", "开镜") if _target_ads_alpha >= 0.5 else RecoilLabL10n.pick("Hip", "腰射")
-	var burst_prefix: String = (
-		(RecoilLabL10n.pick("Burst %d/%d · ", "梭 %d/%d · ") % [_current_burst_index + 1, _target_burst_count])
-		if _target_burst_count > 1
-		else ""
-	)
 	match _state:
 		TestState.ALIGNING_ADS:
-			return RecoilLabL10n.pick("[Live Fire] %sAligning %.0fm target (%s)...", "[真实打靶] %s正在对准 %.0fm 靶心 (%s)...") % [burst_prefix, _distance_m, stance]
+			return RecoilLabL10n.pick("[Live Fire] Aligning %.0fm target (%s)...", "[真实打靶] 正在对准 %.0fm 靶心 (%s)...") % [_distance_m, stance]
 		TestState.FIRING:
-			return RecoilLabL10n.pick("[Live Fire] %s%d / %d rds · %.0fm · %s   [Esc] Abort", "[真实打靶] %s%d / %d 发 · %.0fm · %s   [Esc] 中止") % [burst_prefix, _recorded_impacts.size(), _target_shot_count, _distance_m, stance]
+			return RecoilLabL10n.pick("[Live Fire] %d / %d rds · %.0fm · %s   [Esc] Abort", "[真实打靶] %d / %d 发 · %.0fm · %s   [Esc] 中止") % [_recorded_impacts.size(), _target_shot_count, _distance_m, stance]
 		TestState.RECOVERING:
-			return RecoilLabL10n.pick("[Live Fire] %s%d / %d done · Settling...", "[真实打靶] %s%d / %d 发完成 · 观察回正中...") % [burst_prefix, _recorded_impacts.size(), _target_shot_count]
+			return RecoilLabL10n.pick("[Live Fire] %d / %d done · Settling...", "[真实打靶] %d / %d 发完成 · 观察回正中...") % [_recorded_impacts.size(), _target_shot_count]
 		_:
 			return ""
 
 
 func start_test(
-	shot_count: int,
-	distance_m: float,
-	ads_alpha: float,
-	run_label: String,
-	clear_decals_first: bool = false,
-	range_manager_override: RangeManager = null,
-) -> bool:
-	return start_multi_burst_test(
-		1,
-		shot_count,
-		distance_m,
-		ads_alpha,
-		run_label,
-		clear_decals_first,
-		range_manager_override,
-	)
-
-
-func start_multi_burst_test(
-	burst_count: int,
 	shot_count: int,
 	distance_m: float,
 	ads_alpha: float,
@@ -125,10 +94,6 @@ func start_multi_burst_test(
 		return false
 	if _state != TestState.IDLE:
 		abort_test()
-
-	_target_burst_count = clampi(burst_count, 1, 5)
-	_current_burst_index = 0
-	_completed_bursts.clear()
 
 	_target_shot_count = clampi(shot_count, 1, 60)
 	_distance_m = clampf(distance_m, 5.0, 54.0)
@@ -179,7 +144,6 @@ func abort_test() -> void:
 		return
 	_release_controls()
 	_state = TestState.IDLE
-	_completed_bursts.clear()
 	test_aborted.emit()
 
 
@@ -298,38 +262,14 @@ func _build_burst_result(burst_label: String) -> Dictionary:
 		"timestamp": Time.get_time_string_from_system(),
 		"stats": stats,
 		"summary": summary,
-		"is_envelope": false,
 	}
 
 
 func _complete_current_burst() -> void:
-	var burst_label: String = (
-		("%s #%d" % [_run_label, _current_burst_index + 1])
-		if _target_burst_count > 1
-		else _run_label
-	)
-	var burst_result: Dictionary = _build_burst_result(burst_label)
-	_completed_bursts.append(burst_result)
-	burst_completed.emit(_current_burst_index, _target_burst_count, burst_result)
-
-	if _current_burst_index + 1 < _target_burst_count:
-		_current_burst_index += 1
-		_state = TestState.ALIGNING_ADS
-		_state_timer = 0.0
-		return
-
-	var final_result: Dictionary = (
-		RecoilTargetSimulator.compute_envelope_from_runs(_completed_bursts, _run_label)
-		if _target_burst_count > 1
-		else burst_result
-	)
-
-	var was_envelope: bool = _target_burst_count > 1
+	var burst_result: Dictionary = _build_burst_result(_run_label)
 	_release_controls()
 	_state = TestState.IDLE
-	test_completed.emit(final_result)
-	if was_envelope:
-		envelope_completed.emit(final_result)
+	test_completed.emit(burst_result)
 
 
 func _release_controls() -> void:

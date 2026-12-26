@@ -189,7 +189,6 @@ func _connect_signals() -> void:
 	_range_panel.environment_changed.connect(_refresh_badge)
 	_range_panel.language_changed.connect(set_language)
 	_compare_panel.live_single_requested.connect(func() -> void: start_live_compare_shot())
-	_compare_panel.live_envelope_requested.connect(func() -> void: start_live_envelope_shot(3))
 	_compare_panel.exit_live_board_requested.connect(func() -> void:
 		if _range_manager != null: _range_manager.exit_live_test_target(true)
 	)
@@ -261,8 +260,17 @@ func _apply_tab_titles() -> void:
 
 func set_compare_params(shot_count: int, distance_m: float, ads_alpha: float = 1.0) -> void: _compare_panel.set_params(shot_count, distance_m, ads_alpha)
 func trigger_compare_shot() -> Dictionary: return _compare_panel.trigger_simulated_snapshot()
-func start_live_compare_shot() -> bool: return _start_live_bursts(1)
-func start_live_envelope_shot(burst_count: int = 3) -> bool: return _start_live_bursts(burst_count)
+func start_live_compare_shot() -> bool:
+	if _weapon_manager == null or _live_tester == null or _compare_panel == null:
+		return false
+	_resolve_range_manager()
+	var label: String = _compare_panel.next_run_label()
+	set_panel_open(false)
+	var ok: bool = _live_tester.start_test(_compare_panel.shot_count, _compare_panel.distance_m, _compare_panel.ads_alpha, label, _compare_panel.clear_decals_first, _range_manager)
+	if !ok:
+		_compare_panel.rollback_run_seq(); set_panel_open(true)
+	_refresh_badge()
+	return ok
 func clear_compare_runs() -> void: _compare_panel.clear_runs()
 func get_compare_runs() -> Array[Dictionary]: return _compare_panel.get_runs()
 func get_preview_run() -> Dictionary: return _compare_panel.get_preview_run()
@@ -274,19 +282,6 @@ func get_physics_panel() -> RecoilPhysicsPanel: return _physics_panel
 func get_optic_panel() -> RecoilOpticPanel: return _optic_panel
 func get_range_panel() -> RecoilRangePanel: return _range_panel
 func get_compare_panel() -> RecoilComparePanel: return _compare_panel
-
-
-func _start_live_bursts(burst_count: int) -> bool:
-	if _weapon_manager == null or _live_tester == null or _compare_panel == null:
-		return false
-	_resolve_range_manager()
-	var label: String = _compare_panel.next_run_label()
-	set_panel_open(false)
-	var ok: bool = _live_tester.start_multi_burst_test(burst_count, _compare_panel.shot_count, _compare_panel.distance_m, _compare_panel.ads_alpha, label, _compare_panel.clear_decals_first, _range_manager)
-	if !ok:
-		_compare_panel.rollback_run_seq(); set_panel_open(true)
-	_refresh_badge()
-	return ok
 
 
 func _select_preset(index: int) -> void:

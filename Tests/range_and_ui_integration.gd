@@ -5,8 +5,8 @@ extends SceneTree
 ## 2. Shorter ADS eye relief (ads_eye_distance == 0.105m) & camera-space sight alignment
 ## 3. 4 COD / sym.gg presets (preserving lab_rng_mode)
 ## 4. RecoilLabHUD 5-module split (<=350 lines each), 2-tab layout, Solo/Mute isolation & live 2D preview
-## 5. RecoilTargetSimulator 1:1 Phase 1 physics mirror & 3-burst envelope
-## 6. LiveRecoilTester deterministic repeatability, A/B overlay, and 3-burst LIVE_RNG envelope
+## 5. RecoilTargetSimulator 1:1 Phase 1 physics mirror
+## 6. LiveRecoilTester deterministic repeatability and A/B overlay
 ## 7. Default borderless fullscreen window configuration
 ##
 ## Run with:
@@ -327,21 +327,6 @@ func _run() -> void:
 			hip_max_off = maxf(hip_max_off, pt.length())
 		_check("RecoilTargetSimulator mirrors ADS Gun Kick (>0.25m) & Hipfire ignoring Gun Kick (0m)", ads_max_off > 0.25 and hip_max_off < 0.0001)
 
-		# 3-burst envelope in DETERMINISTIC_SEED vs LIVE_RNG
-		var env_prof: GunplayProfile = prof.duplicate() as GunplayProfile
-		GunplayPresets.apply_preset(3, env_prof)
-		env_prof.lab_rng_mode = GunplayProfile.LabRngMode.DETERMINISTIC_SEED
-		var env_det: Dictionary = RecoilTargetSimulator.simulate_envelope(env_prof, wres, 15, 15.0, 1.0, ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE, 3, "DetEnv")
-		env_prof.lab_rng_mode = GunplayProfile.LabRngMode.LIVE_RNG
-		var env_live: Dictionary = RecoilTargetSimulator.simulate_envelope(env_prof, wres, 15, 15.0, 1.0, ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE, 3, "LiveEnv")
-		_check(
-			"RecoilTargetSimulator 3-burst envelope: 0 spread in Seed mode, >0.05m spread in LIVE_RNG",
-			bool(env_det.get("is_envelope", false))
-			and (env_det["bursts"] as Array).size() == 3
-			and float(env_det["envelope_stats"]["max_shot_spread_m"]) < 0.0001
-			and float(env_live["envelope_stats"]["max_shot_spread_m"]) > 0.05,
-		)
-
 		lab_hud.set_compare_params(15, 25.0, 1.0)
 		weapon_mgr.apply_gunplay_preset(0)
 		var r_first: Dictionary = lab_hud.trigger_compare_shot()
@@ -395,26 +380,6 @@ func _run() -> void:
 				and String(live_runs[0].get("source_label", "")) == "Live"
 				and String(live_runs[1].get("source_label", "")) == "Live"
 				and float(live_diff.get("mean_point_delta_m", 0.0)) > 0.05,
-			)
-
-			# 3-burst live-fire envelope test in LIVE_RNG mode via RecoilLabHUD
-			weapon_mgr.clear_all_decals()
-			weapon_mgr.set_lab_rng_mode(GunplayProfile.LabRngMode.LIVE_RNG)
-			weapon_mgr.apply_gunplay_preset(3)
-			lab_hud.set_compare_params(5, 15.0, 1.0)
-			var env_started: bool = lab_hud.start_live_envelope_shot(3)
-			var env_result: Dictionary = {}
-			if env_started:
-				env_result = await tester.envelope_completed
-			var decals_after_env: int = weapon_mgr.decal_pool.get_active_count() if weapon_mgr.decal_pool != null else 0
-			var env_controls_released: bool = !weapon_mgr.auto_fire_override and weapon_mgr.auto_ads_override == -1 and !weapon_mgr.camera_holder.look_input_locked and lab_hud.is_panel_open
-			_check(
-				"RecoilLabHUD 3-burst LIVE_RNG envelope runs 3 real bursts, spawns >=15 decals, and reopens UI",
-				env_started and bool(env_result.get("is_envelope", false))
-				and (env_result.get("bursts", []) as Array).size() == 3
-				and decals_after_env >= 15
-				and float(env_result["envelope_stats"]["max_shot_spread_m"]) > 0.01
-				and env_controls_released,
 			)
 
 			# Regression: Shot 1 dead-center bullseye + SIM vs LIVE 20-shot parity (Preset 1 @ 15m ADS)

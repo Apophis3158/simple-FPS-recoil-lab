@@ -2,11 +2,10 @@ class_name RecoilComparePanel
 extends PanelContainer
 
 ## Left docked 2D metric comparison panel: distance/shots/stance bar,
-## throttled (~30Hz) live theoretical preview, live A/B overlay, 3-burst
-## Live RNG envelope test, and quantified H/W/R90/Avg-Delta metrics.
+## throttled (~30Hz) live theoretical preview, live A/B overlay,
+## and quantified H/W/R90/Avg-Delta metrics.
 
 signal live_single_requested
-signal live_envelope_requested
 signal exit_live_board_requested
 
 const PREVIEW_THROTTLE_SEC: float = 1.0 / 30.0
@@ -37,7 +36,6 @@ var _dist_btns: Dictionary = {}
 var _shot_btns: Dictionary = {}
 var _stance_btns: Dictionary = {}
 var _view_btns: Dictionary = {}
-var _envelope_btn: Button = null
 var _restore_range_btn: Button = null
 var _curr_lbl: Label = null
 var _prev_lbl: Label = null
@@ -62,7 +60,6 @@ func apply_locale() -> void:
 		(_shot_btns[s_v] as Button).text = RecoilLabL10n.fmt("cmp_shots_fmt", [int(s_v)])
 	if _stance_btns.has(0.0): (_stance_btns[0.0] as Button).text = RecoilLabL10n.t("cmp_hipfire")
 	if _live_btn != null: _live_btn.text = RecoilLabL10n.t("cmp_live_fire")
-	if _envelope_btn != null: _envelope_btn.text = RecoilLabL10n.t("cmp_envelope")
 	if _snap_btn != null: _snap_btn.text = RecoilLabL10n.t("cmp_snapshot")
 	var vkeys: Dictionary = {
 		RecoilCompareCanvas.ViewMode.OVERLAY: "cmp_view_overlay",
@@ -107,11 +104,7 @@ func refresh_preview_now() -> void:
 	var res: WeaponResource = _weapon_manager.current_weapon.resources if _weapon_manager.current_weapon != null else null
 	var aim_mode: ShootManager.AimRayMode = _shoot_manager.aim_ray_mode if _shoot_manager != null else ShootManager.AimRayMode.TRUE_OPTIC_MUZZLE
 	var preview_tag: String = RecoilLabL10n.t("cmp_chk_preview")
-	_preview_run = (
-		RecoilTargetSimulator.simulate_envelope(p, res, shot_count, distance_m, ads_alpha, aim_mode, 3, preview_tag)
-		if (p != null and !p.is_deterministic_seed())
-		else RecoilTargetSimulator.simulate(p, res, shot_count, distance_m, ads_alpha, aim_mode, preview_tag)
-	)
+	_preview_run = RecoilTargetSimulator.simulate(p, res, shot_count, distance_m, ads_alpha, aim_mode, preview_tag)
 	if _canvas != null:
 		_canvas.set_preview_run(_preview_run)
 	_update_metrics_labels()
@@ -204,9 +197,6 @@ func _build_ui(font: Font) -> void:
 	RecoilLabTheme.style_toggle(_live_btn, true, RecoilLabTheme.COLOR_ACCENT)
 	_live_btn.pressed.connect(func() -> void: live_single_requested.emit())
 	act_row.add_child(_live_btn)
-	_envelope_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("cmp_envelope"), 26.0)
-	_envelope_btn.pressed.connect(func() -> void: live_envelope_requested.emit())
-	act_row.add_child(_envelope_btn)
 	_snap_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("cmp_snapshot"), 26.0)
 	_snap_btn.pressed.connect(trigger_simulated_snapshot)
 	act_row.add_child(_snap_btn)
@@ -262,8 +252,6 @@ func _sync_controls() -> void:
 	if _canvas != null:
 		for m_v: Variant in _view_btns.keys():
 			RecoilLabTheme.style_toggle(_view_btns[m_v] as Button, _canvas.view_mode == m_v, RecoilLabTheme.COLOR_ACCENT)
-	if _envelope_btn != null:
-		RecoilLabTheme.style_toggle(_envelope_btn, _weapon_manager != null and !_weapon_manager.is_deterministic_seed(), RecoilLabTheme.COLOR_LIVE_RNG)
 	if _restore_range_btn != null:
 		_restore_range_btn.visible = _range_manager != null and _range_manager.is_live_test_target_active()
 
@@ -285,14 +273,8 @@ func _update_metrics_labels() -> void:
 		var prev_s: Dictionary = _prev_run["stats"]
 		_prev_lbl.text = RecoilLabL10n.fmt("cmp_prev_run", [String(_prev_run.get("source_label", def_src)), String(_prev_run.get("label", "")), float(prev_s.get("height_span_m", 0.0)), float(prev_s.get("width_span_m", 0.0)), float(prev_s.get("r90_m", 0.0))])
 
-	if !_curr_run.is_empty() and bool(_curr_run.get("is_envelope", false)):
-		var es: Dictionary = _curr_run.get("envelope_stats", {})
-		_delta_lbl.text = RecoilLabL10n.fmt("cmp_delta_env", [int(es.get("burst_count", 3)), float(es.get("mean_height_m", 0.0)), float(es.get("mean_width_m", 0.0)), float(es.get("mean_shot_spread_m", 0.0)), float(es.get("max_shot_spread_m", 0.0))])
-	elif !_prev_run.is_empty() and !_curr_run.is_empty():
+	if !_prev_run.is_empty() and !_curr_run.is_empty():
 		var diff: Dictionary = RecoilTargetSimulator.compute_comparison(_prev_run, _curr_run)
 		_delta_lbl.text = RecoilLabL10n.fmt("cmp_delta_ab", [float(diff.get("delta_height_m", 0.0)), float(diff.get("delta_width_m", 0.0)), float(diff.get("mean_point_delta_m", 0.0)), float(diff.get("max_point_delta_m", 0.0))])
-	elif !_preview_run.is_empty() and bool(_preview_run.get("is_envelope", false)):
-		var pes: Dictionary = _preview_run.get("envelope_stats", {})
-		_delta_lbl.text = RecoilLabL10n.fmt("cmp_delta_live_prev", [float(pes.get("mean_shot_spread_m", 0.0)), float(pes.get("max_shot_spread_m", 0.0))])
 	else:
 		_delta_lbl.text = RecoilLabL10n.t("cmp_delta_hint")
