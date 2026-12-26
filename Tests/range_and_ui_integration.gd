@@ -46,6 +46,20 @@ func _run() -> void:
 		and bool(ProjectSettings.get_setting("display/window/size/borderless", false)),
 	)
 
+	var vp_cam: ViewportCamera = inst.find_child("ViewportCam", true, false) as ViewportCamera
+	var vm_sv: SubViewport = vp_cam.get_viewport() as SubViewport if vp_cam != null else null
+	var vm_svc: SubViewportContainer = vm_sv.get_parent() as SubViewportContainer if vm_sv != null else null
+	var vm_res_ok: bool = false
+	if vp_cam != null and vm_sv != null:
+		var aa_ok: bool = vm_sv.msaa_3d == Viewport.MSAA_4X and vm_sv.anisotropic_filtering_level == Viewport.ANISOTROPY_16X
+		var container_ok: bool = vm_svc != null and !vm_svc.stretch and vm_svc.position.is_zero_approx()
+		var expected_size: Vector2i = root.size
+		var initial_size_ok: bool = expected_size.x > 0 and expected_size.y > 0 and vm_sv.size == expected_size
+		vm_sv.size = Vector2i(640, 360)
+		vp_cam.sync_subviewport_resolution()
+		vm_res_ok = aa_ok and container_ok and initial_size_ok and vm_sv.size == expected_size
+	_check("Viewmodel SubViewport uses native root.size, MSAA_4X, and ANISOTROPY_16X", vm_res_ok)
+
 	var range_mgr: RangeManager = get_first_node_in_group(&"range_manager") as RangeManager
 	var bullseye_grp: Node3D = inst.get_node_or_null("ComparisonTargets") as Node3D
 	var dummy_grp: Node3D = inst.get_node_or_null("ShootingRange") as Node3D
