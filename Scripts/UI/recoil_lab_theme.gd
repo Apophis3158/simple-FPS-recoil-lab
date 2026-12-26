@@ -59,6 +59,15 @@ static func make_box(
 	return sb
 
 
+static func make_dock_box(is_left: bool) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = make_box(COLOR_PANEL_BG, COLOR_BORDER, 0, 8.0, 7.0, 0)
+	if is_left:
+		sb.border_width_right = 1
+	else:
+		sb.border_width_left = 1
+	return sb
+
+
 static func build_theme(font: Font) -> Theme:
 	var t: Theme = Theme.new()
 	t.default_font = font

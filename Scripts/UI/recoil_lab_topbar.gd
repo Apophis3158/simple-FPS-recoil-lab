@@ -4,7 +4,7 @@ extends VBoxContainer
 ## Pinned drawer header above the 5-tab workbench:
 ##   - WeaponSwitcherRow (2 side-by-side buttons: JAK Headhunter / AssaultRifle)
 ##   - 4 presets + baseline Reset button
-##   - Unified Lab RNG toggle (Seeded / Live RNG [V])
+##   - Unified Lab RNG toggle (Seeded / Live RNG)
 
 signal preset_requested(index: int)
 signal reset_baseline_requested

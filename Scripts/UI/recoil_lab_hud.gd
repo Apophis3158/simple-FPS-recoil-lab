@@ -2,10 +2,9 @@ class_name RecoilLabHUD
 extends CanvasLayer
 
 ## Top-level coordinator for the FPS Recoil Laboratory HUD:
-## compact 2-line corner status bar, Tab-toggled viewport-clamped dual-dock
-## workbench (Left RecoilComparePanel + Right pinned RecoilLabTopbar & 5 tabs:
-## Outer / Values / Physics / Optics / Settings), global hotkeys, and
-## LiveRecoilTester lifecycle.
+## Tab-toggled edge-docked dual-dock workbench (Left RecoilComparePanel +
+## Right pinned RecoilLabTopbar & 5 tabs: Outer / Values / Physics / Optics /
+## Settings), live-fire progress banner, and LiveRecoilTester lifecycle.
 
 var is_panel_open: bool = false
 
@@ -17,8 +16,7 @@ var _range_manager: RangeManager = null
 var _live_tester: LiveRecoilTester = null
 var _font: Font = null
 var _theme: Theme = null
-var _top_badge: PanelContainer = null
-var _badge_accent: ColorRect = null
+var _live_banner: PanelContainer = null
 var _badge_line1: Label = null
 var _badge_line2: Label = null
 var _drawer: PanelContainer = null
@@ -49,9 +47,11 @@ func _ready() -> void:
 	_live_tester.shot_progress.connect(func(_f: int, _t: int) -> void: _refresh_badge())
 
 	_resolve_range_manager()
-	_build_top_badge()
+	_build_live_banner()
 	_build_workbench_panels()
 	_connect_signals()
+	if _hud != null:
+		_hud.set_hotkey_hint(RecoilLabL10n.t("badge_hotkeys"))
 	if get_viewport() != null:
 		get_viewport().size_changed.connect(_update_responsive_layout)
 	_update_responsive_layout()
@@ -71,23 +71,17 @@ func _resolve_range_manager() -> void:
 		if _compare_panel != null: _compare_panel.set_range_manager(_range_manager)
 
 
-func _build_top_badge() -> void:
-	_top_badge = PanelContainer.new()
-	_top_badge.name = "TopStatusBar"
-	_top_badge.theme = _theme
-	_top_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_top_badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_top_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_top_badge.clip_contents = true
-	_top_badge.offset_left = -580.0; _top_badge.offset_top = 10.0; _top_badge.offset_right = -12.0; _top_badge.offset_bottom = 56.0
-	_top_badge.add_theme_stylebox_override("panel", RecoilLabTheme.make_box(Color(0.05, 0.06, 0.08, 0.88), RecoilLabTheme.COLOR_BORDER, 1, 8.0, 5.0, 4))
-
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	_badge_accent = ColorRect.new()
-	_badge_accent.custom_minimum_size = Vector2(4.0, 32.0)
-	_badge_accent.color = RecoilLabTheme.COLOR_ACCENT
-	row.add_child(_badge_accent)
+func _build_live_banner() -> void:
+	_live_banner = PanelContainer.new()
+	_live_banner.name = "LiveFireBanner"
+	_live_banner.theme = _theme
+	_live_banner.visible = false
+	_live_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_live_banner.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_live_banner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_live_banner.clip_contents = true
+	_live_banner.offset_left = -460.0; _live_banner.offset_top = 10.0; _live_banner.offset_right = -12.0; _live_banner.offset_bottom = 54.0
+	_live_banner.add_theme_stylebox_override("panel", RecoilLabTheme.make_box(Color(0.05, 0.06, 0.08, 0.88), RecoilLabTheme.COLOR_BORDER, 1, 8.0, 5.0, 4))
 
 	var col: VBoxContainer = VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -97,7 +91,7 @@ func _build_top_badge() -> void:
 	_badge_line2 = RecoilLabTheme.make_label("", 10, RecoilLabTheme.COLOR_MUTED)
 	_badge_line2.clip_text = true
 	col.add_child(_badge_line1); col.add_child(_badge_line2)
-	row.add_child(col); _top_badge.add_child(row); add_child(_top_badge)
+	_live_banner.add_child(col); add_child(_live_banner)
 
 
 func _build_workbench_panels() -> void:
@@ -108,7 +102,8 @@ func _build_workbench_panels() -> void:
 	_drawer.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	_drawer.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_drawer.clip_contents = true
-	_drawer.offset_left = -456.0; _drawer.offset_top = 64.0; _drawer.offset_right = -12.0; _drawer.offset_bottom = -12.0
+	_drawer.add_theme_stylebox_override("panel", RecoilLabTheme.make_dock_box(false))
+	_drawer.offset_left = -456.0; _drawer.offset_top = 0.0; _drawer.offset_right = 0.0; _drawer.offset_bottom = 0.0
 
 	var drawer_root: VBoxContainer = VBoxContainer.new()
 	drawer_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -144,7 +139,8 @@ func _build_workbench_panels() -> void:
 	_compare_panel.visible = false
 	_compare_panel.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	_compare_panel.clip_contents = true
-	_compare_panel.offset_left = 12.0; _compare_panel.offset_top = 64.0; _compare_panel.offset_right = 432.0; _compare_panel.offset_bottom = -12.0
+	_compare_panel.add_theme_stylebox_override("panel", RecoilLabTheme.make_dock_box(true))
+	_compare_panel.offset_left = 0.0; _compare_panel.offset_top = 0.0; _compare_panel.offset_right = 420.0; _compare_panel.offset_bottom = 0.0
 	_compare_panel.setup(_weapon_manager, _shoot_manager, _range_manager, _font)
 	add_child(_compare_panel)
 
@@ -155,16 +151,16 @@ func _update_responsive_layout() -> void:
 	if vp_w < 320.0: vp_w = 1152.0
 	var right_w: float = clampf(vp_w * 0.37, 360.0, 456.0)
 	var left_w: float = clampf(vp_w * 0.33, 330.0, 420.0)
-	var max_pair: float = maxf(vp_w - 36.0, 620.0)
+	var max_pair: float = maxf(vp_w - 16.0, 620.0)
 	if left_w + right_w > max_pair:
 		var ratio: float = max_pair / (left_w + right_w)
 		right_w = floorf(right_w * ratio); left_w = floorf(left_w * ratio)
 	if _drawer != null:
-		_drawer.offset_left = -12.0 - right_w; _drawer.offset_right = -12.0
+		_drawer.offset_left = -right_w; _drawer.offset_right = 0.0
+		_drawer.offset_top = 0.0; _drawer.offset_bottom = 0.0
 	if _compare_panel != null:
-		_compare_panel.offset_left = 12.0; _compare_panel.offset_right = 12.0 + left_w
-	if _top_badge != null:
-		_top_badge.offset_left = -12.0 - minf(580.0, maxf(vp_w - 24.0, 320.0)); _top_badge.offset_right = -12.0
+		_compare_panel.offset_left = 0.0; _compare_panel.offset_right = left_w
+		_compare_panel.offset_top = 0.0; _compare_panel.offset_bottom = 0.0
 
 
 func _connect_signals() -> void:
@@ -185,7 +181,6 @@ func _connect_signals() -> void:
 	_physics_panel.profile_modified.connect(_on_profile_modified)
 	_optic_panel.profile_modified.connect(_on_profile_modified)
 	_optic_panel.optic_modified.connect(func(_k: String) -> void: _compare_panel.request_preview_refresh(); _refresh_badge())
-	_range_panel.aim_mode_changed.connect(func() -> void: _compare_panel.request_preview_refresh(); _refresh_badge())
 	_range_panel.environment_changed.connect(_refresh_badge)
 	_range_panel.language_changed.connect(set_language)
 	_compare_panel.live_single_requested.connect(func() -> void: start_live_compare_shot())
@@ -196,8 +191,6 @@ func _connect_signals() -> void:
 		_weapon_manager.preset_changed.connect(_on_external_state_changed)
 		_weapon_manager.recoil_mode_changed.connect(func(_m: int) -> void: _on_external_state_changed())
 		_weapon_manager.weapon_stack_updated.connect(_on_external_state_changed)
-	if _shoot_manager != null:
-		_shoot_manager.aim_ray_mode_changed.connect(func(_m: int) -> void: _on_external_state_changed())
 
 
 func _input(event: InputEvent) -> void:
@@ -221,10 +214,6 @@ func _process(_delta: float) -> void:
 	if _live_tester != null and _live_tester.is_running():
 		_refresh_badge(); return
 	if Input.is_action_just_pressed(&"play_char_toggle_tuning_hud_action"): set_panel_open(!is_panel_open)
-	if Input.is_action_just_pressed(&"play_char_preset_1_action"): _select_preset(0)
-	elif Input.is_action_just_pressed(&"play_char_preset_2_action"): _select_preset(1)
-	elif Input.is_action_just_pressed(&"play_char_preset_3_action"): _select_preset(2)
-	elif Input.is_action_just_pressed(&"play_char_preset_4_action"): _select_preset(3)
 
 
 func set_panel_open(open: bool) -> void:
@@ -248,6 +237,7 @@ func set_language(lang: String) -> void:
 	if _optic_panel != null: _optic_panel.apply_locale()
 	if _range_panel != null: _range_panel.apply_locale()
 	if _compare_panel != null: _compare_panel.apply_locale(); _compare_panel.refresh_preview_now()
+	if _hud != null: _hud.set_hotkey_hint(RecoilLabL10n.t("badge_hotkeys"))
 	_refresh_badge()
 
 
@@ -322,15 +312,10 @@ func _sync_all_panels() -> void:
 
 
 func _refresh_badge() -> void:
-	if _badge_line1 == null or _weapon_manager == null: return
-	if _live_tester != null and _live_tester.is_running():
-		_badge_accent.color = RecoilCompareCanvas.COLOR_LATEST
-		_badge_line1.text = _live_tester.get_progress_text()
-		_badge_line2.text = RecoilLabL10n.fmt("badge_live_line2", [_weapon_manager.active_preset_name])
+	if _live_banner == null or _weapon_manager == null: return
+	var running: bool = _live_tester != null and _live_tester.is_running()
+	_live_banner.visible = running
+	if !running:
 		return
-	var wname: String = _weapon_manager.current_weapon.resources.weapon_name if (_weapon_manager.current_weapon != null and _weapon_manager.current_weapon.resources != null) else RecoilLabL10n.t("no_weapon")
-	var rng_tag: String = RecoilLabL10n.t("rng_badge_det") if _weapon_manager.is_deterministic_seed() else RecoilLabL10n.t("rng_badge_live")
-	var iso_tag: String = _core_panel.get_isolation_badge_text()
-	_badge_accent.color = RecoilLabTheme.COLOR_SOLO if iso_tag.begins_with("SOLO") else (RecoilLabTheme.COLOR_MUTE if iso_tag.begins_with("MUTE") else _weapon_manager.active_decal_color)
-	_badge_line1.text = "%s  |  %s  |  %s%s" % [wname, _weapon_manager.active_preset_name, rng_tag, ("  |  [%s]" % iso_tag) if iso_tag != "" else ""]
-	_badge_line2.text = RecoilLabL10n.t("badge_hotkeys")
+	_badge_line1.text = _live_tester.get_progress_text()
+	_badge_line2.text = RecoilLabL10n.fmt("badge_live_line2", [_weapon_manager.active_preset_name])

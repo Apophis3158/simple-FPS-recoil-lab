@@ -21,9 +21,7 @@ var shoot_action: StringName
 var reload_action: StringName
 var ads_action: StringName = &"play_char_ads_action"
 var hold_breath_action: StringName = &"play_char_hold_breath_action"
-var toggle_aim_mode_action: StringName = &"play_char_toggle_aim_mode_action"
 var clear_decals_action: StringName = &"play_char_clear_decals_action"
-var toggle_recoil_mode_action: StringName
 var weapon_wheel_up_action: StringName
 var weapon_wheel_down_action: StringName
 
@@ -383,12 +381,6 @@ func weapon_inputs() -> void:
 	
 	if Input.is_action_just_pressed(clear_decals_action):
 		clear_all_decals()
-	
-	if Input.is_action_just_pressed(toggle_aim_mode_action):
-		shoot_manager.toggle_aim_ray_mode()
-
-	if Input.is_action_just_pressed(toggle_recoil_mode_action):
-		toggle_recoil_mode()
 	
 	if Input.is_action_just_pressed(weapon_wheel_up_action):
 		if can_change_weapons and !current_weapon.resources.is_shooting and !current_weapon.resources.is_reloading:

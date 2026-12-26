@@ -174,14 +174,40 @@ func _run() -> void:
 		await process_frame
 		var opened: bool = lab_hud.is_panel_open
 		var drawer: PanelContainer = lab_hud.get_drawer()
+		var cmp_dock: RecoilComparePanel = lab_hud.get_compare_panel()
 		var vp_w: float = root.get_visible_rect().size.x
 		var fits_viewport: bool = (
 			drawer != null
 			and drawer.grow_horizontal == Control.GROW_DIRECTION_BEGIN
 			and drawer.get_rect().end.x <= vp_w + 1.0
 		)
+		var flush_edges: bool = (
+			drawer != null
+			and is_zero_approx(drawer.offset_top)
+			and is_zero_approx(drawer.offset_bottom)
+			and is_zero_approx(drawer.offset_right)
+			and cmp_dock != null
+			and is_zero_approx(cmp_dock.offset_top)
+			and is_zero_approx(cmp_dock.offset_bottom)
+			and is_zero_approx(cmp_dock.offset_left)
+		)
+		var banner_removed: bool = lab_hud.find_child("TopStatusBar", true, false) == null
+		var hint_txt: String = hud.hotkey_hint_label.text if (hud != null and hud.hotkey_hint_label != null) else ""
+		var hint_ok: bool = hint_txt.contains("[Tab]") and hint_txt.contains("[C]") and !hint_txt.contains("[1-4]") and !hint_txt.contains("[V]") and !hint_txt.contains("[B]")
+		var removed_actions_ok: bool = true
+		for act_name: String in [
+			"play_char_preset_1_action",
+			"play_char_preset_2_action",
+			"play_char_preset_3_action",
+			"play_char_preset_4_action",
+			"play_char_toggle_recoil_mode_action",
+			"play_char_toggle_aim_mode_action",
+		]:
+			if InputMap.has_action(StringName(act_name)):
+				removed_actions_ok = false
 		lab_hud.set_panel_open(false)
-		_check("RecoilLabHUD opens/closes cleanly & right drawer stays within viewport bounds", opened and !lab_hud.is_panel_open and fits_viewport)
+		_check("RecoilLabHUD opens/closes cleanly & docks are flush to top/bottom/outer edges", opened and !lab_hud.is_panel_open and fits_viewport and flush_edges)
+		_check("TopStatusBar removed, bottom-right hint shows only [Tab]/[C], and 1-4/V/B actions removed", banner_removed and hint_ok and removed_actions_ok)
 	else:
 		_check("RecoilLabHUD opens/closes cleanly & right drawer stays within viewport bounds", false)
 

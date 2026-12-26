@@ -21,14 +21,8 @@ class_name InputManagementComponent
 @export var reload_action: StringName = "play_char_reload_action"
 @export var ads_action: StringName = "play_char_ads_action"
 @export var hold_breath_action: StringName = "play_char_hold_breath_action"
-@export var toggle_aim_mode_action: StringName = "play_char_toggle_aim_mode_action"
 @export var clear_decals_action: StringName = "play_char_clear_decals_action"
-@export var toggle_recoil_mode_action: StringName = "play_char_toggle_recoil_mode_action"
 @export var toggle_tuning_hud_action: StringName = "play_char_toggle_tuning_hud_action"
-@export var preset_1_action: StringName = "play_char_preset_1_action"
-@export var preset_2_action: StringName = "play_char_preset_2_action"
-@export var preset_3_action: StringName = "play_char_preset_3_action"
-@export var preset_4_action: StringName = "play_char_preset_4_action"
 @export var weapon_wheel_up_action: StringName = "play_char_weapon_wheel_up_action"
 @export var weapon_wheel_down_action: StringName = "play_char_weapon_wheel_down_action"
 
@@ -46,14 +40,8 @@ class_name InputManagementComponent
 	reload_action,
 	ads_action,
 	hold_breath_action,
-	toggle_aim_mode_action,
 	clear_decals_action,
-	toggle_recoil_mode_action,
 	toggle_tuning_hud_action,
-	preset_1_action,
-	preset_2_action,
-	preset_3_action,
-	preset_4_action,
 	weapon_wheel_up_action,
 	weapon_wheel_down_action,
 ]
@@ -90,9 +78,7 @@ func attribute_keybinds() -> void:
 	weapon_manager_ref.reload_action = reload_action
 	weapon_manager_ref.ads_action = ads_action
 	weapon_manager_ref.hold_breath_action = hold_breath_action
-	weapon_manager_ref.toggle_aim_mode_action = toggle_aim_mode_action
 	weapon_manager_ref.clear_decals_action = clear_decals_action
-	weapon_manager_ref.toggle_recoil_mode_action = toggle_recoil_mode_action
 	weapon_manager_ref.weapon_wheel_up_action = weapon_wheel_up_action
 	weapon_manager_ref.weapon_wheel_down_action = weapon_wheel_down_action
 
@@ -125,14 +111,8 @@ func build_default_keybinding() -> void:
 		reload_action: [{ "type": "key", "code": Key.KEY_R }],
 		ads_action: [{ "type": "mouse", "code": MouseButton.MOUSE_BUTTON_RIGHT }],
 		hold_breath_action: [{ "type": "key", "code": Key.KEY_SHIFT, "location": KeyLocation.KEY_LOCATION_LEFT }],
-		toggle_aim_mode_action: [{ "type": "key", "code": Key.KEY_B }],
 		clear_decals_action: [{ "type": "key", "code": Key.KEY_C }],
-		toggle_recoil_mode_action: [{ "type": "key", "code": Key.KEY_V }],
 		toggle_tuning_hud_action: [{ "type": "key", "code": Key.KEY_TAB }],
-		preset_1_action: [{ "type": "key", "code": Key.KEY_1 }],
-		preset_2_action: [{ "type": "key", "code": Key.KEY_2 }],
-		preset_3_action: [{ "type": "key", "code": Key.KEY_3 }],
-		preset_4_action: [{ "type": "key", "code": Key.KEY_4 }],
 		weapon_wheel_up_action: [{ "type": "mouse", "code": MouseButton.MOUSE_BUTTON_WHEEL_UP }],
 		weapon_wheel_down_action: [{ "type": "mouse", "code": MouseButton.MOUSE_BUTTON_WHEEL_DOWN }],
 	}

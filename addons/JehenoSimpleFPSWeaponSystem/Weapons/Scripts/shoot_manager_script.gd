@@ -3,11 +3,9 @@ extends Node3D
 class_name ShootManager
 
 enum AimRayMode {
-	SCREEN_CENTER,
 	TRUE_OPTIC_MUZZLE,
 }
 
-signal aim_ray_mode_changed(mode: AimRayMode)
 signal shot_fired_hit(world_point: Vector3, ray_origin: Vector3, shot_dir: Vector3, did_hit: bool)
 
 @export var aim_ray_mode: AimRayMode = AimRayMode.TRUE_OPTIC_MUZZLE
@@ -121,22 +119,8 @@ func fire_single_shot() -> bool:
 	return true
 
 
-func toggle_aim_ray_mode() -> void:
-	if aim_ray_mode == AimRayMode.SCREEN_CENTER:
-		set_aim_ray_mode(AimRayMode.TRUE_OPTIC_MUZZLE)
-	else:
-		set_aim_ray_mode(AimRayMode.SCREEN_CENTER)
-
-
-func set_aim_ray_mode(mode: AimRayMode) -> void:
-	if aim_ray_mode == mode:
-		return
-	aim_ray_mode = mode
-	aim_ray_mode_changed.emit(aim_ray_mode)
-
-
-func get_aim_ray_mode_label() -> String:
-	return "Optic/Muzzle" if aim_ray_mode == AimRayMode.TRUE_OPTIC_MUZZLE else "Screen Center"
+func set_aim_ray_mode(_mode: AimRayMode) -> void:
+	aim_ray_mode = AimRayMode.TRUE_OPTIC_MUZZLE
 
 
 func shoot() -> void:
@@ -169,7 +153,7 @@ func shoot() -> void:
 ##     * Transition (0.01 < ads_alpha < 0.99): smooth spherical blend by ads_alpha.
 func get_aim_ray() -> Dictionary:
 	var camera: Camera3D = %Camera
-	if aim_ray_mode == AimRayMode.TRUE_OPTIC_MUZZLE and current_weapon != null:
+	if current_weapon != null:
 		var cam_xform: Transform3D = (
 			weapon_manager.camera_recoil_holder.get_ballistics_camera_transform(camera)
 			if weapon_manager != null and weapon_manager.camera_recoil_holder != null

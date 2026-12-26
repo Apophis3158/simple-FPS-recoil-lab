@@ -34,9 +34,9 @@ class_name HUD
 @onready var nb_ammo_in_mag_label_text: Label = %NbAmmoInMagLabelText
 @onready var nb_ammo_total_label_text: Label = %NbAmmoTotalLabelText
 
-var aim_ray_mode_label_text: Label = null
 var breath_state_label_text: Label = null
 var recoil_mode_label_text: Label = null
+var hotkey_hint_label: Label = null
 
 var _debug_key_settings: LabelSettings = null
 var _debug_val_settings: LabelSettings = null
@@ -115,16 +115,6 @@ func _setup_gunplay_status_labels() -> void:
 	sep.modulate = Color(1.0, 1.0, 1.0, 0.16)
 	weapon_vbox.add_child(sep)
 
-	var aim_row: HBoxContainer = HBoxContainer.new()
-	var aim_key: Label = Label.new()
-	aim_key.text = "Aim Ray [B] : "
-	aim_key.label_settings = _debug_key_settings
-	aim_ray_mode_label_text = Label.new()
-	aim_ray_mode_label_text.label_settings = _debug_val_settings
-	aim_row.add_child(aim_key)
-	aim_row.add_child(aim_ray_mode_label_text)
-	weapon_vbox.add_child(aim_row)
-
 	var breath_row: HBoxContainer = HBoxContainer.new()
 	var breath_key: Label = Label.new()
 	breath_key.text = "Breath [LShift] : "
@@ -137,13 +127,28 @@ func _setup_gunplay_status_labels() -> void:
 
 	var recoil_row: HBoxContainer = HBoxContainer.new()
 	var recoil_key: Label = Label.new()
-	recoil_key.text = "Recoil [V] : "
+	recoil_key.text = "Recoil : "
 	recoil_key.label_settings = _debug_key_settings
 	recoil_mode_label_text = Label.new()
 	recoil_mode_label_text.label_settings = _debug_val_settings
 	recoil_row.add_child(recoil_key)
 	recoil_row.add_child(recoil_mode_label_text)
 	weapon_vbox.add_child(recoil_row)
+
+	var hint_sep: HSeparator = HSeparator.new()
+	hint_sep.modulate = Color(1.0, 1.0, 1.0, 0.16)
+	weapon_vbox.add_child(hint_sep)
+
+	hotkey_hint_label = Label.new()
+	hotkey_hint_label.name = "HotkeyHintLabel"
+	hotkey_hint_label.text = "[Tab] Workbench  [C] Clear"
+	hotkey_hint_label.label_settings = _debug_key_settings
+	weapon_vbox.add_child(hotkey_hint_label)
+
+
+func set_hotkey_hint(text: String) -> void:
+	if hotkey_hint_label != null:
+		hotkey_hint_label.text = text
 
 
 func _process(_delta: float) -> void:
@@ -233,8 +238,6 @@ func display_weapon_properties() -> void:
 			)
 		)
 
-	if aim_ray_mode_label_text != null and shoot_manager != null:
-		aim_ray_mode_label_text.text = shoot_manager.get_aim_ray_mode_label()
 	if breath_state_label_text != null and weapon_manager != null:
 		breath_state_label_text.text = "STEADY" if weapon_manager.is_holding_breath else "Normal"
 	if recoil_mode_label_text != null and weapon_manager != null:
