@@ -217,6 +217,20 @@ func _run() -> void:
 				var sb: StyleBox = t_ref.get_stylebox(st, "CheckBox")
 				if !is_equal_approx(sb.content_margin_left, base_l) or !is_equal_approx(sb.content_margin_top, base_t):
 					chk_stable = false
+		var tab_row_node: HBoxContainer = drawer.find_child("WorkbenchTabRow", true, false) as HBoxContainer if drawer != null else null
+		var tabs_full_ok: bool = false
+		if tab_row_node != null and tabs != null and !tabs.tabs_visible and tab_row_node.get_child_count() == 5:
+			var t0: Button = tab_row_node.get_child(0) as Button
+			var t4: Button = tab_row_node.get_child(4) as Button
+			var t_size0: Vector2 = t0.get_rect().size
+			var fills_row: bool = t4.get_rect().end.x >= tab_row_node.get_rect().size.x - 1.0 and absf(t0.get_rect().size.x - t4.get_rect().size.x) <= 2.0
+			lab_hud.set_language("zh")
+			await process_frame
+			var zh_same: bool = t0.get_rect().size.is_equal_approx(t_size0)
+			lab_hud.set_language("en")
+			await process_frame
+			var en_same: bool = t0.get_rect().size.is_equal_approx(t_size0)
+			tabs_full_ok = fills_row and zh_same and en_same
 		var lang_size_ok: bool = false
 		if cmp_dock != null:
 			var clear_b: Button = cmp_dock._clear_btn
@@ -234,18 +248,18 @@ func _run() -> void:
 			lang_size_ok = sz_match_zh and sz_match_en
 		var core_check: RecoilCorePanel = lab_hud.get_core_panel()
 		var reset_h_ok: bool = false
-		if core_check != null and core_check._dim_rows.has("vertical"):
-			var rbtn: Button = core_check._dim_rows["vertical"]["reset_btn"] as Button
-			core_check.reset_dimension("vertical")
+		if core_check != null and core_check._dim_rows.has("viewkick"):
+			var rbtn: Button = core_check._dim_rows["viewkick"]["reset_btn"] as Button
+			core_check.reset_dimension("viewkick")
 			var h_clean: float = rbtn.get_combined_minimum_size().y
-			core_check.set_dimension_value("vertical", 180.0)
+			core_check.set_dimension_value("viewkick", 180.0)
 			var h_dirty: float = rbtn.get_combined_minimum_size().y
-			core_check.reset_dimension("vertical")
+			core_check.reset_dimension("viewkick")
 			reset_h_ok = is_equal_approx(h_clean, h_dirty)
 		lab_hud.set_panel_open(false)
 		_check("RecoilLabHUD defaults open, toggles cleanly & docks are flush to top/bottom/outer edges", default_open and opened and !lab_hud.is_panel_open and fits_viewport and flush_edges)
 		_check("TopStatusBar removed, bottom-right hint shows only [Tab]/[C], and 1-4/V/B actions removed", banner_removed and hint_ok and removed_actions_ok)
-		_check("UI controls stay layout-stable across CheckBox toggle, reset dirty state, and EN/ZH switch", chk_stable and reset_h_ok and lang_size_ok)
+		_check("UI controls stay layout-stable across CheckBox toggle, reset dirty state, and EN/ZH switch", chk_stable and reset_h_ok and lang_size_ok and tabs_full_ok)
 	else:
 		_check("RecoilLabHUD opens/closes cleanly & right drawer stays within viewport bounds", false)
 
@@ -278,12 +292,14 @@ func _run() -> void:
 
 		core.toggle_solo("gun_kick")
 		var solo_active_ok: bool = (
-			core.get_solo_key() == "gun_kick"
+			core.get_solo_key() == "gunkick"
 			and is_zero_approx(prof.outer_vertical_mult)
 			and is_zero_approx(prof.outer_horizontal_mult)
-			and is_equal_approx(prof.outer_gun_kick_mult, 1.0)
+			and is_equal_approx(prof.outer_gun_kick_vertical_mult, 1.0)
+			and is_equal_approx(prof.outer_gun_kick_horizontal_mult, 1.0)
 			and is_zero_approx(prof.outer_fas_mult)
 			and is_zero_approx(prof.outer_idle_sway_mult)
+			and is_zero_approx(prof.outer_bob_mult)
 			and is_zero_approx(prof.outer_visual_mult)
 			and is_zero_approx(prof.get_effective_view_pitch_deg())
 			and is_zero_approx(prof.get_firing_aim_deviation_deg())
@@ -309,6 +325,22 @@ func _run() -> void:
 		core.toggle_mute("horizontal")
 		var mute_off_ok: bool = !core.is_dim_muted("horizontal") and is_equal_approx(prof.outer_horizontal_mult, 1.0)
 		_check("AC #6: Outer-layer Mute on horizontal zeroes & restores outer_horizontal_mult cleanly", mute_on_ok and mute_off_ok)
+
+		# Link / Split check for symmetric Viewkick (Vertical / Horizontal) & Gunkick (Vertical / Horizontal)
+		var def_linked_ok: bool = core.is_dim_linked("viewkick") and core.is_dim_linked("gunkick")
+		core.set_dim_linked("viewkick", false)
+		core.set_dim_linked("gunkick", false)
+		var split_ok: bool = !core.is_dim_linked("viewkick") and !core.is_dim_linked("gunkick") and (core._dim_rows["viewkick"]["sub_controls"] as Array).size() == 2
+		core.set_dimension_value("vertical", 150.0)
+		var independent_ok: bool = is_equal_approx(prof.outer_vertical_mult, 1.5) and is_equal_approx(prof.outer_horizontal_mult, 1.0)
+		core.reset_dimension("vertical")
+		core.set_dim_linked("viewkick", true)
+		core.set_dim_linked("gunkick", true)
+		var relink_ok: bool = core.is_dim_linked("viewkick") and core.is_dim_linked("gunkick")
+		_check("Viewkick & Gunkick default linked and support independent Split adjustment", def_linked_ok and split_ok and independent_ok and relink_ok)
+
+		# Anti-overshoot checkbox exists in Physics panel
+		_check("Physics panel exposes Anti-Overshoot (recoil_compensation_enabled) checkbox", physics_panel._recoil_comp_chk != null)
 
 		# Per-slider one-click reset across Outer / Values / Physics / Optic panels
 		core.set_dimension_value("vertical", 180.0)
@@ -442,6 +474,16 @@ func _run() -> void:
 				and range_mgr != null and range_mgr.is_live_test_target_active()
 				and controls_released,
 			)
+			var preview_hidden_after_live: bool = cmp_canvas != null and !cmp_canvas.show_preview
+			core.set_dimension_value("vertical", 180.0)
+			if cmp_panel != null:
+				cmp_panel.refresh_preview_now()
+			var preview_shown_on_diff: bool = cmp_canvas != null and cmp_canvas.show_preview
+			_check(
+				"Preview hidden after live fire with unchanged params and shown when params diverge",
+				preview_hidden_after_live and preview_shown_on_diff,
+			)
+			weapon_mgr.apply_gunplay_preset(0)
 
 			# Second real burst with Preset 4 (High Horizontal + Low FAS)
 			weapon_mgr.apply_gunplay_preset(3)
@@ -490,12 +532,13 @@ func _run() -> void:
 				and float(parity_diff.get("max_point_delta_m", 99.0)) < 0.03,
 			)
 
-			# Regression: All 6 Page-1 outer multipliers = 0% yields strictly zero ADS scatter (SIM & LIVE)
+			# Regression: All Page-1 outer multipliers = 0% yields strictly zero ADS scatter (SIM & LIVE)
 			parity_profile.outer_vertical_mult = 0.0
 			parity_profile.outer_horizontal_mult = 0.0
 			parity_profile.outer_gun_kick_mult = 0.0
 			parity_profile.outer_fas_mult = 0.0
 			parity_profile.outer_idle_sway_mult = 0.0
+			parity_profile.outer_bob_mult = 0.0
 			parity_profile.outer_visual_mult = 0.0
 			lab_hud.set_compare_params(10, 15.0, 1.0)
 			var zero_sim: Dictionary = RecoilTargetSimulator.simulate(
@@ -522,6 +565,18 @@ func _run() -> void:
 				zero_started and int(zero_live.get("shot_count", 0)) == 10
 				and zero_sim_max_r < 0.001 and zero_live_max_r < 0.001,
 			)
+			weapon_mgr.apply_gunplay_preset(0)
+
+			# Move bob check: simulate_move_bob adds measurable shift when outer_bob_mult=1.0 and 0 shift when 0.0
+			var bob_prof: GunplayProfile = weapon_mgr.get_active_gunplay_profile()
+			bob_prof.outer_bob_mult = 1.0
+			var sim_still: Dictionary = RecoilTargetSimulator.simulate(bob_prof, weapon_mgr.current_weapon.resources, 15, 15.0, 1.0, weapon_mgr.shoot_manager.aim_ray_mode, "Still", null, false)
+			var sim_move: Dictionary = RecoilTargetSimulator.simulate(bob_prof, weapon_mgr.current_weapon.resources, 15, 15.0, 1.0, weapon_mgr.shoot_manager.aim_ray_mode, "Move", null, true)
+			bob_prof.outer_bob_mult = 0.0
+			var sim_move_zero_bob: Dictionary = RecoilTargetSimulator.simulate(bob_prof, weapon_mgr.current_weapon.resources, 15, 15.0, 1.0, weapon_mgr.shoot_manager.aim_ray_mode, "MoveZero", null, true)
+			var bob_diff_on: float = float(RecoilTargetSimulator.compute_comparison(sim_still, sim_move).get("max_point_delta_m", 0.0))
+			var bob_diff_off: float = float(RecoilTargetSimulator.compute_comparison(sim_still, sim_move_zero_bob).get("max_point_delta_m", 99.0))
+			_check("Move bob shifts ADS impacts when outer_bob_mult=1.0 and has 0 shift when 0.0", bob_diff_on > 0.005 and bob_diff_off < 0.0001)
 			weapon_mgr.apply_gunplay_preset(0)
 
 			if range_mgr != null:

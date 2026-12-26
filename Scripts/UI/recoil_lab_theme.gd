@@ -91,6 +91,12 @@ static func build_theme(font: Font) -> Theme:
 	chk_sb.content_margin_bottom = 2.0
 	for chk_state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		t.set_stylebox(chk_state, "CheckBox", chk_sb)
+	var cb_off: ImageTexture = _make_checkbox_icon(false)
+	var cb_on: ImageTexture = _make_checkbox_icon(true)
+	t.set_icon("unchecked", "CheckBox", cb_off)
+	t.set_icon("checked", "CheckBox", cb_on)
+	t.set_icon("unchecked_disabled", "CheckBox", cb_off)
+	t.set_icon("checked_disabled", "CheckBox", cb_on)
 
 	t.set_stylebox("panel", "PanelContainer", make_box(COLOR_PANEL_BG, COLOR_BORDER, 1, 8.0, 7.0, 4))
 	t.set_stylebox("normal", "Button", make_box(Color(0.11, 0.13, 0.16, 0.95), COLOR_BORDER, 1, 6.0, 2.0, 3))
@@ -205,6 +211,48 @@ static func make_separator(parent: Control) -> HSeparator:
 	sep.modulate = Color(1.0, 1.0, 1.0, 0.18)
 	parent.add_child(sep)
 	return sep
+
+
+static func make_vsep(parent: Control) -> VSeparator:
+	var sep: VSeparator = VSeparator.new()
+	sep.modulate = Color(1.0, 1.0, 1.0, 0.16)
+	parent.add_child(sep)
+	return sep
+
+
+static func make_segment_group(parent: Control, expand: bool = false) -> HBoxContainer:
+	var frame: PanelContainer = PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", make_box(Color(0.032, 0.038, 0.050, 0.96), COLOR_BORDER, 1, 2.0, 2.0, 4))
+	if expand:
+		frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var hbox: HBoxContainer = HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 2)
+	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.add_child(hbox)
+	parent.add_child(frame)
+	return hbox
+
+
+static func _make_checkbox_icon(checked: bool) -> ImageTexture:
+	var sz: int = 14
+	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var bg: Color = COLOR_ACCENT if checked else Color(0.10, 0.12, 0.16, 1.0)
+	var border: Color = Color(0.82, 0.96, 1.0, 0.95) if checked else Color(0.62, 0.70, 0.82, 0.95)
+	for y: int in range(sz):
+		for x: int in range(sz):
+			var is_edge: bool = x == 0 or y == 0 or x == sz - 1 or y == sz - 1
+			img.set_pixel(x, y, border if is_edge else bg)
+	if checked:
+		var mark: Color = Color(0.04, 0.07, 0.10, 1.0)
+		var pts: Array[Vector2i] = [
+			Vector2i(3, 7), Vector2i(4, 8), Vector2i(5, 9), Vector2i(6, 8), Vector2i(7, 7),
+			Vector2i(8, 6), Vector2i(9, 5), Vector2i(10, 4),
+			Vector2i(3, 8), Vector2i(4, 9), Vector2i(5, 10), Vector2i(6, 9), Vector2i(7, 8),
+			Vector2i(8, 7), Vector2i(9, 6), Vector2i(10, 5),
+		]
+		for pt: Vector2i in pts:
+			img.set_pixel(pt.x, pt.y, mark)
+	return ImageTexture.create_from_image(img)
 
 
 static func make_slider_row(

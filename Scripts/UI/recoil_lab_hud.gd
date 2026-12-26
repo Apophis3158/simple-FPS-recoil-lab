@@ -21,6 +21,7 @@ var _badge_line1: Label = null
 var _badge_line2: Label = null
 var _drawer: PanelContainer = null
 var _topbar: RecoilLabTopbar = null
+var _tab_btns: Array[Button] = []
 var _tabs: TabContainer = null
 var _core_panel: RecoilCorePanel = null
 var _values_panel: RecoilValuesPanel = null
@@ -117,13 +118,27 @@ func _build_workbench_panels() -> void:
 	drawer_root.add_child(_topbar)
 	RecoilLabTheme.make_separator(drawer_root)
 
+	var tab_row: HBoxContainer = HBoxContainer.new()
+	tab_row.name = "WorkbenchTabRow"
+	tab_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tab_row.add_theme_constant_override("separation", 4)
+	_tab_btns.clear()
+	for i: int in range(5):
+		var tbtn: Button = RecoilLabTheme.make_button("", 23.0)
+		tbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tbtn.clip_text = true
+		tbtn.add_theme_font_size_override("font_size", 10)
+		tbtn.pressed.connect(func() -> void: _select_tab(i))
+		tab_row.add_child(tbtn)
+		_tab_btns.append(tbtn)
+	drawer_root.add_child(tab_row)
+
 	_tabs = TabContainer.new()
 	_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_tabs.clip_tabs = true
+	_tabs.tabs_visible = false
 	_tabs.focus_mode = Control.FOCUS_NONE
-	if _tabs.get_tab_bar() != null:
-		_tabs.get_tab_bar().focus_mode = Control.FOCUS_NONE
+	_tabs.tab_changed.connect(func(_idx: int) -> void: _sync_tab_buttons())
 
 	_core_panel = RecoilCorePanel.new(); _core_panel.name = "Outer"; _core_panel.setup(_weapon_manager); _tabs.add_child(_core_panel)
 	_values_panel = RecoilValuesPanel.new(); _values_panel.name = "Values"; _values_panel.setup(_weapon_manager); _tabs.add_child(_values_panel)
@@ -131,6 +146,7 @@ func _build_workbench_panels() -> void:
 	_optic_panel = RecoilOpticPanel.new(); _optic_panel.name = "Optics"; _optic_panel.setup(_weapon_manager); _tabs.add_child(_optic_panel)
 	_range_panel = RecoilRangePanel.new(); _range_panel.name = "Settings"; _range_panel.setup(_weapon_manager, _shoot_manager, _hud, _range_manager); _tabs.add_child(_range_panel)
 	_apply_tab_titles()
+	_sync_tab_buttons()
 
 	drawer_root.add_child(_tabs); _drawer.add_child(drawer_root); add_child(_drawer)
 
@@ -246,7 +262,19 @@ func _apply_tab_titles() -> void:
 	if _tabs == null or _tabs.get_tab_count() < 5: return
 	var keys: Array[String] = ["tab_outer", "tab_values", "tab_physics", "tab_optics", "tab_settings"]
 	for i: int in range(keys.size()):
-		_tabs.set_tab_title(i, RecoilLabL10n.t(keys[i]))
+		var title: String = RecoilLabL10n.t(keys[i])
+		_tabs.set_tab_title(i, title)
+		if i < _tab_btns.size(): _tab_btns[i].text = title
+
+
+func _select_tab(index: int) -> void:
+	if _tabs != null:
+		_tabs.current_tab = clampi(index, 0, _tabs.get_tab_count() - 1); _sync_tab_buttons()
+
+func _sync_tab_buttons() -> void:
+	if _tabs == null: return
+	for i: int in range(_tab_btns.size()):
+		RecoilLabTheme.style_toggle(_tab_btns[i], i == _tabs.current_tab, RecoilLabTheme.COLOR_ACCENT)
 
 
 func set_compare_params(shot_count: int, distance_m: float, ads_alpha: float = 1.0) -> void: _compare_panel.set_params(shot_count, distance_m, ads_alpha)
@@ -257,7 +285,7 @@ func start_live_compare_shot() -> bool:
 	_resolve_range_manager()
 	var label: String = _compare_panel.next_run_label()
 	set_panel_open(false)
-	var ok: bool = _live_tester.start_test(_compare_panel.shot_count, _compare_panel.distance_m, _compare_panel.ads_alpha, label, _compare_panel.clear_decals_first, _range_manager)
+	var ok: bool = _live_tester.start_test(_compare_panel.shot_count, _compare_panel.distance_m, _compare_panel.ads_alpha, label, _compare_panel.clear_decals_first, _range_manager, _compare_panel.simulate_move_bob)
 	if !ok:
 		_compare_panel.rollback_run_seq(); set_panel_open(true)
 	_refresh_badge()
@@ -282,31 +310,21 @@ func _select_preset(index: int) -> void:
 
 
 func _on_profile_modified(_key: String) -> void:
-	if _weapon_manager != null:
-		_weapon_manager.refresh_preset_custom_state(_core_panel.has_active_isolation())
+	if _weapon_manager != null: _weapon_manager.refresh_preset_custom_state(_core_panel.has_active_isolation())
 	_sync_subpanels(); _compare_panel.request_preview_refresh(); _refresh_badge()
-
 
 func _on_external_state_changed(_a: Variant = null, _b: Variant = null, _c: Variant = null) -> void:
 	_sync_all_panels(); _compare_panel.refresh_preview_now()
 
-
 func _on_range_config_changed() -> void:
 	_range_panel.sync_from_state(); _compare_panel.refresh_view(); _refresh_badge()
-
 
 func _on_live_test_completed(result: Dictionary) -> void:
 	_compare_panel.record_run(result); set_panel_open(true); _refresh_badge()
 
-
 func _sync_subpanels() -> void:
-	_topbar.sync_from_state()
-	_core_panel.sync_from_profile()
-	_values_panel.sync_from_state()
-	_physics_panel.sync_from_state()
-	_optic_panel.sync_from_state()
-	_range_panel.sync_from_state()
-
+	_topbar.sync_from_state(); _core_panel.sync_from_profile(); _values_panel.sync_from_state()
+	_physics_panel.sync_from_state(); _optic_panel.sync_from_state(); _range_panel.sync_from_state()
 
 func _sync_all_panels() -> void:
 	_sync_subpanels(); _compare_panel.refresh_view(); _refresh_badge()
