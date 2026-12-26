@@ -7,6 +7,7 @@ extends SceneTree
 ## 4. RecoilLabHUD 5-module split (<=350 lines each), 2-tab layout, Solo/Mute isolation & live 2D preview
 ## 5. RecoilTargetSimulator 1:1 Phase 1 physics mirror & 3-burst envelope
 ## 6. LiveRecoilTester deterministic repeatability, A/B overlay, and 3-burst LIVE_RNG envelope
+## 7. Default borderless fullscreen window configuration
 ##
 ## Run with:
 ##   godot --headless --path . --script res://Tests/range_and_ui_integration.gd
@@ -38,6 +39,12 @@ func _run() -> void:
 	var inst: Node = packed.instantiate()
 	root.add_child(inst)
 	await create_timer(1.2).timeout
+
+	_check(
+		"Default window mode is borderless fullscreen",
+		int(ProjectSettings.get_setting("display/window/size/mode", 0)) == DisplayServer.WINDOW_MODE_FULLSCREEN
+		and bool(ProjectSettings.get_setting("display/window/size/borderless", false)),
+	)
 
 	var range_mgr: RangeManager = get_first_node_in_group(&"range_manager") as RangeManager
 	var bullseye_grp: Node3D = inst.get_node_or_null("ComparisonTargets") as Node3D
