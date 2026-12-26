@@ -3,12 +3,19 @@ extends Control
 
 ## 2D metric impact canvas supporting 2 layered views on a shared 1:1 meter grid:
 ##   1. Live Theory Preview layer (dashed translucent curve refreshed while dragging sliders)
-##   2. Actual A (Prev) vs B (Latest) overlay with per-shot delta vectors
+##   2. Actual A (Prev) vs B (Latest) overlay with 2 separated comparison styles:
+##      - TRAJECTORY_ONLY: continuous recoil trajectories (no per-shot delta vectors)
+##      - INDIVIDUAL_HITS: discrete per-shot impacts connected by delta vectors (no trajectory lines)
 
 enum ViewMode {
 	OVERLAY,
 	LATEST_ONLY,
 	PREV_ONLY,
+}
+
+enum CompareStyle {
+	TRAJECTORY_ONLY,
+	INDIVIDUAL_HITS,
 }
 
 const COLOR_BG: Color = Color(0.035, 0.042, 0.052, 0.96)
@@ -24,12 +31,13 @@ const COLOR_LATEST: Color = Color(0.24, 0.82, 1.0, 0.96)
 const COLOR_LATEST_LINE: Color = Color(0.24, 0.82, 1.0, 0.34)
 const COLOR_PREV: Color = Color(0.98, 0.60, 0.16, 0.92)
 const COLOR_PREV_LINE: Color = Color(0.98, 0.60, 0.16, 0.30)
-const COLOR_DELTA_VEC: Color = Color(0.95, 0.32, 0.42, 0.42)
+const COLOR_DELTA_VEC: Color = Color(0.95, 0.36, 0.46, 0.62)
 
 var view_mode: ViewMode = ViewMode.OVERLAY
+var compare_style: CompareStyle = CompareStyle.TRAJECTORY_ONLY
 var show_preview: bool = true
 var show_trajectory: bool = true
-var show_delta_vectors: bool = true
+var show_delta_vectors: bool = false
 
 var _preview_run: Dictionary = {}
 var _prev_run: Dictionary = {}
@@ -62,6 +70,13 @@ func set_view_mode(mode: ViewMode) -> void:
 	if view_mode == mode:
 		return
 	view_mode = mode
+	queue_redraw()
+
+
+func set_compare_style(style: CompareStyle) -> void:
+	compare_style = style
+	show_trajectory = (style == CompareStyle.TRAJECTORY_ONLY)
+	show_delta_vectors = (style == CompareStyle.INDIVIDUAL_HITS)
 	queue_redraw()
 
 
@@ -126,7 +141,7 @@ func _draw() -> void:
 			var p0: Vector2 = _world_to_px(prev_pts[i], world_mid, screen_center, ppm)
 			var p1: Vector2 = _world_to_px(curr_pts[i], world_mid, screen_center, ppm)
 			if p0.distance_to(p1) > 1.5:
-				draw_line(p0, p1, COLOR_DELTA_VEC, 1.0, true)
+				draw_line(p0, p1, COLOR_DELTA_VEC, 1.2, true)
 
 	# 3. Actual runs (Prev underneath, Latest on top)
 	if draw_prev:
@@ -139,7 +154,8 @@ func _draw() -> void:
 	if _font != null:
 		draw_string(_font, Vector2(8.0, 14.0), RecoilLabL10n.fmt("cmp_canvas_grid", [grid_step]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10, COLOR_TEXT_MUTED)
 		var mode_txt: String = RecoilLabL10n.t("cmp_view_overlay") if view_mode == ViewMode.OVERLAY else (RecoilLabL10n.t("cmp_view_latest") if view_mode == ViewMode.LATEST_ONLY else RecoilLabL10n.t("cmp_view_prev"))
-		draw_string(_font, Vector2(size.x - 74.0, 14.0), mode_txt, HORIZONTAL_ALIGNMENT_RIGHT, 66.0, 10, COLOR_TEXT_MUTED)
+		var style_txt: String = RecoilLabL10n.t("cmp_style_trajectory") if compare_style == CompareStyle.TRAJECTORY_ONLY else RecoilLabL10n.t("cmp_style_hits")
+		draw_string(_font, Vector2(size.x - 168.0, 14.0), "%s · %s" % [mode_txt, style_txt], HORIZONTAL_ALIGNMENT_RIGHT, 160.0, 10, COLOR_TEXT_MUTED)
 		if !draw_prev and !draw_curr and !draw_preview:
 			draw_string(_font, Vector2(0.0, size.y * 0.5 + 4.0), RecoilLabL10n.t("cmp_canvas_empty"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, COLOR_TEXT_MUTED)
 

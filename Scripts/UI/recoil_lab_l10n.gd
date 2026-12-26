@@ -133,6 +133,8 @@ const STRINGS: Dictionary = {
 	"cmp_view_overlay": ["Overlay", "重叠"],
 	"cmp_view_latest": ["Latest", "仅最新"],
 	"cmp_view_prev": ["Prev", "仅上次"],
+	"cmp_style_trajectory": ["Trajectory Only", "仅连续弹道"],
+	"cmp_style_hits": ["Hit-to-Hit Only", "仅独立命中"],
 	"cmp_chk_preview": ["Live Preview", "实时预览"],
 	"cmp_chk_clear": ["Clear First", "打前清孔"],
 	"cmp_canvas_grid": ["Grid %.2fm", "格距 %.2fm"],

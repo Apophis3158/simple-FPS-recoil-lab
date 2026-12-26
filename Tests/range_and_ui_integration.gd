@@ -328,6 +328,18 @@ func _run() -> void:
 		_check("RecoilTargetSimulator mirrors ADS Gun Kick (>0.25m) & Hipfire ignoring Gun Kick (0m)", ads_max_off > 0.25 and hip_max_off < 0.0001)
 
 		lab_hud.set_compare_params(15, 25.0, 1.0)
+		var cmp_panel: RecoilComparePanel = lab_hud.get_compare_panel()
+		var cmp_canvas: RecoilCompareCanvas = cmp_panel.get_compare_canvas() if cmp_panel != null else null
+		var style_ok: bool = false
+		if cmp_panel != null and cmp_canvas != null:
+			var def_ok: bool = cmp_panel.get_compare_style() == RecoilCompareCanvas.CompareStyle.TRAJECTORY_ONLY and cmp_canvas.show_trajectory and !cmp_canvas.show_delta_vectors
+			cmp_panel.set_compare_style(RecoilCompareCanvas.CompareStyle.INDIVIDUAL_HITS)
+			var hits_ok: bool = cmp_panel.get_compare_style() == RecoilCompareCanvas.CompareStyle.INDIVIDUAL_HITS and !cmp_canvas.show_trajectory and cmp_canvas.show_delta_vectors
+			cmp_panel.set_compare_style(RecoilCompareCanvas.CompareStyle.TRAJECTORY_ONLY)
+			var back_ok: bool = cmp_panel.get_compare_style() == RecoilCompareCanvas.CompareStyle.TRAJECTORY_ONLY and cmp_canvas.show_trajectory and !cmp_canvas.show_delta_vectors
+			style_ok = def_ok and hits_ok and back_ok
+		_check("RecoilComparePanel separates TRAJECTORY_ONLY and INDIVIDUAL_HITS styles", style_ok)
+
 		weapon_mgr.apply_gunplay_preset(0)
 		var r_first: Dictionary = lab_hud.trigger_compare_shot()
 		weapon_mgr.apply_gunplay_preset(3)

@@ -36,6 +36,7 @@ var _dist_btns: Dictionary = {}
 var _shot_btns: Dictionary = {}
 var _stance_btns: Dictionary = {}
 var _view_btns: Dictionary = {}
+var _style_btns: Dictionary = {}
 var _restore_range_btn: Button = null
 var _curr_lbl: Label = null
 var _prev_lbl: Label = null
@@ -68,6 +69,12 @@ func apply_locale() -> void:
 	}
 	for m_v: Variant in vkeys.keys():
 		if _view_btns.has(m_v): (_view_btns[m_v] as Button).text = RecoilLabL10n.t(String(vkeys[m_v]))
+	var skeys: Dictionary = {
+		RecoilCompareCanvas.CompareStyle.TRAJECTORY_ONLY: "cmp_style_trajectory",
+		RecoilCompareCanvas.CompareStyle.INDIVIDUAL_HITS: "cmp_style_hits",
+	}
+	for s_v: Variant in skeys.keys():
+		if _style_btns.has(s_v): (_style_btns[s_v] as Button).text = RecoilLabL10n.t(String(skeys[s_v]))
 	if _preview_chk != null: _preview_chk.text = RecoilLabL10n.t("cmp_chk_preview")
 	if _clear_chk != null: _clear_chk.text = RecoilLabL10n.t("cmp_chk_clear")
 	if _canvas != null: _canvas.queue_redraw()
@@ -93,6 +100,13 @@ func next_run_label() -> String:
 func rollback_run_seq() -> void: _run_seq = maxi(_run_seq - 1, 0)
 func get_runs() -> Array[Dictionary]: return [_prev_run, _curr_run]
 func get_preview_run() -> Dictionary: return _preview_run
+func get_compare_canvas() -> RecoilCompareCanvas: return _canvas
+func get_compare_style() -> RecoilCompareCanvas.CompareStyle:
+	return _canvas.compare_style if _canvas != null else RecoilCompareCanvas.CompareStyle.TRAJECTORY_ONLY
+func set_compare_style(style: RecoilCompareCanvas.CompareStyle) -> void:
+	if _canvas != null:
+		_canvas.set_compare_style(style)
+	_sync_controls()
 
 
 func refresh_preview_now() -> void:
@@ -227,6 +241,20 @@ func _build_ui(font: Font) -> void:
 	view_row.add_child(_clear_chk)
 	root_box.add_child(view_row)
 
+	var style_row: HBoxContainer = HBoxContainer.new()
+	style_row.add_theme_constant_override("separation", 4)
+	for st_item: Dictionary in [
+		{ "s": RecoilCompareCanvas.CompareStyle.TRAJECTORY_ONLY, "k": "cmp_style_trajectory" },
+		{ "s": RecoilCompareCanvas.CompareStyle.INDIVIDUAL_HITS, "k": "cmp_style_hits" },
+	]:
+		var style_val: RecoilCompareCanvas.CompareStyle = st_item["s"] as RecoilCompareCanvas.CompareStyle
+		var btn: Button = RecoilLabTheme.make_button(RecoilLabL10n.t(String(st_item["k"])), 20.0)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.pressed.connect(func() -> void: set_compare_style(style_val))
+		style_row.add_child(btn)
+		_style_btns[style_val] = btn
+	root_box.add_child(style_row)
+
 	_canvas = RecoilCompareCanvas.new()
 	_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_canvas.custom_minimum_size = Vector2(300.0, 320.0)
@@ -252,6 +280,8 @@ func _sync_controls() -> void:
 	if _canvas != null:
 		for m_v: Variant in _view_btns.keys():
 			RecoilLabTheme.style_toggle(_view_btns[m_v] as Button, _canvas.view_mode == m_v, RecoilLabTheme.COLOR_ACCENT)
+		for st_v: Variant in _style_btns.keys():
+			RecoilLabTheme.style_toggle(_style_btns[st_v] as Button, _canvas.compare_style == st_v, RecoilLabTheme.COLOR_ACCENT)
 	if _restore_range_btn != null:
 		_restore_range_btn.visible = _range_manager != null and _range_manager.is_live_test_target_active()
 
