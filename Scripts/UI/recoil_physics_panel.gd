@@ -32,6 +32,7 @@ var _syncing: bool = false
 var _controls: Dictionary = {}
 var _sec_labels: Dictionary = {}
 var _specs_by_prop: Dictionary = {}
+var _recoil_comp_chk: CheckBox = null
 var _fallback_profile: GunplayProfile = GunplayProfile.new()
 
 
@@ -60,6 +61,8 @@ func apply_locale() -> void:
 			(ctl["reset_btn"] as Button).tooltip_text = RecoilLabL10n.t("theme_reset_tip")
 		if spec.has("fmt_key"):
 			ctl["fmt"] = RecoilLabL10n.t(String(spec["fmt_key"]))
+	if _recoil_comp_chk != null:
+		_recoil_comp_chk.text = RecoilLabL10n.t("phy_recoil_comp")
 	sync_from_state()
 
 
@@ -94,6 +97,16 @@ func _build_content() -> void:
 			func() -> void: reset_param(prop),
 		)
 		_controls[prop] = ctl
+		if prop == "view_recovery_ratio":
+			_recoil_comp_chk = CheckBox.new()
+			_recoil_comp_chk.text = RecoilLabL10n.t("phy_recoil_comp")
+			_recoil_comp_chk.focus_mode = Control.FOCUS_NONE
+			_recoil_comp_chk.toggled.connect(func(on: bool) -> void:
+				if !_syncing and _weapon_manager != null:
+					var p: GunplayProfile = _weapon_manager.get_active_gunplay_profile()
+					if p != null: p.recoil_compensation_enabled = on; profile_modified.emit("recoil_compensation_enabled")
+			)
+			box.add_child(_recoil_comp_chk)
 
 	scroll.add_child(box)
 	add_child(scroll)
@@ -112,6 +125,8 @@ func sync_from_state() -> void:
 		(ctl["slider"] as HSlider).value = val
 		(ctl["value_label"] as Label).text = String(ctl["fmt"]) % val
 		RecoilLabTheme.style_reset_button(ctl["reset_btn"] as Button, absf(val - base_val) > 0.001)
+	if _recoil_comp_chk != null:
+		_recoil_comp_chk.button_pressed = p.recoil_compensation_enabled
 	_syncing = false
 
 

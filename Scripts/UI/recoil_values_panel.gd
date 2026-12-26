@@ -18,6 +18,8 @@ const VALUE_SLIDERS: Array[Dictionary] = [
 	{ "prop": "firing_aim_max_dev_deg", "min": 0.0, "max": 2.0, "step": 0.05, "fmt": "%.2f°" },
 	{ "prop": "idle_sway_scale", "min": 0.0, "max": 2.5, "step": 0.05, "fmt": "%.2fx" },
 	{ "prop": "idle_jitter_amplitude_deg", "min": 0.0, "max": 0.6, "step": 0.01, "fmt": "%.2f°" },
+	{ "prop": "view_bob_scale", "min": 0.0, "max": 2.5, "step": 0.05, "fmt": "%.2fx" },
+	{ "prop": "gun_bob_scale", "min": 0.0, "max": 2.5, "step": 0.05, "fmt": "%.2fx" },
 	{ "prop": "visual_recoil_scale", "min": 0.0, "max": 250.0, "step": 5.0, "fmt": "%.0f%%", "scale": 100.0 },
 	{ "prop": "fire_rate_rpm", "min": 300.0, "max": 1200.0, "step": 10.0, "fmt": "%.0f" },
 ]
