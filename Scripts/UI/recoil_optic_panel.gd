@@ -93,7 +93,9 @@ func _build_content() -> void:
 	_sec_lbl = RecoilLabTheme.make_label(RecoilLabL10n.t("sec_optics"), 11, RecoilLabTheme.COLOR_ACCENT)
 	_sec_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_sec_lbl)
-	_reset_all_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("reset_weapon_optics"), 20.0)
+	_reset_all_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("reset_weapon_optics"), 23.0)
+	_reset_all_btn.custom_minimum_size = Vector2(92.0, 23.0)
+	_reset_all_btn.clip_text = true
 	_reset_all_btn.tooltip_text = RecoilLabL10n.t("reset_weapon_optics_tip")
 	_reset_all_btn.pressed.connect(reset_weapon_optics)
 	head.add_child(_reset_all_btn)

@@ -79,12 +79,24 @@ static func build_theme(font: Font) -> Theme:
 	t.set_color("font_pressed_color", "Button", Color.WHITE)
 	t.set_color("font_disabled_color", "Button", Color(0.45, 0.50, 0.58, 0.45))
 	t.set_color("font_color", "CheckBox", COLOR_TEXT)
+	t.set_color("font_hover_color", "CheckBox", Color.WHITE)
+	t.set_color("font_pressed_color", "CheckBox", COLOR_TEXT)
+	t.set_color("font_hover_pressed_color", "CheckBox", Color.WHITE)
+	t.set_constant("h_separation", "CheckBox", 6)
+
+	var chk_sb: StyleBoxEmpty = StyleBoxEmpty.new()
+	chk_sb.content_margin_left = 4.0
+	chk_sb.content_margin_right = 4.0
+	chk_sb.content_margin_top = 2.0
+	chk_sb.content_margin_bottom = 2.0
+	for chk_state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		t.set_stylebox(chk_state, "CheckBox", chk_sb)
 
 	t.set_stylebox("panel", "PanelContainer", make_box(COLOR_PANEL_BG, COLOR_BORDER, 1, 8.0, 7.0, 4))
-	t.set_stylebox("normal", "Button", make_box(Color(0.11, 0.13, 0.16, 0.95), COLOR_BORDER, 1, 6.0, 4.0, 3))
-	t.set_stylebox("hover", "Button", make_box(Color(0.16, 0.20, 0.25, 0.98), Color(1.0, 1.0, 1.0, 0.28), 1, 6.0, 4.0, 3))
-	t.set_stylebox("pressed", "Button", make_box(Color(0.08, 0.10, 0.13, 1.0), COLOR_ACCENT, 1, 6.0, 4.0, 3))
-	t.set_stylebox("disabled", "Button", make_box(Color(0.08, 0.09, 0.11, 0.45), Color(1.0, 1.0, 1.0, 0.06), 1, 6.0, 4.0, 3))
+	t.set_stylebox("normal", "Button", make_box(Color(0.11, 0.13, 0.16, 0.95), COLOR_BORDER, 1, 6.0, 2.0, 3))
+	t.set_stylebox("hover", "Button", make_box(Color(0.16, 0.20, 0.25, 0.98), Color(1.0, 1.0, 1.0, 0.28), 1, 6.0, 2.0, 3))
+	t.set_stylebox("pressed", "Button", make_box(Color(0.08, 0.10, 0.13, 1.0), COLOR_ACCENT, 1, 6.0, 2.0, 3))
+	t.set_stylebox("disabled", "Button", make_box(Color(0.08, 0.09, 0.11, 0.45), Color(1.0, 1.0, 1.0, 0.06), 1, 6.0, 2.0, 3))
 
 	var slider_bg: StyleBoxFlat = make_box(Color(0.14, 0.17, 0.21, 1.0), Color(1.0, 1.0, 1.0, 0.10), 1, 0.0, 2.0, 2)
 	var slider_fill: StyleBoxFlat = make_box(Color(0.22, 0.68, 0.88, 0.95), Color(0.32, 0.84, 1.0, 0.95), 0, 0.0, 2.0, 2)
@@ -114,7 +126,7 @@ static func make_button(text: String, min_h: float = 24.0) -> Button:
 	var btn: Button = Button.new()
 	btn.text = text
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.custom_minimum_size = Vector2(0.0, min_h)
+	btn.custom_minimum_size = Vector2(0.0, maxf(min_h, 23.0))
 	return btn
 
 
@@ -122,7 +134,7 @@ static func make_reset_button(on_reset: Callable, tooltip: String = "") -> Butto
 	var btn: Button = Button.new()
 	btn.text = "↺"
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.custom_minimum_size = Vector2(22.0, 20.0)
+	btn.custom_minimum_size = Vector2(24.0, 23.0)
 	btn.tooltip_text = tooltip if tooltip != "" else RecoilLabL10n.t("theme_reset_tip")
 	btn.add_theme_font_size_override("font_size", 11)
 	if on_reset.is_valid():
@@ -138,14 +150,18 @@ static func style_reset_button(btn: Button, dirty: bool) -> void:
 	if dirty:
 		var bg: Color = Color(COLOR_RESET_DIRTY.r * 0.24, COLOR_RESET_DIRTY.g * 0.24, COLOR_RESET_DIRTY.b * 0.24, 0.96)
 		var hover_bg: Color = Color(COLOR_RESET_DIRTY.r * 0.36, COLOR_RESET_DIRTY.g * 0.36, COLOR_RESET_DIRTY.b * 0.36, 1.0)
-		btn.add_theme_stylebox_override("normal", make_box(bg, COLOR_RESET_DIRTY, 1, 2.0, 1.0, 3))
-		btn.add_theme_stylebox_override("hover", make_box(hover_bg, COLOR_RESET_DIRTY, 1, 2.0, 1.0, 3))
-		btn.add_theme_stylebox_override("pressed", make_box(bg, COLOR_RESET_DIRTY, 1, 2.0, 1.0, 3))
+		var norm_sb: StyleBoxFlat = make_box(bg, COLOR_RESET_DIRTY, 1, 4.0, 2.0, 3)
+		btn.add_theme_stylebox_override("normal", norm_sb)
+		btn.add_theme_stylebox_override("hover", make_box(hover_bg, COLOR_RESET_DIRTY, 1, 4.0, 2.0, 3))
+		btn.add_theme_stylebox_override("pressed", norm_sb)
+		btn.add_theme_stylebox_override("disabled", make_box(Color(0.08, 0.09, 0.11, 0.45), Color(1.0, 1.0, 1.0, 0.06), 1, 4.0, 2.0, 3))
 		btn.add_theme_color_override("font_color", COLOR_RESET_DIRTY)
 	else:
-		btn.remove_theme_stylebox_override("normal")
-		btn.remove_theme_stylebox_override("hover")
-		btn.remove_theme_stylebox_override("pressed")
+		var clean_sb: StyleBoxFlat = make_box(Color(0.08, 0.09, 0.11, 0.45), Color(1.0, 1.0, 1.0, 0.06), 1, 4.0, 2.0, 3)
+		btn.add_theme_stylebox_override("normal", clean_sb)
+		btn.add_theme_stylebox_override("hover", clean_sb)
+		btn.add_theme_stylebox_override("pressed", clean_sb)
+		btn.add_theme_stylebox_override("disabled", clean_sb)
 		btn.add_theme_color_override("font_color", COLOR_MUTED)
 
 
@@ -167,9 +183,9 @@ static func style_toggle(btn: Button, active: bool, accent: Color = COLOR_ACCENT
 	if active:
 		var bg: Color = Color(accent.r * 0.28, accent.g * 0.28, accent.b * 0.28, 0.98)
 		var hover_bg: Color = Color(accent.r * 0.36, accent.g * 0.36, accent.b * 0.36, 1.0)
-		btn.add_theme_stylebox_override("normal", make_box(bg, accent, 1, 6.0, 3.0, 3))
-		btn.add_theme_stylebox_override("hover", make_box(hover_bg, accent, 1, 6.0, 3.0, 3))
-		btn.add_theme_stylebox_override("pressed", make_box(bg, accent, 1, 6.0, 3.0, 3))
+		btn.add_theme_stylebox_override("normal", make_box(bg, accent, 1, 6.0, 2.0, 3))
+		btn.add_theme_stylebox_override("hover", make_box(hover_bg, accent, 1, 6.0, 2.0, 3))
+		btn.add_theme_stylebox_override("pressed", make_box(bg, accent, 1, 6.0, 2.0, 3))
 		btn.add_theme_color_override("font_color", Color.WHITE)
 	else:
 		btn.remove_theme_stylebox_override("normal")

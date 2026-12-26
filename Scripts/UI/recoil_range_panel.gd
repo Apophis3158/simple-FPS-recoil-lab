@@ -84,6 +84,7 @@ func _build_content() -> void:
 		var code: String = String(entry["code"])
 		var btn: Button = RecoilLabTheme.make_button(String(entry["label"]), 23.0)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
 		btn.pressed.connect(func() -> void:
 			if RecoilLabL10n.get_lang() != code:
 				language_changed.emit(code)
@@ -120,6 +121,7 @@ func _build_content() -> void:
 	action_row.add_theme_constant_override("separation", 4)
 	_clear_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("clear_decals"), 23.0)
 	_clear_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_clear_btn.clip_text = true
 	_clear_btn.pressed.connect(func() -> void:
 		if _weapon_manager != null:
 			_weapon_manager.clear_all_decals()
@@ -127,6 +129,7 @@ func _build_content() -> void:
 	action_row.add_child(_clear_btn)
 	_reset_dummy_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("reset_dummies"), 23.0)
 	_reset_dummy_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_reset_dummy_btn.clip_text = true
 	_reset_dummy_btn.pressed.connect(func() -> void:
 		if _range_manager != null:
 			_range_manager.reset_fallen_dummies()

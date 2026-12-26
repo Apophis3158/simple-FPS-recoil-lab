@@ -67,8 +67,9 @@ func _build_header() -> void:
 	_hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hint_lbl.clip_text = true
 	bar.add_child(_hint_lbl)
-	_reset_all_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("reset_all_100"), 20.0)
-	_reset_all_btn.custom_minimum_size = Vector2(64.0, 20.0)
+	_reset_all_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("reset_all_100"), 23.0)
+	_reset_all_btn.custom_minimum_size = Vector2(74.0, 23.0)
+	_reset_all_btn.clip_text = true
 	_reset_all_btn.tooltip_text = RecoilLabL10n.t("reset_all_100_tip")
 	_reset_all_btn.pressed.connect(reset_all_outer)
 	bar.add_child(_reset_all_btn)
@@ -96,13 +97,13 @@ func _build_core_dimensions() -> void:
 		title_lbl.clip_text = true
 		head.add_child(title_lbl)
 
-		var solo_btn: Button = RecoilLabTheme.make_button("Solo", 20.0)
-		solo_btn.custom_minimum_size = Vector2(38.0, 20.0)
+		var solo_btn: Button = RecoilLabTheme.make_button("Solo", 23.0)
+		solo_btn.custom_minimum_size = Vector2(40.0, 23.0)
 		solo_btn.pressed.connect(func() -> void: toggle_solo(key))
 		head.add_child(solo_btn)
 
-		var mute_btn: Button = RecoilLabTheme.make_button("Mute", 20.0)
-		mute_btn.custom_minimum_size = Vector2(40.0, 20.0)
+		var mute_btn: Button = RecoilLabTheme.make_button("Mute", 23.0)
+		mute_btn.custom_minimum_size = Vector2(42.0, 23.0)
 		mute_btn.pressed.connect(func() -> void: toggle_mute(key))
 		head.add_child(mute_btn)
 		vbox.add_child(head)

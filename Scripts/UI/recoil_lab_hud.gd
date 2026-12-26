@@ -56,6 +56,7 @@ func _ready() -> void:
 		get_viewport().size_changed.connect(_update_responsive_layout)
 	_update_responsive_layout()
 	_refresh_badge()
+	set_panel_open(true)
 
 
 func _resolve_range_manager() -> void:

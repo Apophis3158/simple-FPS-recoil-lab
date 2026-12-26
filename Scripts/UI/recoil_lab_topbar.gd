@@ -57,6 +57,7 @@ func _rebuild_weapon_buttons() -> void:
 		child.queue_free()
 	_weapon_buttons.clear()
 	_weapon_lbl = RecoilLabTheme.make_label(RecoilLabL10n.t("weapon"), 10, RecoilLabTheme.COLOR_MUTED)
+	_weapon_lbl.custom_minimum_size = Vector2(46.0, 0.0)
 	_weapon_row.add_child(_weapon_lbl)
 	if _weapon_manager == null:
 		return
@@ -86,8 +87,9 @@ func _build_preset_row() -> void:
 		preset_row.add_child(btn)
 		_preset_buttons.append(btn)
 		_preset_colors.append(preset["decal_color"])
-	_reset_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("reset"), 22.0)
-	_reset_btn.custom_minimum_size = Vector2(44.0, 22.0)
+	_reset_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("reset"), 23.0)
+	_reset_btn.custom_minimum_size = Vector2(52.0, 23.0)
+	_reset_btn.clip_text = true
 	_reset_btn.tooltip_text = RecoilLabL10n.t("reset_tip")
 	_reset_btn.pressed.connect(func() -> void: reset_baseline_requested.emit())
 	preset_row.add_child(_reset_btn)
@@ -103,6 +105,8 @@ func _build_rng_row() -> void:
 	_rng_btn.pressed.connect(func() -> void: rng_mode_toggle_requested.emit())
 	rng_row.add_child(_rng_btn)
 	_seed_lbl = RecoilLabTheme.make_label("Seed 1337", 10, RecoilLabTheme.COLOR_MUTED)
+	_seed_lbl.custom_minimum_size = Vector2(64.0, 0.0)
+	_seed_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	rng_row.add_child(_seed_lbl)
 	add_child(rng_row)
 

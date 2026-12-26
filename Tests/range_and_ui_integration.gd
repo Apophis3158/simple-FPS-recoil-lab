@@ -170,6 +170,7 @@ func _run() -> void:
 	else:
 		_check("RecoilLabHUD runtime language switch (en <-> zh) updates tab titles cleanly", false)
 	if lab_hud != null:
+		var default_open: bool = lab_hud.is_panel_open
 		lab_hud.set_panel_open(true)
 		await process_frame
 		var opened: bool = lab_hud.is_panel_open
@@ -205,9 +206,46 @@ func _run() -> void:
 		]:
 			if InputMap.has_action(StringName(act_name)):
 				removed_actions_ok = false
+		var chk_stable: bool = false
+		if drawer != null and drawer.theme != null:
+			var t_ref: Theme = drawer.theme
+			var norm_sb: StyleBox = t_ref.get_stylebox("normal", "CheckBox")
+			var base_l: float = norm_sb.content_margin_left
+			var base_t: float = norm_sb.content_margin_top
+			chk_stable = true
+			for st: String in ["hover", "pressed", "hover_pressed", "disabled"]:
+				var sb: StyleBox = t_ref.get_stylebox(st, "CheckBox")
+				if !is_equal_approx(sb.content_margin_left, base_l) or !is_equal_approx(sb.content_margin_top, base_t):
+					chk_stable = false
+		var lang_size_ok: bool = false
+		if cmp_dock != null:
+			var clear_b: Button = cmp_dock._clear_btn
+			var snap_b: Button = cmp_dock._snap_btn
+			var view_b: Button = cmp_dock._view_btns.get(RecoilCompareCanvas.ViewMode.OVERLAY) as Button
+			var s0_c: Vector2 = clear_b.get_rect().size
+			var s0_s: Vector2 = snap_b.get_rect().size
+			var s0_v: Vector2 = view_b.get_rect().size
+			lab_hud.set_language("zh")
+			await process_frame
+			var sz_match_zh: bool = clear_b.get_rect().size.is_equal_approx(s0_c) and snap_b.get_rect().size.is_equal_approx(s0_s) and view_b.get_rect().size.is_equal_approx(s0_v)
+			lab_hud.set_language("en")
+			await process_frame
+			var sz_match_en: bool = clear_b.get_rect().size.is_equal_approx(s0_c) and snap_b.get_rect().size.is_equal_approx(s0_s) and view_b.get_rect().size.is_equal_approx(s0_v)
+			lang_size_ok = sz_match_zh and sz_match_en
+		var core_check: RecoilCorePanel = lab_hud.get_core_panel()
+		var reset_h_ok: bool = false
+		if core_check != null and core_check._dim_rows.has("vertical"):
+			var rbtn: Button = core_check._dim_rows["vertical"]["reset_btn"] as Button
+			core_check.reset_dimension("vertical")
+			var h_clean: float = rbtn.get_combined_minimum_size().y
+			core_check.set_dimension_value("vertical", 180.0)
+			var h_dirty: float = rbtn.get_combined_minimum_size().y
+			core_check.reset_dimension("vertical")
+			reset_h_ok = is_equal_approx(h_clean, h_dirty)
 		lab_hud.set_panel_open(false)
-		_check("RecoilLabHUD opens/closes cleanly & docks are flush to top/bottom/outer edges", opened and !lab_hud.is_panel_open and fits_viewport and flush_edges)
+		_check("RecoilLabHUD defaults open, toggles cleanly & docks are flush to top/bottom/outer edges", default_open and opened and !lab_hud.is_panel_open and fits_viewport and flush_edges)
 		_check("TopStatusBar removed, bottom-right hint shows only [Tab]/[C], and 1-4/V/B actions removed", banner_removed and hint_ok and removed_actions_ok)
+		_check("UI controls stay layout-stable across CheckBox toggle, reset dirty state, and EN/ZH switch", chk_stable and reset_h_ok and lang_size_ok)
 	else:
 		_check("RecoilLabHUD opens/closes cleanly & right drawer stays within viewport bounds", false)
 

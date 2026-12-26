@@ -175,11 +175,15 @@ func _build_ui(font: Font) -> void:
 	_title_lbl = RecoilLabTheme.make_label(RecoilLabL10n.t("cmp_title"), 12, Color.WHITE)
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title_lbl)
-	_restore_range_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("cmp_exit_board"), 21.0)
+	_restore_range_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("cmp_exit_board"), 23.0)
+	_restore_range_btn.custom_minimum_size = Vector2(74.0, 23.0)
+	_restore_range_btn.clip_text = true
 	_restore_range_btn.visible = false
 	_restore_range_btn.pressed.connect(func() -> void: exit_live_board_requested.emit())
 	header.add_child(_restore_range_btn)
-	_clear_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("cmp_clear"), 21.0)
+	_clear_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("cmp_clear"), 23.0)
+	_clear_btn.custom_minimum_size = Vector2(52.0, 23.0)
+	_clear_btn.clip_text = true
 	_clear_btn.pressed.connect(clear_runs)
 	header.add_child(_clear_btn)
 	root_box.add_child(header)
@@ -187,18 +191,24 @@ func _build_ui(font: Font) -> void:
 	var cfg_row: HBoxContainer = HBoxContainer.new()
 	cfg_row.add_theme_constant_override("separation", 4)
 	for d: float in [15.0, 25.0, 40.0]:
-		var btn: Button = RecoilLabTheme.make_button("%.0fm" % d, 21.0)
+		var btn: Button = RecoilLabTheme.make_button("%.0fm" % d, 23.0)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
 		btn.pressed.connect(func() -> void: set_params(shot_count, d, ads_alpha))
 		cfg_row.add_child(btn)
 		_dist_btns[d] = btn
 	for s: int in [10, 20, 30]:
-		var btn: Button = RecoilLabTheme.make_button(RecoilLabL10n.fmt("cmp_shots_fmt", [s]), 21.0)
+		var btn: Button = RecoilLabTheme.make_button(RecoilLabL10n.fmt("cmp_shots_fmt", [s]), 23.0)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
 		btn.pressed.connect(func() -> void: set_params(s, distance_m, ads_alpha))
 		cfg_row.add_child(btn)
 		_shot_btns[s] = btn
 	for st: Dictionary in [{ "a": 1.0, "t": "ADS" }, { "a": 0.0, "t": RecoilLabL10n.t("cmp_hipfire") }]:
 		var a_val: float = float(st["a"])
-		var btn: Button = RecoilLabTheme.make_button(String(st["t"]), 21.0)
+		var btn: Button = RecoilLabTheme.make_button(String(st["t"]), 23.0)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
 		btn.pressed.connect(func() -> void: set_params(shot_count, distance_m, a_val))
 		cfg_row.add_child(btn)
 		_stance_btns[a_val] = btn
@@ -208,10 +218,13 @@ func _build_ui(font: Font) -> void:
 	act_row.add_theme_constant_override("separation", 5)
 	_live_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("cmp_live_fire"), 26.0)
 	_live_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_live_btn.clip_text = true
 	RecoilLabTheme.style_toggle(_live_btn, true, RecoilLabTheme.COLOR_ACCENT)
 	_live_btn.pressed.connect(func() -> void: live_single_requested.emit())
 	act_row.add_child(_live_btn)
 	_snap_btn = RecoilLabTheme.make_button(RecoilLabL10n.t("cmp_snapshot"), 26.0)
+	_snap_btn.custom_minimum_size = Vector2(78.0, 26.0)
+	_snap_btn.clip_text = true
 	_snap_btn.pressed.connect(trigger_simulated_snapshot)
 	act_row.add_child(_snap_btn)
 	root_box.add_child(act_row)
@@ -224,18 +237,24 @@ func _build_ui(font: Font) -> void:
 		{ "m": RecoilCompareCanvas.ViewMode.PREV_ONLY, "k": "cmp_view_prev" },
 	]:
 		var mode_val: RecoilCompareCanvas.ViewMode = vm["m"] as RecoilCompareCanvas.ViewMode
-		var btn: Button = RecoilLabTheme.make_button(RecoilLabL10n.t(String(vm["k"])), 20.0)
+		var btn: Button = RecoilLabTheme.make_button(RecoilLabL10n.t(String(vm["k"])), 23.0)
+		btn.custom_minimum_size = Vector2(56.0, 23.0)
+		btn.clip_text = true
 		btn.pressed.connect(func() -> void: _canvas.set_view_mode(mode_val); _sync_controls())
 		view_row.add_child(btn)
 		_view_btns[mode_val] = btn
 	_preview_chk = CheckBox.new()
 	_preview_chk.text = RecoilLabL10n.t("cmp_chk_preview")
 	_preview_chk.button_pressed = true
+	_preview_chk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_preview_chk.clip_text = true
 	_preview_chk.focus_mode = Control.FOCUS_NONE
 	_preview_chk.toggled.connect(func(on: bool) -> void: _canvas.set_show_preview(on))
 	view_row.add_child(_preview_chk)
 	_clear_chk = CheckBox.new()
 	_clear_chk.text = RecoilLabL10n.t("cmp_chk_clear")
+	_clear_chk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_clear_chk.clip_text = true
 	_clear_chk.focus_mode = Control.FOCUS_NONE
 	_clear_chk.toggled.connect(func(on: bool) -> void: clear_decals_first = on)
 	view_row.add_child(_clear_chk)
@@ -248,8 +267,9 @@ func _build_ui(font: Font) -> void:
 		{ "s": RecoilCompareCanvas.CompareStyle.INDIVIDUAL_HITS, "k": "cmp_style_hits" },
 	]:
 		var style_val: RecoilCompareCanvas.CompareStyle = st_item["s"] as RecoilCompareCanvas.CompareStyle
-		var btn: Button = RecoilLabTheme.make_button(RecoilLabL10n.t(String(st_item["k"])), 20.0)
+		var btn: Button = RecoilLabTheme.make_button(RecoilLabL10n.t(String(st_item["k"])), 23.0)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
 		btn.pressed.connect(func() -> void: set_compare_style(style_val))
 		style_row.add_child(btn)
 		_style_btns[style_val] = btn

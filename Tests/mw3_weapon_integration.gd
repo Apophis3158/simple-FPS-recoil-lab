@@ -144,7 +144,9 @@ func _run() -> void:
 		)
 	_check("JAK Glassless Optic shader is glassless (alpha=0, vignette=0) with cyan reticle", shader_ok)
 
-	# 6. Firing & recoil update
+	# 6. Firing & recoil update (close default-open workbench so manual firing is allowed)
+	if lab_hud != null:
+		lab_hud.set_panel_open(false)
 	var shot_before: int = weapon_mgr.get_current_shot_index()
 	shoot_mgr.shoot()
 	await process_frame
